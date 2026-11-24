@@ -125,11 +125,15 @@ public/views/*.html.php       # views (content fragments inserted into the layou
 public/views/layout.html.php  # shared layout (header, content, footer)
 public/views/partials/*.php   # partials: header, footer, card-list
 public/uploads/avatars/       # avatar files (ignored by git except .gitkeep)
+public/img/flags/             # language flag SVGs (GB, PL)
 src/Routing.php               # route registration and dispatch
 src/controllers/              # controllers (App\Controller namespace)
 src/Model/                    # data models (App\Model namespace)
 src/Database.php              # PDO connection factory
 src/Session.php               # native PHP session management (start, login, logout, CSRF, Kick OAuth state)
+src/Translator.php            # translation lookup, plural rules and JS catalog
+src/i18n.php                  # global t(), tn() and current_lang() helpers
+src/lang/                     # language catalogs (en, pl)
 src/Service/                  # external service clients
 src/Service/KickClient.php    # Kick OAuth 2.1 client (authorize URL, token exchange, current user)
 src/Repository/               # data sources (App\Repository namespace)
@@ -137,6 +141,7 @@ src/Repository/PackRepository.php           # pack buying/opening transactions, 
 src/Repository/UserSettingsRepository.php   # per-user pack opening settings
 src/Repository/RarityRepository.php         # rarities and drop odds (LEFT JOIN cards)
 src/Repository/KickAccountRepository.php    # kick_accounts table access
+bin/check-lang.php            # language catalog checks (keys, placeholders, plurals)
 database/                     # numbered SQL scripts (schema, views, seed data)
 database/04-kick-accounts.sql # kick_accounts table
 database/05-packs.sql         # pack_settings, pack_openings, pack_opening_cards and rarity drop weights
@@ -191,6 +196,7 @@ Flow: **nginx → `public/index.php` → `Routing::dispatch()` → controller �
 | POST | `/admin/users/{id}/points` | admin | `AdminController::grantPoints` |
 | GET | `/overlay` | public | `OverlayController::index` |
 | POST | `/logout` | logged in | `SecurityController::logout` |
+| POST | `/language` | public + CSRF | `LanguageController::switch` |
 | GET | `/packs` | logged in | `PackController::index` |
 | GET | `/packs/{id}` | logged in (owner only) | `PackController::show` |
 | GET | `/settings` | logged in | `SettingsController::index` (redirects to `/settings/account`) |

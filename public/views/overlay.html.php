@@ -10,7 +10,7 @@ $formatAgo = static function (int $seconds): string {
 };
 ?>
 <!doctype html>
-<html lang="en">
+<html lang="<?= htmlspecialchars(current_lang(), ENT_QUOTES, 'UTF-8') ?>">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">

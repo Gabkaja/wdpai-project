@@ -18,6 +18,7 @@ use App\Controller\AccountApiController;
 use App\Controller\SettingsController;
 use App\Controller\CollectionApiController;
 use App\Controller\UserProfileController;
+use App\Controller\LanguageController;
 use App\Repository\LogRepository;
 use App\Session;
 
@@ -58,6 +59,7 @@ $routing->get('/auth/kick/login', KickController::class, 'login');
 $routing->get('/profile/kick/connect', KickController::class, 'connect');
 $routing->get('/auth/kick/callback', KickController::class, 'callback');
 $routing->post('/logout', SecurityController::class, 'logout');
+$routing->post('/language', LanguageController::class, 'switch');
 $routing->post('/admin/users/{id}/points', AdminController::class, 'grantPoints');
 $routing->get('/packs/{id}', PackController::class, 'show');
 $routing->get('/settings', SettingsController::class, 'index');

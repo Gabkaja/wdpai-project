@@ -44,10 +44,7 @@ $isCurrent = static function (string $href) use ($currentPath): bool {
             </nav>
 
             <div class="header-tools">
-                <div class="lang-switch" role="group" aria-label="Language">
-                    <button class="lang-switch__button" type="button" aria-pressed="false">PL</button>
-                    <button class="lang-switch__button" type="button" aria-pressed="true">EN</button>
-                </div>
+                <?php $this->partial('lang-menu'); ?>
 
                 <button class="icon-button" type="button" aria-label="Switch to light theme" data-theme-toggle>
                     <span class="icon" aria-hidden="true">light_mode</span>
