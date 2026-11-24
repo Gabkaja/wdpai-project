@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Formatter;
 use App\Translator;
 
 if (!function_exists('t')) {
@@ -22,5 +23,33 @@ if (!function_exists('current_lang')) {
     function current_lang(): string
     {
         return Translator::current()->lang();
+    }
+}
+
+if (!function_exists('format_date')) {
+    function format_date(\DateTimeInterface $date, string $style = 'long'): string
+    {
+        return Formatter::date($date, $style);
+    }
+}
+
+if (!function_exists('format_datetime')) {
+    function format_datetime(\DateTimeInterface $date, bool $seconds = false): string
+    {
+        return Formatter::dateTime($date, $seconds);
+    }
+}
+
+if (!function_exists('format_number')) {
+    function format_number(int|float $number, int $decimals = 0): string
+    {
+        return Formatter::number($number, $decimals);
+    }
+}
+
+if (!function_exists('format_percent')) {
+    function format_percent(int|float $number, int $decimals = 1): string
+    {
+        return Formatter::percent($number, $decimals);
     }
 }
