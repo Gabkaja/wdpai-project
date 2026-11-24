@@ -23,6 +23,8 @@ use App\Session;
 
 require_once dirname(__DIR__) . '/vendor/autoload.php';
 
+\App\Translator::setCurrent(\App\Translator::fromRequest());
+
 $routing = new Routing();
 
 Session::start();
