@@ -31,16 +31,16 @@ final class DefaultController extends AppController
         $isLive = $kickClient->isChannelLive('streamripofficial');
 
         $this->render('home', [
-            'pageTitle' => 'StreamRip – Card Catalog',
+            'pageTitle' => t('page.home.title'),
             'stream' => [
                 'isLive' => $isLive,
-                'title' => $isLive ? 'HUGE TCG CARD OPENING EDITION 1! 🔥 DROPPING LEGENDARIES FOR VIEWERS' : 'Stream is offline',
+                'title' => $isLive ? t('home.stream.title_live') : t('home.stream.title_offline'),
                 'channel' => 'kick.com/StreamRipOfficial',
                 'channelUrl' => 'https://kick.com/StreamRipOfficial',
-                'category' => 'TCG / Card Opening • Season 1',
-                'chatStatus' => $isLive ? 'Active' : 'Offline',
+                'category' => t('home.stream.category'),
+                'chatStatus' => $isLive ? t('home.stream.chat_status_live') : t('home.stream.chat_status_offline'),
                 'viewers' => $isLive ? 1420 : 0,
-                'server' => $isLive ? 'EU-Warsaw • Sync Pool #184' : '—',
+                'server' => $isLive ? t('home.stream.server_live') : '—',
             ],
             'cards' => $cards,
             'rarities' => $rarities,

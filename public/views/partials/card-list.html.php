@@ -21,8 +21,8 @@
                     </div>
 
                     <p class="card__drop">
-                        <span class="card__drop-label">Drop chance</span>
-                        <span class="card__drop-value"><?= number_format($card->getDropChance(), 1) ?>%</span>
+                        <span class="card__drop-label"><?= htmlspecialchars(t('card.drop_chance'), ENT_QUOTES, 'UTF-8') ?></span>
+                        <span class="card__drop-value"><?= htmlspecialchars(format_percent($card->getDropChance()), ENT_QUOTES, 'UTF-8') ?></span>
                     </p>
                 </div>
             </article>

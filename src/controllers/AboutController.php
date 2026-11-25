@@ -13,27 +13,27 @@ final class AboutController extends AppController
     {
         $pdo = (new Database())->connect();
         $this->render('about', [
-            'pageTitle' => 'About – StreamRip',
-            'edition' => 'Season 1 • EU-Warsaw sync pool',
+            'pageTitle' => t('page.about.title'),
+            'edition' => t('about.edition'),
             'cardCount' => count((new CardRepository($pdo))->all()),
             'features' => [
                 [
                     'icon' => 'sensors',
                     'rarity' => 'common',
-                    'title' => 'Watch the stream',
-                    'description' => 'Link your Kick account and stay in the chat while the broadcast is live. Every minute you watch adds activity to your drop pool.',
+                    'title' => t('about.feature.watch.title'),
+                    'description' => t('about.feature.watch.text'),
                 ],
                 [
                     'icon' => 'inventory_2',
                     'rarity' => 'rare',
-                    'title' => 'Collect drops',
-                    'description' => 'Cards drop automatically during the stream. Common pulls are frequent, while legendary editions are limited to a fraction of a percent.',
+                    'title' => t('about.feature.collect.title'),
+                    'description' => t('about.feature.collect.text'),
                 ],
                 [
                     'icon' => 'military_tech',
                     'rarity' => 'epic',
-                    'title' => 'Build the collection',
-                    'description' => 'Track your completion, climb the community leaderboard and redeem promo codes for exclusive cards from each edition.',
+                    'title' => t('about.feature.build.title'),
+                    'description' => t('about.feature.build.text'),
                 ],
             ],
         ]);

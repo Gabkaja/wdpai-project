@@ -21,7 +21,7 @@ final class LeaderboardController extends AppController
         $entries = $this->leaderboardRepository->all();
 
         $this->render('leaderboard', [
-            'pageTitle' => 'Leaderboard – StreamRip',
+            'pageTitle' => t('page.leaderboard.title'),
             'podium' => array_slice($entries, 0, 3),
             'players' => $entries,
         ]);
