@@ -11,20 +11,14 @@ use App\Service\KickClient;
 
 final class DefaultController extends AppController
 {
-    private CardRepository $cardRepository;
-    private RarityRepository $rarityRepository;
-
-    public function __construct()
-    {
-        $pdo = (new Database())->connect();
-        $this->cardRepository = new CardRepository($pdo);
-        $this->rarityRepository = new RarityRepository($pdo);
-    }
-
     public function index(): void
     {
-        $cards = $this->cardRepository->all();
-        $rarities = $this->rarityRepository->all();
+        $pdo = (new Database())->connect();
+        $cardRepository = new CardRepository($pdo);
+        $rarityRepository = new RarityRepository($pdo);
+
+        $cards = $cardRepository->all();
+        $rarities = $rarityRepository->all();
 
         $rarityCounts = [];
 
@@ -57,21 +51,21 @@ final class DefaultController extends AppController
     public function notFound(): void
     {
         $this->render('not-found', [
-            'pageTitle' => 'Page not found – StreamRip',
+            'pageTitle' => t('page.error.404.title'),
         ]);
     }
 
     public function serverError(): void
     {
         $this->render('500', [
-            'pageTitle' => 'Server error – StreamRip',
+            'pageTitle' => t('page.error.500.title'),
         ]);
     }
 
     public function forbidden(): void
     {
         $this->render('403', [
-            'pageTitle' => 'Forbidden – StreamRip',
+            'pageTitle' => t('page.error.403.title'),
         ]);
     }
 }

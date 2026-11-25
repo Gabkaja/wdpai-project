@@ -210,6 +210,17 @@ Przepływ: **nginx → `public/index.php` → `Routing::dispatch()` → kontrole
 - Not translated: card names, descriptions and rarities from the database, `system_logs` entries, error codes, CSS classes.
 - Every new text needs a key in both catalogs; run `docker compose exec -T php php bin/check-lang.php` before committing.
 
+### Polish glossary
+
+- pack = paczka, card = karta, collection = kolekcja, leaderboard = ranking,
+  rarity = rzadkość, drop = drop, viewer = widz, points = punkty, stream = stream,
+  profile = profil, settings = ustawienia, log in = zaloguj się,
+  log out = wyloguj się, register = zarejestruj się, avatar = awatar,
+  admin = administrator, "Load more" = "Pokaż więcej", "Retry" = "Spróbuj ponownie",
+  "Saved" = "Zapisano", "Saving…" = "Zapisywanie…".
+- Tone: natural and direct (second-person singular, lowercase, or impersonal
+  forms), no calques from English and no "Państwo".
+
 ## Stan prac / znane placeholdery
 
 Nie traktuj poniższych jako błędów do „naprawienia” bez polecenia:
