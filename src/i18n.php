@@ -19,6 +19,19 @@ if (!function_exists('tn')) {
     }
 }
 
+if (!function_exists('flash_message')) {
+    function flash_message(array $flash): string
+    {
+        if (isset($flash['key'])) {
+            $params = $flash['params'] ?? [];
+
+            return t((string) $flash['key'], is_array($params) ? $params : []);
+        }
+
+        return (string) ($flash['message'] ?? '');
+    }
+}
+
 if (!function_exists('current_lang')) {
     function current_lang(): string
     {
