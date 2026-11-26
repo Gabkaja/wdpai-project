@@ -25,13 +25,13 @@ final class PackApiController extends AppController
         $fields = [];
 
         if (!array_key_exists('quantity', $body)) {
-            $fields['quantity'] = 'This field is required.';
+            $fields['quantity'] = t('api.validation.quantity.required');
         } elseif (!is_int($body['quantity'])) {
-            $fields['quantity'] = 'This field must be an integer.';
+            $fields['quantity'] = t('api.validation.quantity.integer');
         }
 
         if ($fields !== []) {
-            $this->jsonError(422, 'validation_failed', 'Validation failed.', $fields);
+            $this->jsonError(422, 'validation_failed', $fields);
         }
 
         $quantity = $body['quantity'];
@@ -67,13 +67,13 @@ final class PackApiController extends AppController
         $fields = [];
 
         if (!array_key_exists('count', $body)) {
-            $fields['count'] = 'This field is required.';
+            $fields['count'] = t('api.validation.count.required');
         } elseif (!is_int($body['count'])) {
-            $fields['count'] = 'This field must be an integer.';
+            $fields['count'] = t('api.validation.count.integer');
         }
 
         if ($fields !== []) {
-            $this->jsonError(422, 'validation_failed', 'Validation failed.', $fields);
+            $this->jsonError(422, 'validation_failed', $fields);
         }
 
         $count = $body['count'];
@@ -110,23 +110,23 @@ final class PackApiController extends AppController
         $fields = [];
 
         if (!array_key_exists('reveal_mode', $body) || !is_string($body['reveal_mode']) || !in_array($body['reveal_mode'], ['auto', 'manual'], true)) {
-            $fields['reveal_mode'] = 'This field must be "auto" or "manual".';
+            $fields['reveal_mode'] = t('api.validation.reveal_mode.allowed');
         }
 
         if (!array_key_exists('multi_open_mode', $body) || !is_string($body['multi_open_mode']) || !in_array($body['multi_open_mode'], ['queue', 'all_at_once'], true)) {
-            $fields['multi_open_mode'] = 'This field must be "queue" or "all_at_once".';
+            $fields['multi_open_mode'] = t('api.validation.multi_open_mode.allowed');
         }
 
         if (!array_key_exists('sound_enabled', $body) || !is_bool($body['sound_enabled'])) {
-            $fields['sound_enabled'] = 'This field must be a boolean.';
+            $fields['sound_enabled'] = t('api.validation.sound_enabled.boolean');
         }
 
         if (!array_key_exists('sound_volume', $body) || !is_int($body['sound_volume']) || $body['sound_volume'] < 0 || $body['sound_volume'] > 100) {
-            $fields['sound_volume'] = 'This field must be an integer between 0 and 100.';
+            $fields['sound_volume'] = t('api.validation.sound_volume.range');
         }
 
         if ($fields !== []) {
-            $this->jsonError(422, 'validation_failed', 'Validation failed.', $fields);
+            $this->jsonError(422, 'validation_failed', $fields);
         }
 
         $pdo = (new Database())->connect();
@@ -186,7 +186,7 @@ final class PackApiController extends AppController
 
         if ($offsetRaw !== null) {
             if (!is_string($offsetRaw) || preg_match('/^\d+$/', $offsetRaw) !== 1) {
-                $fields['offset'] = 'This field must be a non-negative integer.';
+                $fields['offset'] = t('api.validation.offset.non_negative');
             } else {
                 $offset = (int) $offsetRaw;
             }
@@ -194,18 +194,18 @@ final class PackApiController extends AppController
 
         if ($limitRaw !== null) {
             if (!is_string($limitRaw) || preg_match('/^\d+$/', $limitRaw) !== 1) {
-                $fields['limit'] = 'This field must be an integer between 1 and 50.';
+                $fields['limit'] = t('api.validation.limit.range');
             } else {
                 $limit = (int) $limitRaw;
 
                 if ($limit < 1 || $limit > 50) {
-                    $fields['limit'] = 'This field must be an integer between 1 and 50.';
+                    $fields['limit'] = t('api.validation.limit.range');
                 }
             }
         }
 
         if ($fields !== []) {
-            $this->jsonError(422, 'validation_failed', 'Validation failed.', $fields);
+            $this->jsonError(422, 'validation_failed', $fields);
         }
 
         $pdo = (new Database())->connect();
@@ -257,12 +257,12 @@ final class PackApiController extends AppController
 
         foreach (array_keys($body) as $key) {
             if (!in_array($key, $allowed, true)) {
-                $fields[(string) $key] = 'This field is not allowed.';
+                $fields[(string) $key] = t('api.validation.field.not_allowed');
             }
         }
 
         if ($fields !== []) {
-            $this->jsonError(422, 'validation_failed', 'Validation failed.', $fields);
+            $this->jsonError(422, 'validation_failed', $fields);
         }
     }
 
@@ -271,15 +271,16 @@ final class PackApiController extends AppController
         $message = $exception->getMessage();
 
         if ($message === 'insufficient_points') {
-            $this->jsonError(409, 'insufficient_points', 'Not enough points to buy packs.');
+            $this->jsonError(409, 'insufficient_points');
         }
 
         if ($message === 'no_unopened_packs') {
-            $this->jsonError(409, 'no_unopened_packs', 'There are no unopened packs available.');
+            $this->jsonError(409, 'no_unopened_packs');
         }
 
         if ($message === 'invalid_quantity') {
-            $this->jsonError(422, 'invalid_quantity', 'Quantity is out of the allowed range.', [$field => 'Quantity is out of the allowed range.']);
+            $fieldMessage = $field === 'count' ? t('api.validation.count.out_of_range') : t('api.validation.quantity.out_of_range');
+            $this->jsonError(422, 'invalid_quantity', [$field => $fieldMessage]);
         }
 
         throw $exception;

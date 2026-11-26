@@ -8,6 +8,7 @@ use App\Database;
 use App\Model\User;
 use App\Repository\UserRepository;
 use App\Repository\UserSettingsRepository;
+use App\Service\AvatarProcessor;
 use App\Session;
 
 abstract class AppController
@@ -104,15 +105,16 @@ abstract class AppController
         http_response_code($status);
         header('Content-Type: application/json; charset=utf-8');
         header('Cache-Control: no-store');
+        header('Content-Language: ' . current_lang());
         echo json_encode($payload, JSON_THROW_ON_ERROR);
         exit;
     }
 
-    protected function jsonError(int $status, string $code, string $message, array $fields = []): never
+    protected function jsonError(int $status, string $code, array $fields = [], string $context = ''): never
     {
         $error = [
             'code' => $code,
-            'message' => $message,
+            'message' => $this->apiErrorMessage($code, $context),
         ];
 
         if ($fields !== []) {
@@ -120,6 +122,32 @@ abstract class AppController
         }
 
         $this->json($status, ['ok' => false, 'error' => $error]);
+    }
+
+    protected function apiErrorMessage(string $code, string $context = ''): string
+    {
+        return match ($code) {
+            'invalid_json' => $context === 'object' ? t('api.error.invalid_json_object') : t('api.error.invalid_json'),
+            'unauthenticated' => t('api.error.unauthenticated'),
+            'csrf_failed' => t('api.error.csrf_failed'),
+            'not_found' => $context === 'user' ? t('api.error.not_found_user') : t('api.error.not_found'),
+            'forbidden' => t('api.error.forbidden'),
+            'insufficient_points' => t('api.error.insufficient_points'),
+            'no_unopened_packs' => t('api.error.no_unopened_packs'),
+            'kick_not_connected' => t('api.error.kick_not_connected'),
+            'password_required' => t('api.error.password_required'),
+            'validation_failed' => $context === 'rarity' ? t('api.error.validation_failed_rarity') : t('api.error.validation_failed'),
+            'invalid_quantity' => t('api.error.invalid_quantity'),
+            'avatar_missing' => t('api.error.avatar_missing'),
+            'avatar_too_large' => t('api.error.avatar_too_large', ['megabytes' => intdiv(AvatarProcessor::MAX_BYTES, 1048576)]),
+            'avatar_invalid_type' => t('api.error.avatar_invalid_type'),
+            'avatar_invalid_image' => t('api.error.avatar_invalid_image'),
+            'avatar_dimensions_too_large' => t('api.error.avatar_dimensions_too_large', ['width' => AvatarProcessor::MAX_DIMENSION, 'height' => AvatarProcessor::MAX_DIMENSION]),
+            'avatar_upload_failed' => t('api.error.avatar_upload_failed'),
+            'avatar_processing_failed' => t('api.error.avatar_processing_failed'),
+            'avatar_not_found' => t('api.error.avatar_not_found'),
+            default => t('api.error.internal_error'),
+        };
     }
 
     protected function jsonBody(): array
@@ -133,11 +161,11 @@ abstract class AppController
         try {
             $decoded = json_decode($raw, false, 512, JSON_THROW_ON_ERROR);
         } catch (\JsonException $exception) {
-            $this->jsonError(400, 'invalid_json', 'Request body must be valid JSON.');
+            $this->jsonError(400, 'invalid_json');
         }
 
         if (!is_object($decoded)) {
-            $this->jsonError(400, 'invalid_json', 'Request body must be a JSON object.');
+            $this->jsonError(400, 'invalid_json', [], 'object');
         }
 
         return (array) $decoded;
@@ -148,7 +176,7 @@ abstract class AppController
         $user = $this->currentUser();
 
         if ($user === null) {
-            $this->jsonError(401, 'unauthenticated', 'Authentication required.');
+            $this->jsonError(401, 'unauthenticated');
         }
 
         return $user;
@@ -159,7 +187,7 @@ abstract class AppController
         $token = $_SERVER['HTTP_X_CSRF_TOKEN'] ?? null;
 
         if (!Session::verifyCsrf(is_string($token) ? $token : null)) {
-            $this->jsonError(403, 'csrf_failed', 'Invalid or missing CSRF token.');
+            $this->jsonError(403, 'csrf_failed');
         }
     }
 

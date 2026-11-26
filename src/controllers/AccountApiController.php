@@ -29,23 +29,23 @@ final class AccountApiController extends AppController
         $newPasswordConfirm = $body['new_password_confirm'] ?? null;
 
         if (!array_key_exists('current_password', $body) || !is_string($currentPassword) || $currentPassword === '') {
-            $fields['current_password'] = 'Current password is required.';
+            $fields['current_password'] = t('api.validation.current_password.required');
         }
 
         if (!array_key_exists('new_password', $body) || !is_string($newPassword) || $newPassword === '') {
-            $fields['new_password'] = 'New password is required.';
+            $fields['new_password'] = t('api.validation.new_password.required');
         } elseif (strlen($newPassword) < 8) {
-            $fields['new_password'] = 'New password must be at least 8 characters.';
+            $fields['new_password'] = t('api.validation.new_password.min');
         }
 
         if (!array_key_exists('new_password_confirm', $body) || !is_string($newPasswordConfirm) || $newPasswordConfirm === '') {
-            $fields['new_password_confirm'] = 'Password confirmation is required.';
+            $fields['new_password_confirm'] = t('api.validation.new_password_confirm.required');
         } elseif (is_string($newPassword) && $newPassword !== $newPasswordConfirm) {
-            $fields['new_password_confirm'] = 'Passwords do not match.';
+            $fields['new_password_confirm'] = t('api.validation.new_password_confirm.mismatch');
         }
 
         if ($fields !== []) {
-            $this->jsonError(422, 'validation_failed', 'Validation failed.', $fields);
+            $this->jsonError(422, 'validation_failed', $fields);
         }
 
         $pdo = (new Database())->connect();
@@ -55,22 +55,22 @@ final class AccountApiController extends AppController
         $passwordHash = $userRepository->findPasswordHashById($user->getId());
 
         if ($passwordHash === null) {
-            $this->jsonError(422, 'validation_failed', 'Validation failed.', [
-                'current_password' => 'Current password is incorrect.',
+            $this->jsonError(422, 'validation_failed', [
+                'current_password' => t('api.validation.current_password.incorrect'),
             ]);
         }
 
         if (!password_verify($currentPassword, $passwordHash)) {
             $logRepository->add('warning', 'Password change failed', ['user_id' => $user->getId()], $user->getId());
 
-            $this->jsonError(422, 'validation_failed', 'Validation failed.', [
-                'current_password' => 'Current password is incorrect.',
+            $this->jsonError(422, 'validation_failed', [
+                'current_password' => t('api.validation.current_password.incorrect'),
             ]);
         }
 
         if (password_verify($newPassword, $passwordHash)) {
-            $this->jsonError(422, 'validation_failed', 'Validation failed.', [
-                'new_password' => 'New password must be different from the current password.',
+            $this->jsonError(422, 'validation_failed', [
+                'new_password' => t('api.validation.new_password.same'),
             ]);
         }
 
@@ -112,13 +112,13 @@ final class AccountApiController extends AppController
         $fields = [];
 
         if (!array_key_exists('collection_visibility', $body)) {
-            $fields['collection_visibility'] = 'This field is required.';
+            $fields['collection_visibility'] = t('api.validation.collection_visibility.required');
         } elseif (!is_string($body['collection_visibility']) || !in_array($body['collection_visibility'], ['public', 'private'], true)) {
-            $fields['collection_visibility'] = 'This field must be "public" or "private".';
+            $fields['collection_visibility'] = t('api.validation.collection_visibility.allowed');
         }
 
         if ($fields !== []) {
-            $this->jsonError(422, 'validation_failed', 'Validation failed.', $fields);
+            $this->jsonError(422, 'validation_failed', $fields);
         }
 
         $collectionVisibility = $body['collection_visibility'];
@@ -169,13 +169,13 @@ final class AccountApiController extends AppController
         $fields = [];
 
         if (!array_key_exists('lite_mode', $body)) {
-            $fields['lite_mode'] = 'This field is required.';
+            $fields['lite_mode'] = t('api.validation.lite_mode.required');
         } elseif (!is_bool($body['lite_mode'])) {
-            $fields['lite_mode'] = 'This field must be a boolean.';
+            $fields['lite_mode'] = t('api.validation.lite_mode.boolean');
         }
 
         if ($fields !== []) {
-            $this->jsonError(422, 'validation_failed', 'Validation failed.', $fields);
+            $this->jsonError(422, 'validation_failed', $fields);
         }
 
         $liteMode = $body['lite_mode'];
@@ -211,13 +211,13 @@ final class AccountApiController extends AppController
         $logRepository = new LogRepository($pdo);
 
         if ($kickAccountRepository->findByUserId($user->getId()) === null) {
-            $this->jsonError(409, 'kick_not_connected', 'This account is not connected to Kick.');
+            $this->jsonError(409, 'kick_not_connected');
         }
 
         $passwordHash = $userRepository->findPasswordHashById($user->getId());
 
         if ($passwordHash === null || $passwordHash === '') {
-            $this->jsonError(409, 'password_required', 'Set a password before disconnecting Kick.');
+            $this->jsonError(409, 'password_required');
         }
 
         $kickAccountRepository->unlink($user->getId());
@@ -239,8 +239,8 @@ final class AccountApiController extends AppController
         $file = $_FILES['avatar'] ?? null;
 
         if (!is_array($file)) {
-            $this->jsonError(422, 'avatar_missing', 'Avatar file is required.', [
-                'avatar' => 'Avatar file is required.',
+            $this->jsonError(422, 'avatar_missing', [
+                'avatar' => t('api.validation.avatar.missing'),
             ]);
         }
 
@@ -249,14 +249,14 @@ final class AccountApiController extends AppController
         $size = $file['size'] ?? 0;
 
         if (!is_string($tmpPath) || !is_int($uploadError) || !is_int($size)) {
-            $this->jsonError(422, 'avatar_invalid_image', 'The uploaded file is not a valid image.', [
-                'avatar' => 'The uploaded file is not a valid image.',
+            $this->jsonError(422, 'avatar_invalid_image', [
+                'avatar' => t('api.validation.avatar.invalid_image'),
             ]);
         }
 
         if ($uploadError === UPLOAD_ERR_OK && !is_uploaded_file($tmpPath)) {
-            $this->jsonError(422, 'avatar_invalid_image', 'The uploaded file is not a valid image.', [
-                'avatar' => 'The uploaded file is not a valid image.',
+            $this->jsonError(422, 'avatar_invalid_image', [
+                'avatar' => t('api.validation.avatar.invalid_image'),
             ]);
         }
 
@@ -264,10 +264,9 @@ final class AccountApiController extends AppController
             $contents = (new AvatarProcessor())->process($tmpPath, $uploadError, $size);
         } catch (\DomainException $exception) {
             $code = $exception->getMessage();
-            $message = $this->avatarErrorMessage($code);
 
-            $this->jsonError(422, $code, $message, [
-                'avatar' => $message,
+            $this->jsonError(422, $code, [
+                'avatar' => $this->avatarFieldMessage($code),
             ]);
         }
 
@@ -323,7 +322,7 @@ final class AccountApiController extends AppController
         $this->verifyCsrfJson();
 
         if ($user->getAvatarPath() === null) {
-            $this->jsonError(409, 'avatar_not_found', 'This account has no avatar.');
+            $this->jsonError(409, 'avatar_not_found');
         }
 
         $target = dirname(__DIR__, 2) . '/public/uploads/avatars/' . $user->getId() . '.webp';
@@ -344,16 +343,16 @@ final class AccountApiController extends AppController
         ]);
     }
 
-    private function avatarErrorMessage(string $code): string
+    private function avatarFieldMessage(string $code): string
     {
         return match ($code) {
-            'avatar_missing' => 'Avatar file is required.',
-            'avatar_too_large' => 'Avatar must be 2 MB or smaller.',
-            'avatar_invalid_type' => 'Avatar must be a JPG, PNG or WebP image.',
-            'avatar_invalid_image' => 'The uploaded file is not a valid image.',
-            'avatar_dimensions_too_large' => 'Avatar dimensions must not exceed 4000x4000 pixels.',
-            'avatar_upload_failed' => 'Avatar upload failed.',
-            default => 'Avatar could not be processed.',
+            'avatar_missing' => t('api.validation.avatar.missing'),
+            'avatar_too_large' => t('api.validation.avatar.too_large', ['megabytes' => intdiv(AvatarProcessor::MAX_BYTES, 1048576)]),
+            'avatar_invalid_type' => t('api.validation.avatar.invalid_type'),
+            'avatar_invalid_image' => t('api.validation.avatar.invalid_image'),
+            'avatar_dimensions_too_large' => t('api.validation.avatar.dimensions_too_large', ['width' => AvatarProcessor::MAX_DIMENSION, 'height' => AvatarProcessor::MAX_DIMENSION]),
+            'avatar_upload_failed' => t('api.validation.avatar.upload_failed'),
+            default => t('api.validation.avatar.processing_failed'),
         };
     }
 
@@ -363,12 +362,12 @@ final class AccountApiController extends AppController
 
         foreach (array_keys($body) as $key) {
             if (!in_array($key, $allowed, true)) {
-                $fields[(string) $key] = 'This field is not allowed.';
+                $fields[(string) $key] = t('api.validation.field.not_allowed');
             }
         }
 
         if ($fields !== []) {
-            $this->jsonError(422, 'validation_failed', 'Validation failed.', $fields);
+            $this->jsonError(422, 'validation_failed', $fields);
         }
     }
 }

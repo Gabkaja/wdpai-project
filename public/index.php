@@ -34,6 +34,7 @@ $sendJson = static function (int $status, array $payload): never {
     http_response_code($status);
     header('Content-Type: application/json; charset=utf-8');
     header('Cache-Control: no-store');
+    header('Content-Language: ' . current_lang());
     echo json_encode($payload, JSON_THROW_ON_ERROR);
     exit;
 };
@@ -95,7 +96,7 @@ try {
                 'ok' => false,
                 'error' => [
                     'code' => 'not_found',
-                    'message' => 'Resource not found.',
+                    'message' => t('api.error.not_found'),
                 ],
             ]);
         }
@@ -128,7 +129,7 @@ try {
             'ok' => false,
             'error' => [
                 'code' => 'internal_error',
-                'message' => 'An internal error occurred.',
+                'message' => t('api.error.internal_error'),
             ],
         ]);
     }

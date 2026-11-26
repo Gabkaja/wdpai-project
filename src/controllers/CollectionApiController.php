@@ -42,14 +42,14 @@ final class CollectionApiController extends AppController
         $owner = (new UserRepository($pdo))->findById($id);
 
         if ($owner === null) {
-            $this->jsonError(404, 'not_found', 'User not found.');
+            $this->jsonError(404, 'not_found', [], 'user');
         }
 
         $viewer = $this->currentUser();
         $settings = (new UserSettingsRepository($pdo))->find($id);
 
         if (!CollectionAccess::canView($settings->getCollectionVisibility(), $id, $viewer)) {
-            $this->jsonError(403, 'forbidden', 'This collection is private.');
+            $this->jsonError(403, 'forbidden');
         }
 
         $limit = $viewer === null ? self::LIMIT : $this->pageLimit($pdo, $viewer->getId());
@@ -78,7 +78,7 @@ final class CollectionApiController extends AppController
 
         $sort = $_GET['sort'] ?? 'rarity';
         if (!in_array($sort, self::ALLOWED_SORTS, true)) {
-            $fields['sort'] = 'Invalid sort value.';
+            $fields['sort'] = t('api.validation.sort.invalid');
         }
 
         $rarity = $_GET['rarity'] ?? null;
@@ -87,7 +87,7 @@ final class CollectionApiController extends AppController
         $queryRaw = $_GET['q'] ?? null;
         if ($queryRaw !== null) {
             if (!is_string($queryRaw) || strlen($queryRaw) > 50) {
-                $fields['q'] = 'Query must be at most 50 characters.';
+                $fields['q'] = t('api.validation.q.too_long');
             } else {
                 $query = $queryRaw;
             }
@@ -95,12 +95,12 @@ final class CollectionApiController extends AppController
 
         $offsetRaw = $_GET['offset'] ?? '0';
         if (!is_string($offsetRaw) || preg_match('/^\d+$/', $offsetRaw) !== 1) {
-            $fields['offset'] = 'Offset must be a non-negative integer.';
+            $fields['offset'] = t('api.validation.offset.invalid');
         }
         $offset = (int) $offsetRaw;
 
         if ($fields !== []) {
-            $this->jsonError(422, 'validation_failed', 'Validation failed.', $fields);
+            $this->jsonError(422, 'validation_failed', $fields);
         }
 
         if ($rarity !== null) {
@@ -110,7 +110,7 @@ final class CollectionApiController extends AppController
             );
 
             if (!in_array($rarity, $rarityCodes, true)) {
-                $this->jsonError(422, 'validation_failed', 'Rarity does not exist.', ['rarity' => 'Rarity does not exist.']);
+                $this->jsonError(422, 'validation_failed', ['rarity' => t('api.validation.rarity.not_found')], 'rarity');
             }
         }
 

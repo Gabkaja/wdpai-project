@@ -210,8 +210,9 @@ Flow: **nginx → `public/index.php` → `Routing::dispatch()` → controller �
 
 ### JSON API
 
-Every `/api/...` route answers JSON only (`Cache-Control: no-store`), never redirects,
-and the Post/Redirect/Get rule does not apply. Most routes require login, checked
+Every `/api/...` route answers JSON only (`Cache-Control: no-store`,
+`Content-Language`), never redirects, and the Post/Redirect/Get rule does not
+apply. Most routes require login, checked
 before the body is read; `GET /api/users/{id}/collection` is public when the target
 collection is public. POST routes also require the `X-CSRF-Token` header.
 
@@ -438,7 +439,7 @@ Response envelope:
 {"ok": false, "error": {"code": "snake_case", "message": "English text", "fields": {}}}
 ```
 
-`fields` is present only for `422 validation_failed` (and `invalid_quantity`). Every response carries `Cache-Control: no-store`. Validation is strict: integers must be JSON numbers (not strings), ranges are enforced and unknown fields are rejected.
+`fields` is present only for `422 validation_failed` (and `invalid_quantity`). Every response carries `Cache-Control: no-store`. `error.message` and `error.fields` texts follow the `lang` cookie (`en` fallback), while `error.code` stays stable and untranslated; `Content-Language` reports the active language. Validation is strict: integers must be JSON numbers (not strings), ranges are enforced and unknown fields are rejected.
 
 | Status | `code` | When |
 |---|---|---|

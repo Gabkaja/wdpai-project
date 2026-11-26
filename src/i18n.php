@@ -25,7 +25,7 @@ if (!function_exists('flash_message')) {
         if (isset($flash['key'])) {
             $params = $flash['params'] ?? [];
 
-            return t((string) $flash['key'], is_array($params) ? $params : []);
+            return Translator::current()->t((string) $flash['key'], is_array($params) ? $params : []);
         }
 
         return (string) ($flash['message'] ?? '');
