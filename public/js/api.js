@@ -1,3 +1,5 @@
+import { t } from './i18n.js';
+
 class ApiError extends Error {
     constructor(status, code, message, fields = {}) {
         super(message);
@@ -45,7 +47,7 @@ async function request(url, options) {
         try {
             data = JSON.parse(text);
         } catch (error) {
-            throw new ApiError(response.status, 'bad_response', 'Server returned an invalid response.');
+            throw new ApiError(response.status, 'bad_response', t('js.api.bad_response'));
         }
 
         if (!response.ok) {
@@ -53,13 +55,13 @@ async function request(url, options) {
             throw new ApiError(
                 response.status,
                 error.code || 'internal_error',
-                error.message || 'An error occurred.',
+                error.message || t('js.api.fallback'),
                 error.fields || {}
             );
         }
 
         if (!data || data.ok !== true || data.data === undefined) {
-            throw new ApiError(response.status, 'bad_response', 'Server returned an invalid response.');
+            throw new ApiError(response.status, 'bad_response', t('js.api.bad_response'));
         }
 
         return data.data;
@@ -71,10 +73,10 @@ async function request(url, options) {
         }
 
         if (error.name === 'AbortError') {
-            throw new ApiError(0, 'timeout', 'Request timed out.');
+            throw new ApiError(0, 'timeout', t('js.api.timeout'));
         }
 
-        throw new ApiError(0, 'network_error', 'Network error.');
+        throw new ApiError(0, 'network_error', t('js.api.network_error'));
     }
 }
 

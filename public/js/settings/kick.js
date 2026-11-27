@@ -1,5 +1,6 @@
 import { api } from '../api.js';
 import { messageFor } from '../packs/messages.js';
+import { t } from '../i18n.js';
 
 const root = document.querySelector('[data-kick]');
 
@@ -17,12 +18,12 @@ if (root) {
     }
 
     function renderDisconnected() {
-        statusText.textContent = 'Not connected.';
+        statusText.textContent = t('js.settings.kick.not_connected');
 
         const link = document.createElement('a');
         link.className = 'button button--primary';
         link.href = '/profile/kick/connect';
-        link.textContent = 'Connect Kick';
+        link.textContent = t('js.settings.kick.connect');
 
         actions.replaceChildren(link);
     }
@@ -34,20 +35,20 @@ if (root) {
             return;
         }
 
-        if (!window.confirm('Disconnect your Kick account?')) {
+        if (!window.confirm(t('js.settings.kick.confirm_disconnect'))) {
             return;
         }
 
         const label = button.textContent;
         busy = true;
         button.disabled = true;
-        button.textContent = 'Disconnecting…';
+        button.textContent = t('js.settings.kick.disconnecting');
         root.setAttribute('aria-busy', 'true');
-        showStatus('status', 'Disconnecting…');
+        showStatus('status', t('js.settings.kick.disconnecting'));
 
         api.post('/api/settings/kick/disconnect', {}).then(() => {
             renderDisconnected();
-            showStatus('success', 'Kick account disconnected.');
+            showStatus('success', t('js.settings.kick.disconnected'));
         }).catch((error) => {
             showStatus('error', messageFor(error));
         }).finally(() => {

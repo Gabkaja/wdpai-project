@@ -28,6 +28,7 @@
     <?php if (isset($currentUser) && $currentUser !== null): ?>
         <meta name="csrf-token" content="<?= htmlspecialchars(\App\Session::csrfToken(), ENT_QUOTES, 'UTF-8') ?>">
     <?php endif; ?>
+    <script type="application/json" id="i18n-data"><?= json_encode(\App\Translator::current()->jsCatalog(), JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR) ?></script>
     <script src="/js/theme.js" defer></script>
     <script type="module" src="/js/ui/index.js"></script>
 </head>

@@ -1,5 +1,6 @@
 import { api } from '../api.js';
 import { fieldsMessage, messageFor } from '../packs/messages.js';
+import { t } from '../i18n.js';
 
 const form = document.querySelector('form[data-form="privacy"]');
 
@@ -41,12 +42,12 @@ if (form) {
         const previous = current;
         current = event.target.value;
         setBusy(true);
-        showStatus('status', 'Saving…');
+        showStatus('status', t('js.common.saving'));
 
         api.post('/api/settings/privacy', { collection_visibility: current }).then((data) => {
             current = data.collection_visibility;
             restore(current);
-            showStatus('success', 'Saved');
+            showStatus('success', t('js.common.saved'));
         }).catch((error) => {
             current = previous;
             restore(previous);
