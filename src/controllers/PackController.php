@@ -29,7 +29,7 @@ final class PackController extends AppController
         $history = $packRepository->historyByUser($user->getId(), 0, $historyLimit);
 
         $this->render('packs', [
-            'pageTitle' => 'Packs – StreamRip',
+            'pageTitle' => t('page.packs.title'),
             'points' => $user->getPoints(),
             'unopenedPacks' => $user->getUnopenedPacks(),
             'packSettings' => $packSettings,
@@ -64,7 +64,7 @@ final class PackController extends AppController
         $rarities = (new RarityRepository($pdo))->odds();
 
         $this->render('pack', [
-            'pageTitle' => 'Pack opening – StreamRip',
+            'pageTitle' => t('page.pack.title'),
             'opening' => $opening,
             'openingCards' => $opening->getCards(),
             'rarityLevels' => $this->rarityLevels($rarities),
