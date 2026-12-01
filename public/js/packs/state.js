@@ -1,3 +1,5 @@
+import { tn } from '../i18n.js';
+
 const root = document.querySelector('[data-packs-root]');
 
 export const config = {
@@ -74,7 +76,7 @@ function setupSlider(input) {
             output.textContent = String(value);
         }
         renderTicks(ticks, stops, max);
-        input.setAttribute('aria-valuetext', `${value} pack${value === 1 ? '' : 's'}`);
+        input.setAttribute('aria-valuetext', tn('js.packs.count', value));
     };
 
     input.addEventListener('input', sync);

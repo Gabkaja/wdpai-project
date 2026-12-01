@@ -1,4 +1,5 @@
 import { play } from '../sound.js';
+import { t, tn } from '../i18n.js';
 import { announce } from './ui.js';
 import { prefersReducedEffects } from '../ui/lite.js';
 
@@ -105,7 +106,7 @@ function createCard(openingIndex, cardIndex, entry) {
     btn.type = 'button';
     btn.className = `pack-card pack-card--level-${level}`;
     const total = openings[openingIndex].cards.length;
-    btn.setAttribute('aria-label', `Reveal card ${cardIndex + 1} of ${total}`);
+    btn.setAttribute('aria-label', t('js.stage.reveal_card', { position: cardIndex + 1, total }));
     btn.dataset.opening = String(openingIndex);
     btn.dataset.card = String(cardIndex);
     btn.dataset.revealed = 'false';
@@ -145,7 +146,7 @@ function createCard(openingIndex, cardIndex, entry) {
         const badge = document.createElement('span');
         badge.className = 'pack-card__new';
         badge.setAttribute('aria-hidden', 'true');
-        badge.textContent = 'NEW';
+        badge.textContent = t('js.common.new_badge');
         front.appendChild(badge);
     }
 
@@ -166,9 +167,10 @@ function revealCardUI(btn) {
     const entry = openings[openingIndex] ? openings[openingIndex].cards[cardIndex] : null;
 
     if (entry) {
+        const params = { name: entry.card.name, rarity: entry.card.rarity_name };
         btn.setAttribute(
             'aria-label',
-            `${entry.card.name}, ${entry.card.rarity_name}` + (entry.is_new ? ', new' : '')
+            entry.is_new ? t('js.stage.revealed_card_new', params) : t('js.stage.revealed_card', params)
         );
     }
 }
@@ -179,7 +181,10 @@ function announceCard(btn) {
     const entry = openings[openingIndex].cards[cardIndex];
     const card = entry.card;
     const total = openings[openingIndex].cards.length;
-    const text = `Card ${cardIndex + 1} of ${total}: ${card.name}, ${card.rarity_name}` + (entry.is_new ? ', new' : '');
+    const params = { position: cardIndex + 1, total, name: card.name, rarity: card.rarity_name };
+    const text = entry.is_new
+        ? t('js.stage.card_announce_new', params)
+        : t('js.stage.card_announce', params);
     announce(text);
 }
 
@@ -213,10 +218,10 @@ function flashStage() {
         return;
     }
     flash.classList.add('packs__stage-flash--active');
-    const t = setTimeout(() => {
+    const timer = setTimeout(() => {
         flash.classList.remove('packs__stage-flash--active');
     }, 200);
-    trackTimer(t);
+    trackTimer(timer);
 }
 
 function flipAllRemaining(cardBtns, fromIdx) {
@@ -243,7 +248,10 @@ function flipAllRemaining(cardBtns, fromIdx) {
             bestLevel = level;
         }
     }
-    announce(`${revealed} cards revealed, ${newCards} new.`);
+    announce(t('js.stage.revealed_summary', {
+        cards: tn('js.stage.cards_revealed', revealed),
+        newCards: tn('js.stage.new_cards', newCards),
+    }));
     play('flip');
     if (bestLevel >= 3) {
         play('reveal', { level: bestLevel });
@@ -268,8 +276,8 @@ function autoFlip(cardBtns, fromIdx, onComplete) {
         flipCard(cardBtns[i]);
         i++;
         const interval = prefersReducedEffects() ? 0 : TIME.flip;
-        const t = setTimeout(step, interval);
-        trackTimer(t);
+        const timer = setTimeout(step, interval);
+        trackTimer(timer);
     }
     step();
 }
@@ -278,7 +286,7 @@ function createSeal(openingIndex) {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'pack-seal';
-    btn.setAttribute('aria-label', `Open pack ${openingIndex + 1}`);
+    btn.setAttribute('aria-label', t('js.stage.open_pack', { position: openingIndex + 1 }));
     const front = document.createElement('div');
     front.className = 'pack-seal__front';
     btn.appendChild(front);
@@ -289,11 +297,11 @@ function tearSeal(sealBtn, onTorn) {
     play('tear');
     sealBtn.classList.add('pack-seal--tearing');
     const duration = prefersReducedEffects() ? 0 : TIME.tear;
-    const t = setTimeout(() => {
+    const timer = setTimeout(() => {
         sealBtn.hidden = true;
         onTorn();
     }, duration);
-    trackTimer(t);
+    trackTimer(timer);
 }
 
 function buildPack(openingIndex, container) {
@@ -303,7 +311,7 @@ function buildPack(openingIndex, container) {
 
     const head = document.createElement('div');
     head.className = 'packs__pack-header';
-    head.textContent = `Pack ${openingIndex + 1} of ${openings.length}`;
+    head.textContent = t('js.stage.pack_header', { position: openingIndex + 1, total: openings.length });
     group.appendChild(head);
 
     const seal = createSeal(openingIndex);
@@ -390,19 +398,25 @@ function showSummary() {
 
     const title = document.createElement('h2');
     title.className = 'packs__summary-title';
-    title.textContent = 'Opening complete';
+    title.textContent = t('js.stage.summary_title');
     panel.appendChild(title);
 
     const stats = document.createElement('p');
     stats.className = 'packs__summary-stats';
-    stats.textContent = `${totalCards()} cards, ${countNew()} new`;
+    stats.textContent = t('js.stage.summary_stats', {
+        cards: tn('js.stage.cards_total', totalCards()),
+        newCards: tn('js.stage.new_cards', countNew()),
+    });
     panel.appendChild(stats);
 
     const best = bestDrop();
     if (best) {
         const bestLine = document.createElement('p');
         bestLine.className = 'packs__summary-best';
-        bestLine.textContent = `Best drop: ${best.card.name} (${best.card.rarity_name})` + (best.isNew ? ' - new' : '');
+        const params = { name: best.card.name, rarity: best.card.rarity_name };
+        bestLine.textContent = best.isNew
+            ? t('js.stage.summary_best_new', params)
+            : t('js.stage.summary_best', params);
         panel.appendChild(bestLine);
     }
 
@@ -414,7 +428,7 @@ function showSummary() {
     const summaryClose = document.createElement('button');
     summaryClose.type = 'button';
     summaryClose.className = 'button button--primary';
-    summaryClose.textContent = 'Close';
+    summaryClose.textContent = t('js.stage.close');
     trackListener(summaryClose, 'click', close);
     buttons.appendChild(summaryClose);
 
@@ -422,7 +436,7 @@ function showSummary() {
     const openAnother = document.createElement('button');
     openAnother.type = 'button';
     openAnother.className = 'button button--secondary';
-    openAnother.textContent = 'Open another';
+    openAnother.textContent = t('js.stage.open_another');
     openAnother.disabled = stock <= 0;
     trackListener(openAnother, 'click', () => {
         document.dispatchEvent(new CustomEvent('packs:openanother', { detail: { count: 1 } }));
@@ -445,7 +459,7 @@ export function show(openingsIn, settingsIn) {
 
     if (stage) {
         stage.setAttribute('role', 'region');
-        stage.setAttribute('aria-label', 'Pack opening');
+        stage.setAttribute('aria-label', t('js.stage.label'));
     }
 
     sceneOpen();
@@ -501,13 +515,13 @@ function wireQueuePack(state, wrapper) {
     const skipBtn = document.createElement('button');
     skipBtn.type = 'button';
     skipBtn.className = 'button button--secondary packs__skip';
-    skipBtn.textContent = auto ? 'Skip animation' : 'Reveal all';
+    skipBtn.textContent = auto ? t('js.stage.skip_animation') : t('js.stage.reveal_all');
     controls.appendChild(skipBtn);
 
     const nextBtn = document.createElement('button');
     nextBtn.type = 'button';
     nextBtn.className = 'button button--primary packs__next-pack';
-    nextBtn.textContent = 'Next pack';
+    nextBtn.textContent = t('js.stage.next_pack');
     nextBtn.hidden = true;
     controls.appendChild(nextBtn);
 
@@ -534,8 +548,8 @@ function wireQueuePack(state, wrapper) {
     }
 
     if (auto) {
-        const t = setTimeout(() => doTear(), prefersReducedEffects() ? 0 : TIME.tear);
-        trackTimer(t);
+        const timer = setTimeout(() => doTear(), prefersReducedEffects() ? 0 : TIME.tear);
+        trackTimer(timer);
     } else {
         trackListener(state.seal, 'click', doTear);
         trackListener(state.seal, 'keydown', (event) => {
@@ -553,8 +567,8 @@ function wireQueuePack(state, wrapper) {
         state.seal.hidden = true;
         state.cardsWrap.hidden = false;
         flipAllRemaining(state.cardBtns, 0);
-        const t = setTimeout(() => onPackDone(), prefersReducedEffects() ? 0 : 100);
-        trackTimer(t);
+        const timer = setTimeout(() => onPackDone(), prefersReducedEffects() ? 0 : 100);
+        trackTimer(timer);
     });
 
     for (const btn of state.cardBtns) {
@@ -618,7 +632,7 @@ function wireAllPacks(auto, wrapper) {
     const skipBtn = document.createElement('button');
     skipBtn.type = 'button';
     skipBtn.className = 'button button--secondary packs__skip';
-    skipBtn.textContent = auto ? 'Skip animation' : 'Reveal all';
+    skipBtn.textContent = auto ? t('js.stage.skip_animation') : t('js.stage.reveal_all');
     controls.appendChild(skipBtn);
     wrapper.appendChild(controls);
 
@@ -665,12 +679,12 @@ function wireAllPacks(auto, wrapper) {
             allBtns.push(...state.cardBtns);
         }
         flipAllRemaining(allBtns, 0);
-        const t = setTimeout(() => {
+        const timer = setTimeout(() => {
             if (allComplete()) {
                 showSummary();
             }
         }, prefersReducedEffects() ? 0 : 100);
-        trackTimer(t);
+        trackTimer(timer);
     });
 
     if (auto) {

@@ -1,4 +1,5 @@
 import { api } from '../api.js';
+import { tn } from '../i18n.js';
 import { updateStock, config } from './state.js';
 import { prependOpenings } from './history.js';
 import { show as stageShow } from './stage.js';
@@ -46,7 +47,7 @@ if (openForm && messageEl) {
             updateStock(data.unopened_packs);
             prependOpenings(data.openings);
             stageShow(data.openings, settings);
-            announce(`Opened ${data.openings.length} pack(s).`);
+            announce(tn('js.packs.opened', data.openings.length));
         } catch (error) {
             showMessage(messageEl, 'error', messageFor(error));
             announce(messageFor(error));
