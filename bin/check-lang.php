@@ -131,7 +131,17 @@ function scanFile(string $path, array &$literals, int &$dynamic): void
     $length = strlen($source);
     $offset = 0;
 
-    while (preg_match('/(?<![A-Za-z0-9_$>:])t[n]?\s*\(/', $source, $match, PREG_OFFSET_CAPTURE, $offset) === 1) {
+    if (preg_match_all('/Session::flashKey\((.*?)\);/s', $source, $flashCalls) > 0) {
+        foreach ($flashCalls[1] as $call) {
+            if (preg_match_all('/[\'"]([^\'"]+\.[^\'"]+)[\'"]/', $call, $flashKeys) > 0) {
+                foreach ($flashKeys[1] as $key) {
+                    $literals[] = $key;
+                }
+            }
+        }
+    }
+
+    while (preg_match('/(?<![A-Za-z0-9_$:])t[n]?\s*\(/', $source, $match, PREG_OFFSET_CAPTURE, $offset) === 1) {
         $matchStart = $match[0][1];
         $pos = $matchStart + strlen($match[0][0]);
         $offset = $pos;
@@ -194,6 +204,28 @@ foreach ($literals as $key) {
     if (!array_key_exists($key, $en)) {
         $errors[] = 'Unknown key in source: ' . $key;
     }
+}
+
+$dynamicKeyPrefixes = ['format.month.', 'format.datetime.'];
+$usedKeys = array_fill_keys($literals, true);
+$unusedKeys = [];
+
+foreach ($enKeys as $key) {
+    if (isset($usedKeys[$key])) {
+        continue;
+    }
+
+    foreach ($dynamicKeyPrefixes as $prefix) {
+        if (str_starts_with($key, $prefix)) {
+            continue 2;
+        }
+    }
+
+    $unusedKeys[] = $key;
+}
+
+foreach ($unusedKeys as $key) {
+    fwrite(STDOUT, 'Unused key: ' . $key . PHP_EOL);
 }
 
 $pluralTests = [

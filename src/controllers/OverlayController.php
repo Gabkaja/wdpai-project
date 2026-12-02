@@ -47,7 +47,7 @@ final class OverlayController extends AppController
         ];
 
         $this->render('overlay', [
-            'pageTitle' => 'StreamRip – Live overlay',
+            'pageTitle' => t('page.overlay.title'),
             'recentDrops' => $recentDrops,
             'players' => $players,
             'stats' => [

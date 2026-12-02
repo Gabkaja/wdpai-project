@@ -70,7 +70,7 @@ final class Translator
 
     public function tn(string $key, int $count, array $params = []): string
     {
-        $params['count'] = $count;
+        $params['count'] = $params['count'] ?? $count;
         $value = $this->lookup($key);
 
         if ($value === null) {
