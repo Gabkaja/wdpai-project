@@ -23,7 +23,7 @@ final class SettingsController extends AppController
         $kickAccount = (new KickAccountRepository($pdo))->findByUserId($user->getId());
 
         $this->render('settings/account', [
-            'pageTitle' => 'Account settings – StreamRip',
+            'pageTitle' => t('page.settings_account.title'),
             'section' => 'account',
             'kickAccount' => $kickAccount,
             'avatarUrl' => $this->avatarUrl($user->getAvatarPath()),
@@ -37,7 +37,7 @@ final class SettingsController extends AppController
         $userSettings = (new UserSettingsRepository($pdo))->find($user->getId());
 
         $this->render('settings/packs', [
-            'pageTitle' => 'Pack settings – StreamRip',
+            'pageTitle' => t('page.settings_packs.title'),
             'section' => 'packs',
             'userSettings' => $userSettings,
         ]);
@@ -50,7 +50,7 @@ final class SettingsController extends AppController
         $userSettings = (new UserSettingsRepository($pdo))->find($user->getId());
 
         $this->render('settings/privacy', [
-            'pageTitle' => 'Privacy settings – StreamRip',
+            'pageTitle' => t('page.settings_privacy.title'),
             'section' => 'privacy',
             'userSettings' => $userSettings,
             'userId' => $user->getId(),
@@ -64,7 +64,7 @@ final class SettingsController extends AppController
         $userSettings = (new UserSettingsRepository($pdo))->find($user->getId());
 
         $this->render('settings/performance', [
-            'pageTitle' => 'Performance settings – StreamRip',
+            'pageTitle' => t('page.settings_performance.title'),
             'section' => 'performance',
             'userSettings' => $userSettings,
         ]);

@@ -39,13 +39,13 @@ final class UserProfileController extends AppController
         $collectionNotice = null;
 
         if ($isPrivate && $isOwner) {
-            $collectionNotice = 'Only you can see this';
+            $collectionNotice = t('user_profile.collection.notice_owner');
         } elseif ($isPrivate && $isAdmin) {
-            $collectionNotice = 'Hidden from other users (visible to admins)';
+            $collectionNotice = t('user_profile.collection.notice_admin');
         }
 
         $this->render('user-profile', [
-            'pageTitle' => $owner->getUsername() . ' – StreamRip',
+            'pageTitle' => t('page.user_profile.title', ['name' => $owner->getUsername()]),
             'username' => $owner->getUsername(),
             'role' => $owner->getRole(),
             'joinedAt' => $entry?->getJoinedAt() ?? $owner->getCreatedAt(),
