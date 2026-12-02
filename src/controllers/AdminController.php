@@ -33,7 +33,7 @@ final class AdminController extends AppController
         $user = $this->requireRole('admin');
 
         $this->render('admin', [
-            'pageTitle' => 'Admin panel – StreamRip',
+            'pageTitle' => t('page.admin.title'),
             'cards' => $this->cardRepository->all(),
             'rarities' => $this->rarityRepository->all(),
             'roles' => ['viewer', 'admin'],
@@ -56,11 +56,13 @@ final class AdminController extends AppController
         $amount = filter_var($_POST['amount'] ?? null, FILTER_VALIDATE_INT);
 
         if ($amount === false || $amount === null || $amount === 0 || $amount < -100000 || $amount > 100000) {
-            Session::flash('error', 'Invalid points amount.');
+            Session::flashKey('error', 'admin.flash.invalid_amount');
             $this->redirect('/admin');
         }
 
         $admin = $this->currentUser();
+        $target = $this->userRepository->findById($id);
+        $targetUsername = $target?->getUsername() ?? '#' . $id;
 
         try {
             $this->userRepository->addPoints($id, $amount);
@@ -69,9 +71,12 @@ final class AdminController extends AppController
                 'target_user_id' => $id,
                 'amount' => $amount,
             ], $admin->getId());
-            Session::flash('success', 'Points updated.');
+            Session::flashKey('success', 'admin.flash.points_updated', [
+                'username' => $targetUsername,
+                'amount' => format_number($amount),
+            ]);
         } catch (\DomainException $exception) {
-            Session::flash('error', $exception->getMessage() === 'points_out_of_range' ? 'Points out of range.' : 'User not found.');
+            Session::flashKey('error', $exception->getMessage() === 'points_out_of_range' ? 'admin.flash.points_out_of_range' : 'admin.flash.user_not_found');
         }
 
         $this->redirect('/admin');
