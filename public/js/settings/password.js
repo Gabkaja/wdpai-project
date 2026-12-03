@@ -1,5 +1,6 @@
 import { api } from '../api.js';
 import { messageFor } from '../packs/messages.js';
+import { t } from '../i18n.js';
 
 const form = document.querySelector('form[data-form="password"]');
 
@@ -61,7 +62,7 @@ if (form) {
 
         if (submit) {
             submit.disabled = value;
-            submit.textContent = value ? 'Saving…' : submitLabel;
+            submit.textContent = value ? t('js.common.saving') : submitLabel;
         }
     }
 
@@ -88,7 +89,7 @@ if (form) {
 
         clearInvalid();
         setBusy(true);
-        showStatus('status', 'Saving…');
+        showStatus('status', t('js.common.saving'));
 
         api.post('/api/settings/password', {
             current_password: inputs.current_password.value,
@@ -96,7 +97,7 @@ if (form) {
             new_password_confirm: inputs.new_password_confirm.value,
         }).then(() => {
             form.reset();
-            showStatus('success', 'Password changed.');
+            showStatus('success', t('js.settings.password.changed'));
         }).catch((error) => {
             markInvalid(error.fields);
             showStatus('error', fieldsMessage(error.fields) || messageFor(error));

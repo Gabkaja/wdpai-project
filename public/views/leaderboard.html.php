@@ -5,28 +5,28 @@
                     <div class="stream-banner__tags">
                         <span class="badge badge--live">
                             <span class="pulse" aria-hidden="true"></span>
-                            Season 1 &middot; Genesis
+                            <?= htmlspecialchars(t('season.genesis'), ENT_QUOTES, 'UTF-8') ?>
                         </span>
                         <span class="badge badge--category">Stream Rip Kick Drops</span>
                     </div>
 
-                    <h1 class="stream-banner__title" id="leaderboard-title">Leaderboard</h1>
-                    <p class="leaderboard-hero__lead">Official ranking of top StreamRip live unboxing collectors and card masters.</p>
+                    <h1 class="stream-banner__title" id="leaderboard-title"><?= htmlspecialchars(t('leaderboard.title'), ENT_QUOTES, 'UTF-8') ?></h1>
+                    <p class="leaderboard-hero__lead"><?= htmlspecialchars(t('leaderboard.lead'), ENT_QUOTES, 'UTF-8') ?></p>
                 </div>
 
                 <div class="countdown">
                     <span class="countdown__label">
                         <span class="icon" aria-hidden="true">schedule</span>
-                        Season 1 ends in:
+                        <?= htmlspecialchars(t('leaderboard.countdown_label'), ENT_QUOTES, 'UTF-8') ?>
                     </span>
-                    <div class="countdown__timer" aria-label="14 days, 6 hours, 42 minutes, 5 seconds remaining">
-                        <span class="countdown__unit"><strong>14</strong><span>d</span></span>
+                    <div class="countdown__timer" aria-label="<?= htmlspecialchars(t('leaderboard.countdown_aria'), ENT_QUOTES, 'UTF-8') ?>">
+                        <span class="countdown__unit"><strong>14</strong><span><?= htmlspecialchars(t('leaderboard.unit.day'), ENT_QUOTES, 'UTF-8') ?></span></span>
                         <span class="countdown__sep" aria-hidden="true">:</span>
-                        <span class="countdown__unit"><strong>06</strong><span>h</span></span>
+                        <span class="countdown__unit"><strong>06</strong><span><?= htmlspecialchars(t('leaderboard.unit.hour'), ENT_QUOTES, 'UTF-8') ?></span></span>
                         <span class="countdown__sep" aria-hidden="true">:</span>
-                        <span class="countdown__unit"><strong>42</strong><span>m</span></span>
+                        <span class="countdown__unit"><strong>42</strong><span><?= htmlspecialchars(t('leaderboard.unit.minute'), ENT_QUOTES, 'UTF-8') ?></span></span>
                         <span class="countdown__sep" aria-hidden="true">:</span>
-                        <span class="countdown__unit"><strong>05</strong><span>s</span></span>
+                        <span class="countdown__unit"><strong>05</strong><span><?= htmlspecialchars(t('leaderboard.unit.second'), ENT_QUOTES, 'UTF-8') ?></span></span>
                     </div>
                 </div>
             </div>
@@ -35,20 +35,26 @@
         <?php
         $maxUniqueCards = max(1, max(array_map(fn ($entry) => $entry->getUniqueCards(), $players)));
         $podiumClasses = ['gold', 'silver', 'bronze'];
-        $medalLabels = ['Gold', 'Silver', 'Bronze'];
         ?>
 
         <section aria-labelledby="podium-heading">
-            <h2 class="visually-hidden" id="podium-heading">Top 3 collectors</h2>
+            <h2 class="visually-hidden" id="podium-heading"><?= htmlspecialchars(t('leaderboard.top3'), ENT_QUOTES, 'UTF-8') ?></h2>
 
             <ol class="podium" role="list">
                 <?php foreach ($podium as $index => $player): ?>
-                    <?php $completion = (int) round($player->getUniqueCards() / $maxUniqueCards * 100); ?>
+                    <?php
+                    $completion = (int) round($player->getUniqueCards() / $maxUniqueCards * 100);
+                    $medalLabel = match ($index) {
+                        0 => t('leaderboard.medal.gold', ['user' => $player->getUsername()]),
+                        1 => t('leaderboard.medal.silver', ['user' => $player->getUsername()]),
+                        default => t('leaderboard.medal.bronze', ['user' => $player->getUsername()]),
+                    };
+                    ?>
                     <li class="podium__item podium__item--<?= $index + 1 ?>">
                         <article class="podium__card podium__card--<?= $podiumClasses[$index] ?>">
                             <span class="podium__badge">
                                 <span class="icon" aria-hidden="true">emoji_events</span>
-                                <?= htmlspecialchars($medalLabels[$index]) ?>: <?= htmlspecialchars($player->getUsername()) ?>
+                                <?= htmlspecialchars($medalLabel) ?>
                             </span>
 
                             <div class="podium__header">
@@ -63,14 +69,14 @@
                                         <?= htmlspecialchars($player->getUsername()) ?>
                                         <span class="icon" aria-hidden="true">verified</span>
                                     </h3>
-                                    <p class="podium__meta">Unique cards: <?= (int) $player->getUniqueCards() ?></p>
+                                    <p class="podium__meta"><?= htmlspecialchars(tn('leaderboard.unique_cards', $player->getUniqueCards()), ENT_QUOTES, 'UTF-8') ?></p>
                                 </div>
                             </div>
 
                             <div class="progress">
                                 <div class="progress__label-row">
-                                    <span>Genesis deck completion</span>
-                                    <span class="progress__value"><?= $completion ?>%</span>
+                                    <span><?= htmlspecialchars(t('leaderboard.deck_completion'), ENT_QUOTES, 'UTF-8') ?></span>
+                                    <span class="progress__value"><?= htmlspecialchars(format_percent($completion, 0), ENT_QUOTES, 'UTF-8') ?></span>
                                 </div>
                                 <span class="progress__track">
                                     <span class="progress__bar" style="width: <?= $completion ?>%"></span>
@@ -79,12 +85,12 @@
 
                             <p class="podium__rarest">
                                 <span class="icon" aria-hidden="true">target</span>
-                                Rarest card: <strong><?= htmlspecialchars($player->getRarestCardName() ?? '--') ?></strong>
+                                <?= htmlspecialchars(t('leaderboard.rarest_card', ['name' => $player->getRarestCardName() ?? '--']), ENT_QUOTES, 'UTF-8') ?>
                             </p>
 
                             <p class="podium__packs">
-                                <span>Packs opened</span>
-                                <strong><?= (int) $player->getPacksOpened() ?></strong>
+                                <span><?= htmlspecialchars(tn('leaderboard.packs_opened', $player->getPacksOpened()), ENT_QUOTES, 'UTF-8') ?></span>
+                                <strong><?= format_number((int) $player->getPacksOpened()) ?></strong>
                             </p>
                         </article>
                     </li>
@@ -93,33 +99,33 @@
         </section>
 
         <section class="leaderboard-table" aria-labelledby="table-heading">
-            <h2 class="visually-hidden" id="table-heading">Full ranking</h2>
+            <h2 class="visually-hidden" id="table-heading"><?= htmlspecialchars(t('leaderboard.full_ranking'), ENT_QUOTES, 'UTF-8') ?></h2>
 
             <div class="leaderboard-controls">
                 <div class="search">
                     <span class="icon search__icon" aria-hidden="true"></span>
-                    <label class="visually-hidden" for="leaderboard-search">Search collector</label>
-                    <input class="search__input" type="search" id="leaderboard-search" name="q" placeholder="Search collector...">
+                    <label class="visually-hidden" for="leaderboard-search"><?= htmlspecialchars(t('leaderboard.search_label'), ENT_QUOTES, 'UTF-8') ?></label>
+                    <input class="search__input" type="search" id="leaderboard-search" name="q" placeholder="<?= htmlspecialchars(t('leaderboard.search_placeholder'), ENT_QUOTES, 'UTF-8') ?>">
                 </div>
 
-                <div class="filters" role="group" aria-label="Leaderboard filters">
-                    <button class="pill" type="button" aria-pressed="true">Top 50</button>
-                    <button class="pill" type="button" aria-pressed="false">My friends</button>
-                    <button class="pill" type="button" aria-pressed="false">Legendary tier</button>
-                    <button class="pill" type="button" aria-pressed="false">Kick partners</button>
+                <div class="filters" role="group" aria-label="<?= htmlspecialchars(t('leaderboard.filters_label'), ENT_QUOTES, 'UTF-8') ?>">
+                    <button class="pill" type="button" aria-pressed="true"><?= htmlspecialchars(t('leaderboard.filter.top50'), ENT_QUOTES, 'UTF-8') ?></button>
+                    <button class="pill" type="button" aria-pressed="false"><?= htmlspecialchars(t('leaderboard.filter.friends'), ENT_QUOTES, 'UTF-8') ?></button>
+                    <button class="pill" type="button" aria-pressed="false"><?= htmlspecialchars(t('leaderboard.filter.legendary'), ENT_QUOTES, 'UTF-8') ?></button>
+                    <button class="pill" type="button" aria-pressed="false"><?= htmlspecialchars(t('leaderboard.filter.partners'), ENT_QUOTES, 'UTF-8') ?></button>
                 </div>
             </div>
 
             <div class="leaderboard-table__scroll">
                 <table class="ranking">
-                    <caption class="visually-hidden">All collectors ranked by number of unique cards</caption>
+                    <caption class="visually-hidden"><?= htmlspecialchars(t('leaderboard.caption'), ENT_QUOTES, 'UTF-8') ?></caption>
                     <thead>
                         <tr>
-                            <th scope="col">Rank</th>
-                            <th scope="col">Username</th>
-                            <th scope="col">Unique cards</th>
-                            <th scope="col">Packs opened</th>
-                            <th scope="col">Joined</th>
+                            <th scope="col"><?= htmlspecialchars(t('leaderboard.table.rank'), ENT_QUOTES, 'UTF-8') ?></th>
+                            <th scope="col"><?= htmlspecialchars(t('leaderboard.table.username'), ENT_QUOTES, 'UTF-8') ?></th>
+                            <th scope="col"><?= htmlspecialchars(t('leaderboard.table.unique_cards'), ENT_QUOTES, 'UTF-8') ?></th>
+                            <th scope="col"><?= htmlspecialchars(t('leaderboard.packs_opened'), ENT_QUOTES, 'UTF-8') ?></th>
+                            <th scope="col"><?= htmlspecialchars(t('leaderboard.table.joined'), ENT_QUOTES, 'UTF-8') ?></th>
                         </tr>
                     </thead>
                     <tbody>
@@ -142,13 +148,13 @@
                                                 <?= htmlspecialchars($player->getUsername()) ?>
                                                 <span class="icon" aria-hidden="true">verified</span>
                                             </a>
-                                            <span class="ranking__sub">Rarest card: <?= htmlspecialchars($player->getRarestCardName() ?? '--') ?></span>
+                                            <span class="ranking__sub"><?= htmlspecialchars(t('leaderboard.rarest_card', ['name' => $player->getRarestCardName() ?? '--']), ENT_QUOTES, 'UTF-8') ?></span>
                                         </div>
                                     </div>
                                 </td>
                                 <td>
                                     <div class="ranking__cards">
-                                        <span class="ranking__value"><?= (int) $player->getUniqueCards() ?></span>
+                                        <span class="ranking__value"><?= format_number((int) $player->getUniqueCards()) ?></span>
                                         <span class="progress__track">
                                             <span class="progress__bar" style="width: <?= $completion ?>%"></span>
                                         </span>
@@ -156,14 +162,14 @@
                                 </td>
                                 <td>
                                     <span class="ranking__packs">
-                                        <span class="ranking__value"><?= (int) $player->getPacksOpened() ?></span>
+                                        <span class="ranking__value"><?= format_number((int) $player->getPacksOpened()) ?></span>
                                         <?php if ($player->getRankPosition() === 1): ?>
-                                            <span class="ranking__tag">Top</span>
+                                            <span class="ranking__tag"><?= htmlspecialchars(t('leaderboard.top_tag'), ENT_QUOTES, 'UTF-8') ?></span>
                                         <?php endif; ?>
                                     </span>
                                 </td>
                                 <td>
-                                    <time class="ranking__joined" datetime="<?= htmlspecialchars($player->getJoinedAt()->format('Y-m-d')) ?>"><?= htmlspecialchars($player->getJoinedAt()->format('Y-m-d')) ?></time>
+                                    <time class="ranking__joined" datetime="<?= htmlspecialchars($player->getJoinedAt()->format(DATE_ATOM)) ?>"><?= htmlspecialchars(format_date($player->getJoinedAt(), 'short')) ?></time>
                                 </td>
                             </tr>
                         <?php endforeach; ?>
@@ -172,15 +178,15 @@
             </div>
 
             <div class="leaderboard-footer">
-                <p>Showing 1&ndash;<?= count($players) ?> of <?= count($players) ?> collectors</p>
-                <nav class="pagination" aria-label="Leaderboard pagination">
-                    <a class="pagination__link pagination__link--arrow" href="/leaderboard?page=1" aria-label="Previous page">
+                <p><?= htmlspecialchars(tn('leaderboard.showing', count($players), ['from' => 1, 'to' => count($players), 'total' => count($players)]), ENT_QUOTES, 'UTF-8') ?></p>
+                <nav class="pagination" aria-label="<?= htmlspecialchars(t('leaderboard.pagination_label'), ENT_QUOTES, 'UTF-8') ?>">
+                    <a class="pagination__link pagination__link--arrow" href="/leaderboard?page=1" aria-label="<?= htmlspecialchars(t('leaderboard.prev_page'), ENT_QUOTES, 'UTF-8') ?>">
                         <span class="icon" aria-hidden="true">chevron_left</span>
                     </a>
                     <a class="pagination__link" href="/leaderboard?page=1" aria-current="page">
-                        Page 1
+                        <?= htmlspecialchars(t('leaderboard.page', ['page' => format_number(1)]), ENT_QUOTES, 'UTF-8') ?>
                     </a>
-                    <a class="pagination__link pagination__link--arrow" href="/leaderboard?page=1" aria-label="Next page">
+                    <a class="pagination__link pagination__link--arrow" href="/leaderboard?page=1" aria-label="<?= htmlspecialchars(t('leaderboard.next_page'), ENT_QUOTES, 'UTF-8') ?>">
                         <span class="icon" aria-hidden="true">chevron_right</span>
                     </a>
                 </nav>

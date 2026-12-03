@@ -11,20 +11,14 @@ use App\Service\KickClient;
 
 final class DefaultController extends AppController
 {
-    private CardRepository $cardRepository;
-    private RarityRepository $rarityRepository;
-
-    public function __construct()
-    {
-        $pdo = (new Database())->connect();
-        $this->cardRepository = new CardRepository($pdo);
-        $this->rarityRepository = new RarityRepository($pdo);
-    }
-
     public function index(): void
     {
-        $cards = $this->cardRepository->all();
-        $rarities = $this->rarityRepository->all();
+        $pdo = (new Database())->connect();
+        $cardRepository = new CardRepository($pdo);
+        $rarityRepository = new RarityRepository($pdo);
+
+        $cards = $cardRepository->all();
+        $rarities = $rarityRepository->all();
 
         $rarityCounts = [];
 
@@ -37,16 +31,16 @@ final class DefaultController extends AppController
         $isLive = $kickClient->isChannelLive('streamripofficial');
 
         $this->render('home', [
-            'pageTitle' => 'StreamRip – Card Catalog',
+            'pageTitle' => t('page.home.title'),
             'stream' => [
                 'isLive' => $isLive,
-                'title' => $isLive ? 'HUGE TCG CARD OPENING EDITION 1! 🔥 DROPPING LEGENDARIES FOR VIEWERS' : 'Stream is offline',
+                'title' => $isLive ? t('home.stream.title_live') : t('home.stream.title_offline'),
                 'channel' => 'kick.com/StreamRipOfficial',
                 'channelUrl' => 'https://kick.com/StreamRipOfficial',
-                'category' => 'TCG / Card Opening • Season 1',
-                'chatStatus' => $isLive ? 'Active' : 'Offline',
+                'category' => t('home.stream.category'),
+                'chatStatus' => $isLive ? t('home.stream.chat_status_live') : t('home.stream.chat_status_offline'),
                 'viewers' => $isLive ? 1420 : 0,
-                'server' => $isLive ? 'EU-Warsaw • Sync Pool #184' : '—',
+                'server' => $isLive ? t('home.stream.server_live') : '—',
             ],
             'cards' => $cards,
             'rarities' => $rarities,
@@ -57,21 +51,21 @@ final class DefaultController extends AppController
     public function notFound(): void
     {
         $this->render('not-found', [
-            'pageTitle' => 'Page not found – StreamRip',
+            'pageTitle' => t('page.error.404.title'),
         ]);
     }
 
     public function serverError(): void
     {
         $this->render('500', [
-            'pageTitle' => 'Server error – StreamRip',
+            'pageTitle' => t('page.error.500.title'),
         ]);
     }
 
     public function forbidden(): void
     {
         $this->render('403', [
-            'pageTitle' => 'Forbidden – StreamRip',
+            'pageTitle' => t('page.error.403.title'),
         ]);
     }
 }

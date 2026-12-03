@@ -27,7 +27,7 @@ final class ProfileController extends AppController
         }
 
         $this->render('profile', [
-            'pageTitle' => 'My profile – StreamRip',
+            'pageTitle' => t('page.profile.title'),
             'username' => $user->getUsername(),
             'role' => $user->getRole(),
             'points' => $user->getPoints(),

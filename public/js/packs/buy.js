@@ -1,4 +1,5 @@
 import { api } from '../api.js';
+import { t, tn } from '../i18n.js';
 import { updatePoints, updateStock, config } from './state.js';
 import { messageFor, fieldsMessage } from './messages.js';
 import { setBusy, showMessage, announce } from './ui.js';
@@ -19,8 +20,9 @@ if (form && messageEl && quantityInput) {
         const quantity = parseInt(quantityInput.value, 10);
 
         if (!Number.isInteger(quantity) || quantity < 1 || quantity > max) {
-            showMessage(messageEl, 'error', 'Quantity is out of the allowed range.');
-            announce('Quantity is out of the allowed range.');
+            const message = t('js.packs.quantity_range', { min: 1, max });
+            showMessage(messageEl, 'error', message);
+            announce(message);
             return;
         }
 
@@ -33,8 +35,9 @@ if (form && messageEl && quantityInput) {
             const data = await api.post('/api/packs/buy', { quantity });
             updatePoints(data.points);
             updateStock(data.unopened_packs);
-            showMessage(messageEl, 'status', `Bought ${data.purchased} packs for ${data.points_spent} points.`);
-            announce(`Bought ${data.purchased} packs for ${data.points_spent} points.`);
+            const message = tn('js.packs.bought', data.purchased, { points: data.points_spent });
+            showMessage(messageEl, 'status', message);
+            announce(message);
         } catch (error) {
             const fieldMsg = fieldsMessage(error);
             if (fieldMsg) {

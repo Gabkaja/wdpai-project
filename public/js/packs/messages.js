@@ -1,39 +1,61 @@
+import { t } from '../i18n.js';
+
+function fieldLabels() {
+    return {
+        quantity: t('js.field.quantity'),
+        count: t('js.field.count'),
+        reveal_mode: t('js.field.reveal_mode'),
+        multi_open_mode: t('js.field.multi_open_mode'),
+        sound_enabled: t('js.field.sound_enabled'),
+        sound_volume: t('js.field.sound_volume'),
+        offset: t('js.field.offset'),
+        limit: t('js.field.limit'),
+        current_password: t('js.field.current_password'),
+        new_password: t('js.field.new_password'),
+        new_password_confirm: t('js.field.new_password_confirm'),
+        collection_visibility: t('js.field.collection_visibility'),
+        lite_mode: t('js.field.lite_mode'),
+        sort: t('js.field.sort'),
+        q: t('js.field.q'),
+        rarity: t('js.field.rarity'),
+        avatar: t('js.field.avatar'),
+    };
+}
+
 export function messageFor(error) {
-    switch (error.code) {
-        case 'insufficient_points':
-            return 'Not enough points.';
-        case 'no_unopened_packs':
-            return 'You have no unopened packs.';
-        case 'invalid_quantity':
-            return 'Quantity is out of the allowed range.';
-        case 'validation_failed':
-            return 'Validation failed.';
-        case 'csrf_failed':
-            return 'Invalid CSRF token. Please refresh the page and try again.';
-        case 'unauthenticated':
-            return 'Please log in. Visit /login.';
-        case 'network_error':
-            return 'Network error. Please try again.';
-        case 'timeout':
-            return 'Request timed out. Please try again.';
-        case 'internal_error':
-            return 'An internal error occurred.';
-        case 'bad_response':
-            return 'Invalid server response.';
-        default:
-            return error.message || 'An error occurred.';
+    if (error && error.code === 'network_error') {
+        return t('js.api.network_error');
     }
+
+    if (error && error.code === 'timeout') {
+        return t('js.api.timeout');
+    }
+
+    if (error && error.code === 'bad_response') {
+        return t('js.api.bad_response');
+    }
+
+    if (error && typeof error.message === 'string' && error.message !== '') {
+        return error.message;
+    }
+
+    return t('js.api.fallback');
 }
 
 export function fieldsMessage(error) {
-    if (error.code === 'validation_failed' && error.fields && typeof error.fields === 'object') {
+    if (error && error.code === 'validation_failed' && error.fields && typeof error.fields === 'object') {
+        const labels = fieldLabels();
         const parts = [];
+
         for (const [field, msg] of Object.entries(error.fields)) {
-            parts.push(`${field}: ${msg}`);
+            const label = Object.prototype.hasOwnProperty.call(labels, field) ? labels[field] : field;
+            parts.push(t('js.error.field_message', { field: label, message: msg }));
         }
+
         if (parts.length > 0) {
             return parts.join(' ');
         }
     }
+
     return null;
 }

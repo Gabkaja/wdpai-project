@@ -1,4 +1,5 @@
 import { api } from '../api.js';
+import { t, formatDateTime } from '../i18n.js';
 import { messageFor } from './messages.js';
 import { showMessage, announce } from './ui.js';
 import { isLite } from '../ui/lite.js';
@@ -81,10 +82,10 @@ function renderOpening(opening) {
 
     const time = clone.querySelector('.pack-history__time');
     time.dateTime = opening.opened_at;
-    time.textContent = new Date(opening.opened_at).toLocaleString();
+    time.textContent = formatDateTime(opening.opened_at);
 
     const title = clone.querySelector('.pack-history__title');
-    title.textContent = `Opening #${opening.id}`;
+    title.textContent = t('js.history.opening', { id: opening.id });
 
     const cardsList = clone.querySelector('.pack-history__cards');
     cardsList.replaceChildren();
@@ -106,8 +107,8 @@ function renderOpening(opening) {
         if (entry.is_new) {
             const badge = document.createElement('span');
             badge.className = 'pack-history__new';
-            badge.setAttribute('aria-label', 'New card');
-            badge.textContent = 'NEW';
+            badge.setAttribute('aria-label', t('js.history.new_card_label'));
+            badge.textContent = t('js.common.new_badge');
             li.appendChild(badge);
         }
 
@@ -163,7 +164,7 @@ if (list && loadMore && template) {
             announce(messageFor(error));
             retryBtn = document.createElement('button');
             retryBtn.type = 'button';
-            retryBtn.textContent = 'Retry';
+            retryBtn.textContent = t('js.common.retry');
             retryBtn.className = 'button button--secondary';
             retryBtn.addEventListener('click', () => {
                 removeRetry();

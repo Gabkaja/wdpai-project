@@ -19,7 +19,7 @@ final class CardController extends AppController
     public function index(): void
     {
         $this->render('cards', [
-            'pageTitle' => 'All cards – StreamRip',
+            'pageTitle' => t('page.cards.title'),
             'cards' => $this->cardRepository->all(),
         ]);
     }
@@ -31,14 +31,14 @@ final class CardController extends AppController
         if ($card === null) {
             http_response_code(404);
             $this->render('not-found', [
-                'pageTitle' => 'Card not found – StreamRip',
+                'pageTitle' => t('page.card.not_found_title'),
             ]);
 
             return;
         }
 
         $this->render('card', [
-            'pageTitle' => $card->getName() . ' – StreamRip',
+            'pageTitle' => t('page.card.title', ['name' => $card->getName()]),
             'card' => $card,
         ]);
     }

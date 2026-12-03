@@ -5,25 +5,25 @@
                     <div class="stream-banner__tags">
                         <span class="badge badge--live">
                             <span class="pulse" aria-hidden="true"></span>
-                            About
+                            <?= htmlspecialchars(t('about.badge'), ENT_QUOTES, 'UTF-8') ?>
                         </span>
-                        <span class="badge badge--category">Season 1</span>
+                        <span class="badge badge--category"><?= htmlspecialchars(t('about.badge.season'), ENT_QUOTES, 'UTF-8') ?></span>
                     </div>
 
-                    <h1 class="stream-banner__title" id="about-title">Cards that drop while you watch</h1>
+                    <h1 class="stream-banner__title" id="about-title"><?= htmlspecialchars(t('about.heading'), ENT_QUOTES, 'UTF-8') ?></h1>
 
                     <ul class="stream-banner__status" role="list">
                         <li class="is-accent">
                             <span class="icon" aria-hidden="true">sensors</span>
-                            <span>Built for the Kick chat: collect, trade and show off your pulls.</span>
+                            <span><?= htmlspecialchars(t('about.status.chat'), ENT_QUOTES, 'UTF-8') ?></span>
                         </li>
                         <li>
                             <span class="icon" aria-hidden="true">bolt</span>
-                            <span>Drops are synced with the live broadcast, not with your wallet.</span>
+                            <span><?= htmlspecialchars(t('about.status.sync'), ENT_QUOTES, 'UTF-8') ?></span>
                         </li>
                         <li>
                             <span class="icon" aria-hidden="true">groups</span>
-                            <span>One shared catalog, one leaderboard, every viewer on the same pool.</span>
+                            <span><?= htmlspecialchars(t('about.status.pool'), ENT_QUOTES, 'UTF-8') ?></span>
                         </li>
                     </ul>
                 </div>
@@ -34,8 +34,8 @@
                             <span class="icon" aria-hidden="true">inventory_2</span>
                         </span>
                         <div>
-                            <strong class="viewer-count__value"><?= (int) $cardCount ?></strong>
-                            <span class="viewer-count__label">Cards in catalog</span>
+                            <strong class="viewer-count__value"><?= format_number((int) $cardCount) ?></strong>
+                            <span class="viewer-count__label"><?= htmlspecialchars(tn('about.cards_in_catalog', (int) $cardCount), ENT_QUOTES, 'UTF-8') ?></span>
                         </div>
                     </div>
 
@@ -48,7 +48,7 @@
         </section>
 
         <section class="catalog" aria-labelledby="how-heading">
-            <h2 id="how-heading">How StreamRip works</h2>
+            <h2 id="how-heading"><?= htmlspecialchars(t('about.how_title'), ENT_QUOTES, 'UTF-8') ?></h2>
 
             <ul class="card-grid" role="list">
                 <?php foreach ($features as $feature): ?>
@@ -74,7 +74,7 @@
             </ul>
 
             <p>
-                <a class="button button--primary" href="/">Explore the catalog</a>
+                <a class="button button--primary" href="/"><?= htmlspecialchars(t('about.cta'), ENT_QUOTES, 'UTF-8') ?></a>
             </p>
         </section>
     </main>

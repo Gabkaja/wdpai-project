@@ -30,7 +30,11 @@
     root.setAttribute('data-theme', theme);
 
     document.querySelectorAll('[data-theme-toggle]').forEach(function (button) {
-      button.setAttribute('aria-label', isLight ? 'Switch to dark theme' : 'Switch to light theme');
+      const label = isLight ? button.dataset.labelDark : button.dataset.labelLight;
+
+      if (label) {
+        button.setAttribute('aria-label', label);
+      }
 
       const icon = button.querySelector('.icon');
 

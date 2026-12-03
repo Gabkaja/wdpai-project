@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="en"<?= ($liteMode ?? false) ? ' class="is-lite"' : '' ?>>
+<html lang="<?= htmlspecialchars(current_lang(), ENT_QUOTES, 'UTF-8') ?>"<?= ($liteMode ?? false) ? ' class="is-lite"' : '' ?>>
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><?= htmlspecialchars($pageTitle ?? 'StreamRip', ENT_QUOTES, 'UTF-8') ?></title>
+    <title><?= htmlspecialchars($pageTitle ?? t('page.default.title'), ENT_QUOTES, 'UTF-8') ?></title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Outfit:wght@600;700;800&amp;display=swap" rel="stylesheet">
@@ -28,6 +28,7 @@
     <?php if (isset($currentUser) && $currentUser !== null): ?>
         <meta name="csrf-token" content="<?= htmlspecialchars(\App\Session::csrfToken(), ENT_QUOTES, 'UTF-8') ?>">
     <?php endif; ?>
+    <script type="application/json" id="i18n-data"><?= json_encode(\App\Translator::current()->jsCatalog(), JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR) ?></script>
     <script src="/js/theme.js" defer></script>
     <script type="module" src="/js/ui/index.js"></script>
 </head>

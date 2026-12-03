@@ -190,12 +190,36 @@ Przepływ: **nginx → `public/index.php` → `Routing::dispatch()` → kontrole
 - `declare(strict_types=1);` w każdym pliku PHP.
 - Typy parametrów i wartości zwracanych zawsze jawnie.
 - Wcięcie 4 spacje, otwierający `{` w nowej linii dla klas/metod.
-- Identyfikatory, komentarze w kodzie, treści UI, dokumentacja i commity po
-  angielsku; komunikacja z użytkownikiem po polsku.
+- Code, commit messages and catalog keys are English; user-visible text lives only in the language catalogs (no comments in code).
 - **Nie dodawaj komentarzy** do kodu, chyba że zostaniesz o to poproszony.
 - Klasy domenowe/Repository jako `final`; brak dziedziczenia poza `AppController`.
 - HTML: semantyczny, dostępny (`aria-*`, `role`), nazwy klas w BEM
   (`block__element--modifier`).
+
+## Localization
+
+- Supported languages: `en` (default and fallback) and `pl`. Catalogs: `src/lang/en.php` and `src/lang/pl.php`, each returns a flat array with dotted English keys (`nav.about`, `auth.login.invalid_credentials`, `api.error.csrf_failed`, `js.packs.saving`).
+- No user-visible text hard-coded in views, controllers, services or JS: titles, labels, placeholders, aria-labels, alt, flash messages, validation and API error messages, `confirm()` texts, 404/403/500 pages.
+- Use `t('key', ['name' => $x])` and `tn('key', $count, [...])` (global helpers from `src/i18n.php`). Placeholders use `{name}`; both languages must use the same set. Output is always escaped: `<?= htmlspecialchars(t('nav.about')) ?>`. Catalog values are plain text, never HTML.
+- Plurals: a plural entry is an array with CLDR categories. English needs `one` and `other`; Polish needs `one`, `few`, `many`, `other` (`one`: 1; `few`: ends in 2-4 except 12-14; `many`: other integers). `{count}` is added automatically.
+- Missing key falls back to the English catalog, then to the key itself.
+- API: `error.code` stays stable and untranslated; `error.message` and `fields` messages are translated by key (`api.error.<code>`, `api.validation.<field>.<rule>`). Business `\DomainException` keeps the code in the message; the boundary (controller) maps the code to a translated text.
+- JS: texts come from the `js.*` keys, injected by the layout as `<script type="application/json" id="i18n-data">`; `public/js/i18n.js` exposes `t()`/`tn()` (uses `Intl.PluralRules`) and the current language from `<html lang>`.
+- Language selection: cookie `lang` (`en`|`pl`), default `en`, no `Accept-Language` detection; changed through `POST /language` (CSRF, local redirect only). `<html lang>` always reflects the current language, including the overlay page.
+- Dates and numbers go through `App\Formatter` in PHP and `Intl` with the current language in JS; no `intl` PHP extension is used.
+- Not translated: card names, descriptions and rarities from the database, `system_logs` entries, error codes, CSS classes.
+- Every new text needs a key in both catalogs; run `docker compose exec -T php php bin/check-lang.php` before committing.
+
+### Polish glossary
+
+- pack = paczka, card = karta, collection = kolekcja, leaderboard = ranking,
+  rarity = rzadkość, drop = drop, viewer = widz, points = punkty, stream = stream,
+  profile = profil, settings = ustawienia, log in = zaloguj się,
+  log out = wyloguj się, register = zarejestruj się, avatar = awatar,
+  admin = administrator, "Load more" = "Pokaż więcej", "Retry" = "Spróbuj ponownie",
+  "Saved" = "Zapisano", "Saving…" = "Zapisywanie…".
+- Tone: natural and direct (second-person singular, lowercase, or impersonal
+  forms), no calques from English and no "Państwo".
 
 ## Stan prac / znane placeholdery
 

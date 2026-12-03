@@ -66,26 +66,26 @@ final class KickController extends AppController
         $oauth = Session::consumeKickOAuth();
 
         if ($oauth === null) {
-            Session::flash('error', 'Kick login failed. Please try again.');
+            Session::flashKey('error', 'kick.error.login_failed');
             $this->redirect($flashTarget);
         }
 
         $state = $_GET['state'] ?? null;
 
         if ($state === null || !hash_equals($oauth['state'], $state)) {
-            Session::flash('error', 'Kick login failed. Please try again.');
+            Session::flashKey('error', 'kick.error.login_failed');
             $this->redirect($flashTarget);
         }
 
         if (isset($_GET['error'])) {
-            Session::flash('error', 'Kick login failed. Please try again.');
+            Session::flashKey('error', 'kick.error.login_failed');
             $this->redirect($flashTarget);
         }
 
         $code = $_GET['code'] ?? null;
 
         if ($code === null) {
-            Session::flash('error', 'Kick login failed. Please try again.');
+            Session::flashKey('error', 'kick.error.login_failed');
             $this->redirect($flashTarget);
         }
 
@@ -97,7 +97,7 @@ final class KickController extends AppController
                 'class' => get_class($exception),
                 'message' => $exception->getMessage(),
             ]);
-            Session::flash('error', 'Kick login failed. Please try again.');
+            Session::flashKey('error', 'kick.error.login_failed');
             $this->redirect($flashTarget);
         }
 
@@ -105,7 +105,7 @@ final class KickController extends AppController
             $linkedUserId = $this->kickAccountRepository->findUserIdByKickId($kickUser['id']);
 
             if ($linkedUserId === null) {
-                Session::flash('error', 'No StreamRip account is linked to this Kick account. Log in with your email and connect Kick from your account settings.');
+                Session::flashKey('error', 'kick.flash.not_linked');
                 $this->redirect('/login');
             }
 
@@ -114,7 +114,7 @@ final class KickController extends AppController
         }
 
         if ($oauth['user_id'] === null || $oauth['user_id'] !== $this->currentUser()->getId()) {
-            Session::flash('error', 'Kick login failed. Please try again.');
+            Session::flashKey('error', 'kick.error.login_failed');
             $this->redirect('/settings/account');
         }
 
@@ -124,16 +124,16 @@ final class KickController extends AppController
                 'user_id' => $this->currentUser()->getId(),
                 'kick_user_id' => $kickUser['id'],
             ]);
-            Session::flash('success', 'Kick account connected.');
+            Session::flashKey('success', 'kick.flash.connected');
         } catch (\PDOException $exception) {
             if ($exception->getCode() === '23505') {
-                Session::flash('error', 'This Kick account is already linked to another StreamRip account.');
+                Session::flashKey('error', 'kick.flash.already_linked');
             } else {
                 $this->logRepository->add('error', 'Kick account link failed', [
                     'class' => get_class($exception),
                     'message' => $exception->getMessage(),
                 ]);
-                Session::flash('error', 'Kick login failed. Please try again.');
+                Session::flashKey('error', 'kick.error.login_failed');
             }
         }
 

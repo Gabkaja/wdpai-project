@@ -1,5 +1,6 @@
 import { api } from '../api.js';
 import { messageFor } from '../packs/messages.js';
+import { t } from '../i18n.js';
 
 const root = document.querySelector('[data-avatar]');
 
@@ -12,6 +13,7 @@ if (root) {
     const initial = root.dataset.initial || '';
     const allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];
     const maxBytes = 2 * 1024 * 1024;
+    const maxMegabytes = maxBytes / (1024 * 1024);
     let busy = false;
 
     function showStatus(type, text) {
@@ -58,17 +60,17 @@ if (root) {
         const file = input.files && input.files[0];
 
         if (!file) {
-            showStatus('error', 'Choose an image to upload.');
+            showStatus('error', t('js.settings.avatar.choose_file'));
             return;
         }
 
         if (!allowedTypes.includes(file.type)) {
-            showStatus('error', 'Choose a JPG, PNG or WebP image.');
+            showStatus('error', t('js.settings.avatar.invalid_type'));
             return;
         }
 
         if (file.size > maxBytes) {
-            showStatus('error', 'Image must be 2 MB or smaller.');
+            showStatus('error', t('js.settings.avatar.too_large', { megabytes: maxMegabytes }));
             return;
         }
 
@@ -76,12 +78,12 @@ if (root) {
         body.append('avatar', file);
 
         setBusy(true);
-        showStatus('status', 'Uploading…');
+        showStatus('status', t('js.settings.avatar.uploading'));
 
         api.post('/api/settings/avatar', body).then((data) => {
             renderPreview(data.avatar_url);
             input.value = '';
-            showStatus('success', 'Avatar updated.');
+            showStatus('success', t('js.settings.avatar.updated'));
         }).catch((error) => {
             showStatus('error', (error.fields && error.fields.avatar) || messageFor(error));
         }).finally(() => {
@@ -94,17 +96,17 @@ if (root) {
             return;
         }
 
-        if (!window.confirm('Remove your avatar?')) {
+        if (!window.confirm(t('js.settings.avatar.confirm_remove'))) {
             return;
         }
 
         setBusy(true);
-        showStatus('status', 'Removing…');
+        showStatus('status', t('js.settings.avatar.removing'));
 
         api.post('/api/settings/avatar/delete', {}).then(() => {
             renderPreview(null);
             input.value = '';
-            showStatus('success', 'Avatar removed.');
+            showStatus('success', t('js.settings.avatar.removed'));
         }).catch((error) => {
             if (error.code === 'avatar_not_found') {
                 renderPreview(null);

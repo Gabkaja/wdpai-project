@@ -6,8 +6,8 @@ namespace App\Service;
 
 final class AvatarProcessor
 {
-    private const MAX_BYTES = 2097152;
-    private const MAX_DIMENSION = 4000;
+    public const MAX_BYTES = 2097152;
+    public const MAX_DIMENSION = 4000;
     private const TARGET_SIZE = 256;
     private const QUALITY = 85;
     private const ALLOWED_MIME = ['image/jpeg', 'image/png', 'image/webp'];

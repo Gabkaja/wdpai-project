@@ -1,4 +1,5 @@
 import { api } from '../api.js';
+import { t } from '../i18n.js';
 import { createCollectionItem, readRarityLevels } from '../shared/collection-item.js';
 import { messageFor } from './messages.js';
 import { announce } from './ui.js';
@@ -32,6 +33,16 @@ import { announce } from './ui.js';
     const errorMessage = section.querySelector('.collection__error-message');
     const retryBtn = section.querySelector('.collection__retry');
     const live = section.querySelector('[data-live]');
+
+    if (loadingEl) {
+        loadingEl.textContent = t('js.collection.loading');
+    }
+    if (loadMore) {
+        loadMore.textContent = t('js.collection.load_more');
+    }
+    if (retryBtn) {
+        retryBtn.textContent = t('js.common.retry');
+    }
 
     let offset = 0;
     let hasMore = true;
@@ -128,7 +139,7 @@ import { announce } from './ui.js';
             }
             showLoading(true);
             if (live) {
-                live.textContent = 'Loading collection…';
+                live.textContent = t('js.collection.loading_live');
             }
         }
 
@@ -144,7 +155,7 @@ import { announce } from './ui.js';
 
             const total = data.summary?.unique_owned ?? 0;
             if (total === 0 || (reset && data.items.length === 0)) {
-                showEmpty(params.rarity || params.q ? 'No cards match your filters.' : 'You don\'t have any cards yet.');
+                showEmpty(params.rarity || params.q ? t('js.collection.empty_filtered') : t('js.collection.empty_own'));
             } else {
                 hideEmpty();
             }

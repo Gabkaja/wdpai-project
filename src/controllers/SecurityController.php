@@ -12,6 +12,14 @@ final class SecurityController extends AppController
 {
     private const DUMMY_HASH = '$2y$10$abcdefghijklmnopqrstuvABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
 
+    private const USERNAME_MIN = 3;
+
+    private const USERNAME_MAX = 50;
+
+    private const EMAIL_MAX = 255;
+
+    private const PASSWORD_MIN = 8;
+
     private UserRepository $userRepository;
 
     public function __construct()
@@ -28,7 +36,7 @@ final class SecurityController extends AppController
 
         $this->noCache();
         $this->render('login', [
-            'pageTitle' => 'Log in – StreamRip',
+            'pageTitle' => t('page.login.title'),
         ]);
     }
 
@@ -40,7 +48,10 @@ final class SecurityController extends AppController
 
         $this->noCache();
         $this->render('register', [
-            'pageTitle' => 'Create account – StreamRip',
+            'pageTitle' => t('page.register.title'),
+            'usernameMin' => self::USERNAME_MIN,
+            'usernameMax' => self::USERNAME_MAX,
+            'passwordMin' => self::PASSWORD_MIN,
         ]);
     }
 
@@ -55,25 +66,28 @@ final class SecurityController extends AppController
 
         $errors = [];
 
-        if (!preg_match('/^[A-Za-z0-9_]{3,50}$/', $username)) {
-            $errors['username'] = 'Username must be 3 to 50 characters and contain only letters, numbers and underscores.';
+        if (!preg_match('/^[A-Za-z0-9_]{' . self::USERNAME_MIN . ',' . self::USERNAME_MAX . '}$/', $username)) {
+            $errors['username'] = t('auth.error.username', [
+                'min' => self::USERNAME_MIN,
+                'max' => self::USERNAME_MAX,
+            ]);
         }
 
-        if (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 255) {
-            $errors['email'] = 'Enter a valid e-mail address.';
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > self::EMAIL_MAX) {
+            $errors['email'] = t('auth.error.email');
         }
 
-        if (strlen($password) < 8) {
-            $errors['password'] = 'Password must be at least 8 characters.';
+        if (strlen($password) < self::PASSWORD_MIN) {
+            $errors['password'] = t('auth.error.password_min', ['min' => self::PASSWORD_MIN]);
         }
 
         if ($password !== $passwordRepeat) {
-            $errors['password_repeat'] = 'Passwords do not match.';
+            $errors['password_repeat'] = t('auth.error.password_repeat');
         }
 
         if (empty($errors)) {
             if ($this->userRepository->existsByUsername($username) || $this->userRepository->existsByEmail($email)) {
-                $errors['__global'] = 'This username or e-mail is already registered.';
+                $errors['__global'] = t('auth.error.registered');
             } else {
                 try {
                     $passwordHash = password_hash($password, PASSWORD_DEFAULT);
@@ -82,7 +96,7 @@ final class SecurityController extends AppController
                     $this->redirect('/profile');
                 } catch (\PDOException $e) {
                     if ($e->getCode() === '23505') {
-                        $errors['__global'] = 'This username or e-mail is already registered.';
+                        $errors['__global'] = t('auth.error.registered');
                     } else {
                         throw $e;
                     }
@@ -93,9 +107,12 @@ final class SecurityController extends AppController
         if (!empty($errors)) {
             http_response_code(422);
             $this->render('register', [
-                'pageTitle' => 'Create account – StreamRip',
+                'pageTitle' => t('page.register.title'),
                 'errors' => $errors,
                 'old' => ['username' => $username, 'email' => $email],
+                'usernameMin' => self::USERNAME_MIN,
+                'usernameMax' => self::USERNAME_MAX,
+                'passwordMin' => self::PASSWORD_MIN,
             ]);
         }
     }
@@ -111,14 +128,14 @@ final class SecurityController extends AppController
 
         if ($found === null) {
             password_verify($password, self::DUMMY_HASH);
-            $this->loginError('Invalid email or password.', $email);
+            $this->loginError(t('auth.error.invalid_credentials'), $email);
         }
 
         $user = $found['user'];
         $passwordHash = $found['password_hash'];
 
         if (!password_verify($password, $passwordHash)) {
-            $this->loginError('Invalid email or password.', $email);
+            $this->loginError(t('auth.error.invalid_credentials'), $email);
         }
 
         if (password_needs_rehash($passwordHash, PASSWORD_DEFAULT)) {
@@ -141,7 +158,7 @@ final class SecurityController extends AppController
         http_response_code(422);
         $this->noCache();
         $this->render('login', [
-            'pageTitle' => 'Log in – StreamRip',
+            'pageTitle' => t('page.login.title'),
             'error' => $message,
             'old' => ['email' => $email],
         ]);

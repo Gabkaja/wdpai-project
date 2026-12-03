@@ -2,6 +2,7 @@ import { api } from '../api.js';
 import { configure } from '../sound.js';
 import { messageFor } from '../packs/messages.js';
 import { setBusy, showMessage, announce } from '../packs/ui.js';
+import { t } from '../i18n.js';
 
 export const settings = {
     reveal_mode: 'auto',
@@ -71,22 +72,22 @@ if (form) {
         const values = readValues();
         lastValues = { ...values };
         setBusy(form, true);
-        showMessage(statusEl, 'status', 'Saving...');
-        announce('Saving settings...');
+        showMessage(statusEl, 'status', t('js.common.saving'));
+        announce(t('js.settings.packs.saving_announce'));
 
         api.post('/api/settings/packs', values).then((data) => {
             Object.assign(settings, data);
             configure(settings);
             lastValues = { ...settings };
-            showMessage(statusEl, 'status', 'Saved');
-            announce('Settings saved.');
+            showMessage(statusEl, 'status', t('js.common.saved'));
+            announce(t('js.settings.packs.saved_announce'));
         }).catch((error) => {
             restore(lastValues);
             showMessage(statusEl, 'error', messageFor(error));
             announce(messageFor(error));
             retryBtn = document.createElement('button');
             retryBtn.type = 'button';
-            retryBtn.textContent = 'Retry';
+            retryBtn.textContent = t('js.common.retry');
             retryBtn.className = 'button button--secondary';
             retryBtn.addEventListener('click', () => {
                 removeRetry();

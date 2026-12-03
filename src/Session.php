@@ -131,6 +131,15 @@ final class Session
         ];
     }
 
+    public static function flashKey(string $type, string $key, array $params = []): void
+    {
+        $_SESSION['flash'] = [
+            'type' => $type,
+            'key' => $key,
+            'params' => $params,
+        ];
+    }
+
     public static function consumeFlash(): ?array
     {
         $data = $_SESSION['flash'] ?? null;

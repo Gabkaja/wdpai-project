@@ -1,3 +1,5 @@
+import { t } from '../i18n.js';
+
 export function readRarityLevels(root = document) {
     const levels = new Map();
     const json = root.querySelector('script[data-rarities]');
@@ -23,7 +25,7 @@ export function createCollectionItem(template, item, rarityLevels) {
     chip.className = `collection__chip rarity-chip rarity-chip--level-${rarityLevels.get(item.rarity_code) ?? 1}`;
     chip.textContent = item.rarity_code.toUpperCase();
     name.textContent = item.name;
-    quantity.textContent = `×${item.quantity}`;
+    quantity.textContent = t('js.collection.quantity', { count: item.quantity });
 
     return card;
 }

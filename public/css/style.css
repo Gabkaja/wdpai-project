@@ -637,7 +637,102 @@ main {
   color: var(--color-brand);
 }
 
-/* 4b. Nav toggle
+/* 4b. Language menu
+   -------------------------------------------------------------------------- */
+.lang-menu {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.lang-menu__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  padding: var(--space-xs) var(--space-sm);
+  border: 0;
+  border-radius: var(--radius-lg);
+  color: var(--color-text);
+  background: var(--color-surface-low);
+  font-family: var(--font-display);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  letter-spacing: var(--tracking-wide);
+  cursor: pointer;
+  transition:
+    background-color var(--transition),
+    box-shadow var(--transition);
+}
+
+.lang-menu__toggle:hover,
+.lang-menu__toggle:focus-visible {
+  background: var(--color-surface-high);
+  box-shadow: var(--shadow-inset-15);
+}
+
+.lang-menu__flag {
+  display: block;
+  width: 20px;
+  height: 14px;
+  border-radius: var(--radius-sm);
+  object-fit: cover;
+}
+
+.lang-menu__panel {
+  position: absolute;
+  right: 0;
+  top: calc(100% + var(--space-xs));
+  min-width: 12rem;
+  margin: 0;
+  padding: var(--space-xs);
+  list-style: none;
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-lowest);
+  box-shadow: var(--shadow-banner);
+  z-index: 100;
+}
+
+.lang-menu__item {
+  margin: 0;
+}
+
+.lang-menu__form {
+  margin: 0;
+}
+
+.lang-menu__link {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  width: 100%;
+  padding: var(--space-sm) var(--space-md);
+  border: 0;
+  border-radius: var(--radius-sm);
+  color: var(--color-text);
+  background: transparent;
+  font-family: var(--font-display);
+  font-size: var(--fs-md);
+  font-weight: 500;
+  line-height: var(--line-normal);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color var(--transition),
+    color var(--transition);
+}
+
+.lang-menu__link:hover,
+.lang-menu__link:focus-visible {
+  background: var(--color-surface-high);
+  color: var(--color-brand);
+}
+
+.lang-menu__link[aria-current="true"] {
+  color: var(--color-brand);
+}
+
+/* 4c. Nav toggle
    -------------------------------------------------------------------------- */
 .nav-toggle {
   display: none;
@@ -669,7 +764,7 @@ main {
   background: var(--color-brand);
 }
 
-/* 4c. Mobile navigation
+/* 4d. Mobile navigation
    -------------------------------------------------------------------------- */
 @media (max-width: 44.9375rem) {
   .nav-toggle {
@@ -703,7 +798,7 @@ main {
   }
 }
 
-/* 4d. Settings
+/* 4e. Settings
    -------------------------------------------------------------------------- */
 .settings {
   display: flex;
@@ -4698,6 +4793,8 @@ main {
   .button,
   .nav__link,
   .lang-switch__button,
+  .lang-menu__toggle,
+  .lang-menu__link,
   .icon-button,
   .avatar,
   .badge,

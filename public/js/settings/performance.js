@@ -1,5 +1,6 @@
 import { api } from '../api.js';
 import { fieldsMessage, messageFor } from '../packs/messages.js';
+import { t } from '../i18n.js';
 
 const form = document.querySelector('form[data-form="performance"]');
 
@@ -38,13 +39,13 @@ if (form) {
             const previous = !next;
 
             setBusy(true);
-            showStatus('status', 'Saving…');
+            showStatus('status', t('js.common.saving'));
             applyLite(next);
 
             api.post('/api/settings/performance', { lite_mode: next }).then((data) => {
                 toggle.checked = data.lite_mode;
                 applyLite(data.lite_mode);
-                showStatus('success', 'Saved');
+                showStatus('success', t('js.common.saved'));
             }).catch((error) => {
                 toggle.checked = previous;
                 applyLite(previous);

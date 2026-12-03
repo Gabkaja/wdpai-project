@@ -115,6 +115,7 @@ public/index.php              # front controller — the only HTTP entry point
 public/css/style.css          # styles (tokens + components)
 public/js/                    # ES modules (no build step)
 public/js/api.js              # Fetch API client: CSRF header, timeout, JSON envelope mapping
+public/js/i18n.js             # JS translation helper: t()/tn(), Intl.PluralRules, current language
 public/js/theme.js            # light/dark theme toggle and password visibility helper
 public/js/sound.js            # Web Audio hook (currently a placeholder: configure/play are no-ops)
 public/js/packs/              # packs page modules: index, state, buy, open, settings, history, stage, ui, messages
@@ -125,11 +126,16 @@ public/views/*.html.php       # views (content fragments inserted into the layou
 public/views/layout.html.php  # shared layout (header, content, footer)
 public/views/partials/*.php   # partials: header, footer, card-list
 public/uploads/avatars/       # avatar files (ignored by git except .gitkeep)
+public/img/flags/             # language flag SVGs (GB, PL)
 src/Routing.php               # route registration and dispatch
 src/controllers/              # controllers (App\Controller namespace)
 src/Model/                    # data models (App\Model namespace)
 src/Database.php              # PDO connection factory
 src/Session.php               # native PHP session management (start, login, logout, CSRF, Kick OAuth state)
+src/Translator.php            # translation lookup, plural rules and JS catalog
+src/Formatter.php             # localized date, datetime, number and percent formatting
+src/i18n.php                  # global t(), tn(), format_* and current_lang() helpers
+src/lang/                     # language catalogs (en, pl)
 src/Service/                  # external service clients
 src/Service/KickClient.php    # Kick OAuth 2.1 client (authorize URL, token exchange, current user)
 src/Repository/               # data sources (App\Repository namespace)
@@ -137,6 +143,8 @@ src/Repository/PackRepository.php           # pack buying/opening transactions, 
 src/Repository/UserSettingsRepository.php   # per-user pack opening settings
 src/Repository/RarityRepository.php         # rarities and drop odds (LEFT JOIN cards)
 src/Repository/KickAccountRepository.php    # kick_accounts table access
+bin/check-lang.php            # language catalog checks (keys, placeholders, plurals, unused keys)
+bin/check-format.php          # localized date/number/percent formatter checks
 database/                     # numbered SQL scripts (schema, views, seed data)
 database/04-kick-accounts.sql # kick_accounts table
 database/05-packs.sql         # pack_settings, pack_openings, pack_opening_cards and rarity drop weights
@@ -148,6 +156,21 @@ database/10-privacy.sql                # user_settings.collection_visibility
 database/11-lite-mode.sql              # user_settings.lite_mode
 docker/                       # nginx, php and db configuration
 ```
+
+## Localization
+
+- Supported languages: `en` (default and fallback) and `pl`.
+- Catalogs live in `src/lang/en.php` and `src/lang/pl.php`. They are flat arrays with dotted English keys (`nav.about`, `auth.login.invalid_credentials`, `api.error.csrf_failed`, `js.packs.saving`).
+- PHP helpers in `src/i18n.php`: `t()`, `tn()`, `flash_message()`, `current_lang()`, `format_date()`, `format_datetime()`, `format_number()` and `format_percent()`. `App\Translator` loads catalogs, resolves keys and handles plurals and the JS catalog; `App\Formatter` formats dates, numbers and percentages with catalog tokens (no `intl` PHP extension).
+- Use `htmlspecialchars(t(...), ENT_QUOTES, 'UTF-8')` for view output and `tn()` for counts. Plural entries are arrays with CLDR categories: `en` uses `one` and `other`; `pl` uses `one`, `few`, `many` and `other`. `{count}` is added automatically. Dates and numbers use `Formatter` in PHP and `Intl` with the current language in JS.
+- A missing key falls back to the English catalog, then to the key itself.
+- Language selection uses the `lang` cookie (`en` or `pl`), default `en`, without `Accept-Language` detection. It is changed through `POST /language` with a CSRF token and a local-only redirect. `<html lang>` always reflects the current language, including `/overlay`.
+- API errors keep `error.code` stable and untranslated (`snake_case`). `error.message` and `fields` messages are translated by key (`api.error.<code>`, `api.validation.<field>.<rule>`), and every API response sends `Content-Language` with the active language.
+- JS texts come from the `js.*` keys. The layout injects them as `<script type="application/json" id="i18n-data">`; `public/js/i18n.js` exposes `t()`/`tn()` using `Intl.PluralRules` and reads the current language from `<html lang>`.
+- To add a text, add the same key to both catalogs, use `t()`/`tn()` with `{name}` placeholders, escape the output and run `docker compose exec -T php php bin/check-lang.php`.
+- To add a language, add its code to `Translator::SUPPORTED`, copy an existing catalog, add its plural rules in `Translator::pluralCategory`, add a flag in `public/img/flags/<code>.svg`, add `lang.name.<code>` entries and extend `public/views/partials/lang-menu.html.php` (language list and flag fallback).
+- Not translated: card names, descriptions and rarities from the database, `system_logs` entries, error codes and CSS classes.
+- Native HTML5 validation messages (`required`, `type=email`, `min`/`max`) are rendered by the browser in the browser UI language. Server-side validation and application messages follow the page language.
 
 ## Architecture overview
 
@@ -163,7 +186,7 @@ Flow: **nginx → `public/index.php` → `Routing::dispatch()` → controller �
   returns `void` and passes data through `render()`:
 
   ```php
-  $this->render('about', ['pageTitle' => 'About – StreamRip']);
+  $this->render('about', ['pageTitle' => t('page.about.title')]);
   ```
 
 - Array keys become variables inside the view. Partials are rendered with
@@ -191,6 +214,7 @@ Flow: **nginx → `public/index.php` → `Routing::dispatch()` → controller �
 | POST | `/admin/users/{id}/points` | admin | `AdminController::grantPoints` |
 | GET | `/overlay` | public | `OverlayController::index` |
 | POST | `/logout` | logged in | `SecurityController::logout` |
+| POST | `/language` | public + CSRF | `LanguageController::switch` |
 | GET | `/packs` | logged in | `PackController::index` |
 | GET | `/packs/{id}` | logged in (owner only) | `PackController::show` |
 | GET | `/settings` | logged in | `SettingsController::index` (redirects to `/settings/account`) |
@@ -204,8 +228,9 @@ Flow: **nginx → `public/index.php` → `Routing::dispatch()` → controller �
 
 ### JSON API
 
-Every `/api/...` route answers JSON only (`Cache-Control: no-store`), never redirects,
-and the Post/Redirect/Get rule does not apply. Most routes require login, checked
+Every `/api/...` route answers JSON only (`Cache-Control: no-store`,
+`Content-Language`), never redirects, and the Post/Redirect/Get rule does not
+apply. Most routes require login, checked
 before the body is read; `GET /api/users/{id}/collection` is public when the target
 collection is public. POST routes also require the `X-CSRF-Token` header.
 
@@ -432,7 +457,7 @@ Response envelope:
 {"ok": false, "error": {"code": "snake_case", "message": "English text", "fields": {}}}
 ```
 
-`fields` is present only for `422 validation_failed` (and `invalid_quantity`). Every response carries `Cache-Control: no-store`. Validation is strict: integers must be JSON numbers (not strings), ranges are enforced and unknown fields are rejected.
+`fields` is present only for `422 validation_failed` (and `invalid_quantity`). Every response carries `Cache-Control: no-store`. `error.message` and `error.fields` texts follow the `lang` cookie (`en` fallback), while `error.code` stays stable and untranslated; `Content-Language` reports the active language. Validation is strict: integers must be JSON numbers (not strings), ranges are enforced and unknown fields are rejected.
 
 | Status | `code` | When |
 |---|---|---|

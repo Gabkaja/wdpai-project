@@ -18,10 +18,13 @@ use App\Controller\AccountApiController;
 use App\Controller\SettingsController;
 use App\Controller\CollectionApiController;
 use App\Controller\UserProfileController;
+use App\Controller\LanguageController;
 use App\Repository\LogRepository;
 use App\Session;
 
 require_once dirname(__DIR__) . '/vendor/autoload.php';
+
+\App\Translator::setCurrent(\App\Translator::fromRequest());
 
 $routing = new Routing();
 
@@ -31,6 +34,7 @@ $sendJson = static function (int $status, array $payload): never {
     http_response_code($status);
     header('Content-Type: application/json; charset=utf-8');
     header('Cache-Control: no-store');
+    header('Content-Language: ' . current_lang());
     echo json_encode($payload, JSON_THROW_ON_ERROR);
     exit;
 };
@@ -56,6 +60,7 @@ $routing->get('/auth/kick/login', KickController::class, 'login');
 $routing->get('/profile/kick/connect', KickController::class, 'connect');
 $routing->get('/auth/kick/callback', KickController::class, 'callback');
 $routing->post('/logout', SecurityController::class, 'logout');
+$routing->post('/language', LanguageController::class, 'switch');
 $routing->post('/admin/users/{id}/points', AdminController::class, 'grantPoints');
 $routing->get('/packs/{id}', PackController::class, 'show');
 $routing->get('/settings', SettingsController::class, 'index');
@@ -91,7 +96,7 @@ try {
                 'ok' => false,
                 'error' => [
                     'code' => 'not_found',
-                    'message' => 'Resource not found.',
+                    'message' => t('api.error.not_found'),
                 ],
             ]);
         }
@@ -124,7 +129,7 @@ try {
             'ok' => false,
             'error' => [
                 'code' => 'internal_error',
-                'message' => 'An internal error occurred.',
+                'message' => t('api.error.internal_error'),
             ],
         ]);
     }

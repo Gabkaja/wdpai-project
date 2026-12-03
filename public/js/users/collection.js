@@ -1,4 +1,5 @@
 import { api } from '../api.js';
+import { t } from '../i18n.js';
 import { createCollectionItem, readRarityLevels } from '../shared/collection-item.js';
 import { messageFor } from '../packs/messages.js';
 
@@ -24,6 +25,16 @@ import { messageFor } from '../packs/messages.js';
     const live = section.querySelector('[data-user-collection-live]');
 
     const rarityLevels = readRarityLevels(document);
+
+    if (loadingEl) {
+        loadingEl.textContent = t('js.collection.loading');
+    }
+    if (loadMore) {
+        loadMore.textContent = t('js.collection.load_more');
+    }
+    if (retryBtn) {
+        retryBtn.textContent = t('js.common.retry');
+    }
 
     let offset = 0;
     let hasMore = true;
@@ -112,7 +123,7 @@ import { messageFor } from '../packs/messages.js';
             }
             showLoading(true);
             if (live) {
-                live.textContent = 'Loading collection…';
+                live.textContent = t('js.collection.loading_live');
             }
         } else {
             if (loadMore) {
@@ -121,7 +132,7 @@ import { messageFor } from '../packs/messages.js';
             }
             section.setAttribute('aria-busy', 'true');
             if (live) {
-                live.textContent = 'Loading more cards…';
+                live.textContent = t('js.collection.loading_more');
             }
         }
 
@@ -137,9 +148,9 @@ import { messageFor } from '../packs/messages.js';
 
             const total = data.summary?.unique_owned ?? 0;
             if (total === 0) {
-                showEmpty('This collection is empty.');
+                showEmpty(t('js.collection.empty_public'));
             } else if (reset && data.items.length === 0) {
-                showEmpty('No cards match your filters.');
+                showEmpty(t('js.collection.empty_filtered'));
             } else {
                 hideEmpty();
             }
@@ -155,7 +166,7 @@ import { messageFor } from '../packs/messages.js';
             if (id !== requestId) {
                 return;
             }
-            showError(messageFor(error));
+            showError(error && error.code === 'forbidden' ? t('js.collection.empty_private') : messageFor(error));
         } finally {
             if (id === requestId) {
                 loading = false;
