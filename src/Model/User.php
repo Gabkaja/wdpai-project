@@ -13,17 +13,19 @@ final class User
     private readonly string $email;
     private readonly string $role;
     private readonly int $points;
+    private readonly int $kickPoints;
     private readonly int $unopenedPacks;
     private readonly DateTimeImmutable $createdAt;
     private readonly ?string $avatarPath;
 
-    public function __construct(int $id, string $username, string $email, string $role, int $points, int $unopenedPacks, DateTimeImmutable $createdAt, ?string $avatarPath)
+    public function __construct(int $id, string $username, string $email, string $role, int $points, int $kickPoints, int $unopenedPacks, DateTimeImmutable $createdAt, ?string $avatarPath)
     {
         $this->id = $id;
         $this->username = $username;
         $this->email = $email;
         $this->role = $role;
         $this->points = $points;
+        $this->kickPoints = $kickPoints;
         $this->unopenedPacks = $unopenedPacks;
         $this->createdAt = $createdAt;
         $this->avatarPath = $avatarPath;
@@ -52,6 +54,11 @@ final class User
     public function getPoints(): int
     {
         return $this->points;
+    }
+
+    public function getKickPoints(): int
+    {
+        return $this->kickPoints;
     }
 
     public function getUnopenedPacks(): int
