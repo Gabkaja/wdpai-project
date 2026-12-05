@@ -1513,6 +1513,15 @@ main {
   gap: var(--space-md);
 }
 
+.catalog__empty {
+  margin: 0;
+  padding: var(--space-lg);
+  border-radius: var(--radius-md);
+  color: var(--color-text-muted);
+  background: var(--color-surface-low);
+  text-align: center;
+}
+
 .search {
   position: relative;
   width: 100%;
@@ -1595,6 +1604,7 @@ main {
   font-family: var(--font-display);
   font-size: var(--fs-sm);
   font-weight: 600;
+  text-decoration: none;
   letter-spacing: var(--tracking-wide);
   line-height: var(--line-normal);
   text-transform: uppercase;
@@ -1609,7 +1619,8 @@ main {
   font-size: var(--size-icon-base);
 }
 
-.pill[aria-pressed="true"] {
+.pill[aria-pressed="true"],
+.pill[aria-current="true"] {
   color: var(--color-on-brand);
   background: var(--color-brand);
   box-shadow: var(--glow-brand);
@@ -2754,6 +2765,11 @@ main {
   padding: var(--space-sm) var(--space-md);
   text-align: left;
   vertical-align: middle;
+}
+
+.ranking__empty {
+  color: var(--color-text-muted);
+  text-align: center;
 }
 
 .ranking thead th {
@@ -4655,7 +4671,8 @@ main {
   background: var(--color-surface-high);
 }
 
-.pill[aria-pressed="true"]:hover {
+.pill[aria-pressed="true"]:hover,
+.pill[aria-current="true"]:hover {
   color: var(--color-on-brand);
   background: var(--color-brand);
   filter: brightness(var(--brightness-hover));

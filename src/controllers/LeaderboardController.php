@@ -18,12 +18,26 @@ final class LeaderboardController extends AppController
 
     public function index(): void
     {
-        $entries = $this->leaderboardRepository->all();
+        $query = $_GET['q'] ?? null;
+        $query = is_string($query) ? trim($query) : null;
+
+        if ($query === null || $query === '') {
+            $query = null;
+        } elseif (mb_strlen($query, 'UTF-8') > 100) {
+            $query = mb_substr($query, 0, 100, 'UTF-8');
+        }
+
+        $filter = $_GET['filter'] ?? 'top50';
+        $filter = is_string($filter) && in_array($filter, ['top50', 'legendary', 'partners'], true) ? $filter : 'top50';
+
+        $entries = $this->leaderboardRepository->filtered($query, $filter);
 
         $this->render('leaderboard', [
             'pageTitle' => t('page.leaderboard.title'),
             'podium' => array_slice($entries, 0, 3),
             'players' => $entries,
+            'query' => $query,
+            'filter' => $filter,
         ]);
     }
 }

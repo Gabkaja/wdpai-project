@@ -176,13 +176,14 @@ Przepływ: **nginx → `public/index.php` → `Routing::dispatch()` → kontrole
 
 ## Frontend (CSS/JS)
 
-- Czysty JavaScript (moduły ES) w `public/js/`, bez bibliotek i bez kroku budowania. Strony renderuje serwer; JS rozszerza tylko interaktywną stronę paczek.
+- Czysty JavaScript (moduły ES) w `public/js/`, bez bibliotek i bez kroku budowania. Strony renderuje serwer; JS rozszerza interaktywne widoki (paczki, kolekcje i sortowanie profilu).
 - Całe Fetch API przechodzi przez jeden moduł `public/js/api.js`: `credentials: 'same-origin'`, nagłówki `Accept` i `Content-Type: application/json`, `X-CSRF-Token` z `<meta name="csrf-token">`, timeout 10 s przez `AbortController`, parsowanie JSON, mapowanie statusów HTTP na błędy z `code` i `message`. UI zawsze pokazuje stan ładowania (`aria-busy`), sukces i błąd.
 - Dane z JSON wstawiaj przez `textContent` i API DOM, nigdy przez `innerHTML`.
 - Animacje w CSS (tylko `transform` i `opacity`), wyłączane przy `prefers-reduced-motion: reduce` (wynik od razu widoczny).
 - Dźwięk przez Web Audio API w `public/js/sound.js` (synteza, bez plików audio), `AudioContext` tworzony leniwie po geście użytkownika, z poszanowaniem ustawień `sound_enabled` i `sound_volume`.
 - Dostępność: interaktywne elementy to prawdziwe `<button>`, widoczny fokus, obsługa klawiatury, wyniki ogłaszane przez region `aria-live="polite"`.
 - CSS w BEM, korzystaj z tokenów z `public/css/style.css`.
+- Filtry katalogu, profilu i rankingu to parametry GET renderowane po stronie serwera; linki filtrów zachowują pozostałe parametry, a SQL pozostaje w repozytoriach.
 
 ## Konwencje kodu
 

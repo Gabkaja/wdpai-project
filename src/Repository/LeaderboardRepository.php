@@ -19,7 +19,41 @@ final class LeaderboardRepository
 
     public function all(): array
     {
-        $statement = $this->pdo->query('SELECT lv.user_id, lv.username, lv.total_cards, lv.unique_cards, lv.rank_position, lv.joined_at, lv.rarest_card_name, lv.packs_opened, u.avatar_path FROM leaderboard_view lv JOIN users u ON u.id = lv.user_id ORDER BY lv.rank_position, lv.username');
+        return $this->filtered(null, 'all');
+    }
+
+    public function filtered(?string $query, string $filter): array
+    {
+        $conditions = [];
+        $params = [];
+
+        if ($query !== null) {
+            $conditions[] = 'lv.username ILIKE :query ' . "ESCAPE '" . '\\' . "'";
+            $params[':query'] = '%' . str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $query) . '%';
+        }
+
+        if ($filter === 'legendary') {
+            $conditions[] = "EXISTS (SELECT 1 FROM user_cards uc JOIN cards c ON c.id = uc.card_id JOIN rarities r ON r.id = c.rarity_id WHERE uc.user_id = lv.user_id AND r.code = 'legendary')";
+        }
+
+        if ($filter === 'partners') {
+            $conditions[] = 'EXISTS (SELECT 1 FROM kick_accounts ka WHERE ka.user_id = lv.user_id)';
+        }
+
+        $sql = 'SELECT lv.user_id, lv.username, lv.total_cards, lv.unique_cards, lv.rank_position, lv.joined_at, lv.rarest_card_name, lv.packs_opened, u.avatar_path FROM leaderboard_view lv JOIN users u ON u.id = lv.user_id';
+
+        if ($conditions !== []) {
+            $sql .= ' WHERE ' . implode(' AND ', $conditions);
+        }
+
+        $sql .= ' ORDER BY lv.rank_position, lv.username';
+
+        if ($filter === 'top50') {
+            $sql .= ' LIMIT 50';
+        }
+
+        $statement = $this->pdo->prepare($sql);
+        $statement->execute($params);
 
         $entries = [];
 

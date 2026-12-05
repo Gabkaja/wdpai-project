@@ -17,12 +17,30 @@ final class DefaultController extends AppController
         $cardRepository = new CardRepository($pdo);
         $rarityRepository = new RarityRepository($pdo);
 
-        $cards = $cardRepository->all();
-        $rarities = $rarityRepository->all();
+        $query = $_GET['q'] ?? null;
+        $query = is_string($query) ? trim($query) : null;
 
+        if ($query === null || $query === '') {
+            $query = null;
+        } elseif (mb_strlen($query, 'UTF-8') > 100) {
+            $query = mb_substr($query, 0, 100, 'UTF-8');
+        }
+
+        $selectedRarity = $_GET['rarity'] ?? null;
+        $selectedRarity = is_string($selectedRarity) && $selectedRarity !== '' ? $selectedRarity : null;
+
+        $rarities = $rarityRepository->all();
+        $rarityCodes = array_map(static fn ($rarity): string => $rarity->getCode(), $rarities);
+
+        if ($selectedRarity !== null && !in_array($selectedRarity, $rarityCodes, true)) {
+            $selectedRarity = null;
+        }
+
+        $allCards = $cardRepository->all();
+        $cards = $cardRepository->filter($selectedRarity, $query);
         $rarityCounts = [];
 
-        foreach ($cards as $card) {
+        foreach ($allCards as $card) {
             $code = $card->getRarityCode();
             $rarityCounts[$code] = ($rarityCounts[$code] ?? 0) + 1;
         }
@@ -45,6 +63,9 @@ final class DefaultController extends AppController
             'cards' => $cards,
             'rarities' => $rarities,
             'rarityCounts' => $rarityCounts,
+            'query' => $query,
+            'selectedRarity' => $selectedRarity,
+            'totalCards' => count($allCards),
         ]);
     }
 

@@ -18,7 +18,34 @@ final class CardRepository
 
     public function all(): array
     {
-        $statement = $this->pdo->query('SELECT c.id, c.name, c.code, c.drop_chance, c.icon, c.description, c.created_at, r.code AS rarity_code, r.name AS rarity_name FROM cards c JOIN rarities r ON r.id = c.rarity_id ORDER BY c.id');
+        return $this->filter(null, null);
+    }
+
+    public function filter(?string $rarityCode, ?string $query): array
+    {
+        $conditions = [];
+        $params = [];
+
+        if ($rarityCode !== null) {
+            $conditions[] = 'r.code = :rarity_code';
+            $params[':rarity_code'] = $rarityCode;
+        }
+
+        if ($query !== null) {
+            $conditions[] = 'c.name ILIKE :query ' . "ESCAPE '" . '\\' . "'";
+            $params[':query'] = '%' . str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $query) . '%';
+        }
+
+        $sql = 'SELECT c.id, c.name, c.code, c.drop_chance, c.icon, c.description, c.created_at, r.code AS rarity_code, r.name AS rarity_name FROM cards c JOIN rarities r ON r.id = c.rarity_id';
+
+        if ($conditions !== []) {
+            $sql .= ' WHERE ' . implode(' AND ', $conditions);
+        }
+
+        $sql .= ' ORDER BY c.id';
+
+        $statement = $this->pdo->prepare($sql);
+        $statement->execute($params);
 
         $cards = [];
 

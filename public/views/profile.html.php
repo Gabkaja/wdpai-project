@@ -111,32 +111,50 @@
                         <p class="profile-panel__text"><?= htmlspecialchars(t('profile.collection.description'), ENT_QUOTES, 'UTF-8') ?></p>
                     </div>
 
-                    <div class="collection-sort-label">
+                    <form class="collection-sort-label" method="get" action="/profile" data-profile-collection-form>
+                        <input type="hidden" name="filter" value="<?= htmlspecialchars($filter, ENT_QUOTES, 'UTF-8') ?>">
                         <label for="collection-sort"><?= htmlspecialchars(t('profile.collection.sort_label'), ENT_QUOTES, 'UTF-8') ?></label>
-                        <select class="collection-sort" id="collection-sort" name="sort">
-                            <option value="rarity"><?= htmlspecialchars(t('profile.collection.sort_rarity'), ENT_QUOTES, 'UTF-8') ?></option>
-                            <option value="name"><?= htmlspecialchars(t('profile.collection.sort_name'), ENT_QUOTES, 'UTF-8') ?></option>
-                            <option value="newest"><?= htmlspecialchars(t('profile.collection.sort_newest'), ENT_QUOTES, 'UTF-8') ?></option>
+                        <select class="collection-sort" id="collection-sort" name="sort" data-profile-collection-sort>
+                            <option value="rarity"<?= $sort === 'rarity' ? ' selected' : '' ?>><?= htmlspecialchars(t('profile.collection.sort_rarity'), ENT_QUOTES, 'UTF-8') ?></option>
+                            <option value="name"<?= $sort === 'name' ? ' selected' : '' ?>><?= htmlspecialchars(t('profile.collection.sort_name'), ENT_QUOTES, 'UTF-8') ?></option>
+                            <option value="newest"<?= $sort === 'newest' ? ' selected' : '' ?>><?= htmlspecialchars(t('profile.collection.sort_newest'), ENT_QUOTES, 'UTF-8') ?></option>
                         </select>
-                    </div>
+                        <noscript>
+                            <button class="button button--secondary" type="submit"><?= htmlspecialchars(t('common.apply'), ENT_QUOTES, 'UTF-8') ?></button>
+                        </noscript>
+                    </form>
                 </div>
 
+                <?php
+                $filterUrl = static function (string $value) use ($sort): string {
+                    return '/profile?' . http_build_query(['filter' => $value, 'sort' => $sort]);
+                };
+                ?>
+
                 <div class="collection-filters" role="group" aria-label="<?= htmlspecialchars(t('profile.collection.filters_label'), ENT_QUOTES, 'UTF-8') ?>">
-                    <button class="pill" type="button" aria-pressed="true"><?= htmlspecialchars(t('profile.collection.filter_all', ['count' => format_number($uniqueCards)]), ENT_QUOTES, 'UTF-8') ?></button>
-                    <button class="pill" type="button" aria-pressed="false"><?= htmlspecialchars(t('profile.collection.filter_owned', ['count' => format_number($uniqueCards)]), ENT_QUOTES, 'UTF-8') ?></button>
+                    <a class="pill" href="<?= htmlspecialchars($filterUrl('all'), ENT_QUOTES, 'UTF-8') ?>"<?= $filter === 'all' ? ' aria-current="true"' : '' ?>><?= htmlspecialchars(t('profile.collection.filter_all', ['count' => format_number($catalogCardCount)]), ENT_QUOTES, 'UTF-8') ?></a>
+                    <a class="pill" href="<?= htmlspecialchars($filterUrl('owned'), ENT_QUOTES, 'UTF-8') ?>"<?= $filter === 'owned' ? ' aria-current="true"' : '' ?>><?= htmlspecialchars(t('profile.collection.filter_owned', ['count' => format_number($ownedCardCount)]), ENT_QUOTES, 'UTF-8') ?></a>
                 </div>
 
                 <ul class="collection-grid" role="list">
                     <?php foreach ($collection as $item): ?>
-                        <?php $card = $item->getCard(); ?>
+                        <?php
+                        $card = $item->getCard();
+                        $owned = $item->getQuantity() > 0;
+                        $acquiredAt = $item->getAcquiredAt();
+                        ?>
                         <li>
-                            <article class="collection-card rarity-<?= htmlspecialchars($card->getRarityCode()) ?>">
+                            <article class="collection-card rarity-<?= htmlspecialchars($card->getRarityCode()) ?><?= $owned ? '' : ' collection-card--locked' ?>">
                                 <div class="collection-card__media">
                                     <span class="collection-card__code">#<?= htmlspecialchars($card->getCode()) ?></span>
-                                    <span class="collection-card__owned"><?= htmlspecialchars(t('profile.collection.quantity', ['count' => format_number($item->getQuantity())]), ENT_QUOTES, 'UTF-8') ?></span>
-                                    <span class="collection-card__icon">
-                                        <span class="icon" aria-hidden="true"><?= htmlspecialchars($card->getIcon()) ?></span>
-                                    </span>
+                                    <?php if ($owned): ?>
+                                        <span class="collection-card__owned"><?= htmlspecialchars(t('profile.collection.quantity', ['count' => format_number($item->getQuantity())]), ENT_QUOTES, 'UTF-8') ?></span>
+                                        <span class="collection-card__icon">
+                                            <span class="icon" aria-hidden="true"><?= htmlspecialchars($card->getIcon()) ?></span>
+                                        </span>
+                                    <?php else: ?>
+                                        <span class="icon" aria-hidden="true">lock</span>
+                                    <?php endif; ?>
                                 </div>
                                 <div class="collection-card__body">
                                     <span class="collection-card__rarity"><?= htmlspecialchars(ucfirst($card->getRarityCode())) ?></span>
@@ -145,7 +163,11 @@
                                     </h3>
                                     <div class="collection-card__footer">
                                         <span><?= htmlspecialchars(t('profile.collection.rarity_value', ['name' => ucfirst($card->getRarityCode())]), ENT_QUOTES, 'UTF-8') ?></span>
-                                        <span><?= htmlspecialchars(t('profile.collection.acquired', ['date' => format_date($item->getAcquiredAt(), 'short')]), ENT_QUOTES, 'UTF-8') ?></span>
+                                        <?php if ($owned && $acquiredAt !== null): ?>
+                                            <span><?= htmlspecialchars(t('profile.collection.acquired', ['date' => format_date($acquiredAt, 'short')]), ENT_QUOTES, 'UTF-8') ?></span>
+                                        <?php else: ?>
+                                            <span class="collection-card__locked"><?= htmlspecialchars(t('profile.collection.not_owned'), ENT_QUOTES, 'UTF-8') ?></span>
+                                        <?php endif; ?>
                                     </div>
                                 </div>
                             </article>
@@ -153,14 +175,15 @@
                     <?php endforeach; ?>
                 </ul>
 
-                <?php if ($uniqueCards === 0): ?>
+                <?php if ($collection === []): ?>
                     <p class="collection-grid__empty"><?= htmlspecialchars(t('profile.collection.empty'), ENT_QUOTES, 'UTF-8') ?></p>
                 <?php endif; ?>
 
                 <div class="collection-footer">
-                    <p><?= htmlspecialchars(tn('profile.collection.showing', $uniqueCards, ['total' => format_number($totalCards)]), ENT_QUOTES, 'UTF-8') ?></p>
+                    <p><?= htmlspecialchars(tn('profile.collection.showing', count($collection), ['total' => format_number($totalCards)]), ENT_QUOTES, 'UTF-8') ?></p>
                 </div>
             </section>
 
         </div>
     </main>
+    <script type="module" src="/js/profile/collection.js"></script>

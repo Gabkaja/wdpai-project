@@ -18,17 +18,25 @@ final class CollectionRepository
         $this->pdo = $pdo;
     }
 
-    public function forUser(int $userId): array
+    public function forUser(int $userId, string $sort = 'rarity', bool $ownedOnly = false): array
     {
+        $orderBy = match ($sort) {
+            'name' => 'c.name ASC',
+            'newest' => 'uc.acquired_at DESC NULLS LAST, c.name ASC',
+            default => 'r.sort_order DESC, c.name ASC',
+        };
+
+        $where = $ownedOnly ? 'WHERE uc.quantity > 0' : '';
+
         $statement = $this->pdo->prepare('
             SELECT c.id AS card_id, c.name AS card_name, c.code AS card_code, c.drop_chance AS card_drop_chance, c.icon AS card_icon, c.description AS card_description, c.created_at AS card_created_at,
                    r.code AS rarity_code, r.name AS rarity_name, r.sort_order AS rarity_sort_order,
-                   uc.quantity AS quantity, uc.acquired_at AS acquired_at
-            FROM user_cards uc
-            JOIN cards c ON c.id = uc.card_id
+                   COALESCE(uc.quantity, 0) AS quantity, uc.acquired_at AS acquired_at
+            FROM cards c
+            LEFT JOIN user_cards uc ON uc.card_id = c.id AND uc.user_id = :user_id
             JOIN rarities r ON r.id = c.rarity_id
-            WHERE uc.user_id = :user_id
-            ORDER BY r.sort_order DESC, c.name
+            ' . $where . '
+            ORDER BY ' . $orderBy . '
         ');
         $statement->execute([':user_id' => $userId]);
 
@@ -50,7 +58,7 @@ final class CollectionRepository
             $items[] = new CollectionItem(
                 $card,
                 (int) $row['quantity'],
-                new DateTimeImmutable($row['acquired_at'])
+                $row['acquired_at'] !== null ? new DateTimeImmutable($row['acquired_at']) : null
             );
         }
 

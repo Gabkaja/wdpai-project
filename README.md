@@ -122,6 +122,7 @@ public/js/packs/              # packs page modules: index, state, buy, open, set
 public/js/settings/           # settings page modules: account, packs, privacy, performance, password, avatar, kick
 public/js/ui/                 # shared UI helpers: index, dropdown, nav-toggle, responsive-details, lite mode detection
 public/js/users/              # public user profile modules: collection
+public/js/profile/            # profile collection sort auto-submit
 public/views/*.html.php       # views (content fragments inserted into the layout)
 public/views/layout.html.php  # shared layout (header, content, footer)
 public/views/partials/*.php   # partials: header, footer, card-list
@@ -225,6 +226,15 @@ Flow: **nginx → `public/index.php` → `Routing::dispatch()` → controller �
 | GET | `/auth/kick/login` | public | `KickController::login` |
 | GET | `/auth/kick/callback` | public | `KickController::callback` |
 | GET | `/profile/kick/connect` | logged in | `KickController::connect` |
+
+### Filtering
+
+Catalog, profile and leaderboard filters are GET query parameters rendered on the server:
+
+- `/` and `/cards` accept `q` (card name, up to 100 characters) and `rarity` (`common`, `rare`, `epic`, `legendary`). Links and the search form preserve the other parameter, and the filtering happens in `CardRepository::filter()`.
+- `/profile` accepts `sort` (`rarity`, `name`, `newest`) and `filter` (`all`, `owned`). `all` lists the whole catalog with locked cards for missing entries; `owned` lists only cards the user has. Sorting is submitted by `public/js/profile/collection.js`, with a no-JS submit button.
+- `/leaderboard` accepts `q` (username) and `filter` (`top50`, `legendary`, `partners`). `legendary` requires at least one legendary card; `partners` lists users with a linked Kick account. Filtering happens in `LeaderboardRepository::filtered()`.
+- `/packs` and `/users/{id}` already filter their collections through `/api/collection` and `/api/users/{id}/collection` using `rarity`, `q`, `sort` and `offset`.
 
 ### JSON API
 
@@ -619,11 +629,12 @@ Defined in `database/02-views.sql` and extended by `database/06-leaderboard-pack
 
 | Route | Controller action | Repository method | SQL query |
 |---|---|---|---|
-| `GET /` | `DefaultController::index` | `CardRepository::all()` | `SELECT c.id, c.name, c.code, c.drop_chance, c.icon, c.description, c.created_at, r.code AS rarity_code, r.name AS rarity_name FROM cards c JOIN rarities r ON r.id = c.rarity_id ORDER BY c.id` |
+| `GET /` | `DefaultController::index` | `CardRepository::filter()` | Card query with optional `r.code = :rarity_code` and `c.name ILIKE :query`, ordered by `c.id` |
 | `GET /` | `DefaultController::index` | `RarityRepository::all()` | `SELECT id, code, name, sort_order FROM rarities ORDER BY sort_order` |
-| `GET /cards` | `CardController::index` | `CardRepository::all()` | Same card query as above |
+| `GET /cards` | `CardController::index` | `CardRepository::filter()` | Same card query as above |
 | `GET /cards/{id}` | `CardController::show` | `CardRepository::find(int)` | Same card query with `WHERE c.id = :id` (named parameter) |
-| `GET /leaderboard` | `LeaderboardController::index` | `LeaderboardRepository::all()` | `SELECT user_id, username, total_cards, unique_cards, rank_position, joined_at, rarest_card_name FROM leaderboard_view ORDER BY rank_position, username` |
+| `GET /profile` | `ProfileController::index` | `CollectionRepository::forUser()`, `collectionSummary()`, `LeaderboardRepository::findByUserId()` | Cards `LEFT JOIN user_cards` with optional `uc.quantity > 0`, ordered by rarity, name or newest; summary counts |
+| `GET /leaderboard` | `LeaderboardController::index` | `LeaderboardRepository::filtered()` | `SELECT ... FROM leaderboard_view lv JOIN users u ...` with optional `lv.username ILIKE :query`, legendary/Kick-connected `EXISTS`, and `LIMIT 50` for top 50 |
 | `GET /admin` | `AdminController::index` | `CardRepository::all()` | Card query (JOIN rarities) |
 | `GET /admin` | `AdminController::index` | `UserRepository::all()` | `SELECT id, username, email, role, points, unopened_packs, avatar_path, created_at FROM users ORDER BY id` |
 | `GET /admin` | `AdminController::index` | `LogRepository::latest(50)` | `SELECT l.id, l.level, l.message, u.username, l.created_at FROM system_logs l LEFT JOIN users u ON u.id = l.user_id ORDER BY l.created_at DESC, l.id DESC LIMIT :limit` |

@@ -15,16 +15,17 @@ final class ProfileController extends AppController
         $user = $this->requireLogin();
         $this->noCache();
 
+        $sort = $_GET['sort'] ?? 'rarity';
+        $sort = is_string($sort) && in_array($sort, ['rarity', 'name', 'newest'], true) ? $sort : 'rarity';
+
+        $filter = $_GET['filter'] ?? 'all';
+        $filter = is_string($filter) && in_array($filter, ['all', 'owned'], true) ? $filter : 'all';
+
         $pdo = (new Database())->connect();
         $collectionRepository = new CollectionRepository($pdo);
-        $collection = $collectionRepository->forUser($user->getId());
+        $summary = $collectionRepository->collectionSummary($user->getId());
+        $collection = $collectionRepository->forUser($user->getId(), $sort, $filter === 'owned');
         $entry = (new LeaderboardRepository($pdo))->findByUserId($user->getId());
-
-        $totalCards = 0;
-
-        foreach ($collection as $item) {
-            $totalCards += $item->getQuantity();
-        }
 
         $this->render('profile', [
             'pageTitle' => t('page.profile.title'),
@@ -34,14 +35,18 @@ final class ProfileController extends AppController
             'unopenedPacks' => $user->getUnopenedPacks(),
             'joinedAt' => $entry?->getJoinedAt() ?? $user->getCreatedAt(),
             'rank' => $entry?->getRankPosition() ?? 0,
-            'totalCards' => $entry?->getTotalCards() ?? $totalCards,
-            'uniqueCards' => $entry?->getUniqueCards() ?? count($collection),
+            'totalCards' => $entry?->getTotalCards() ?? $summary['total_quantity'],
+            'uniqueCards' => $entry?->getUniqueCards() ?? $summary['unique_owned'],
             'packsOpened' => $entry?->getPacksOpened() ?? 0,
             'rarestCard' => $entry?->getRarestCardName(),
             'collection' => $collection,
             'avatarPath' => $user->getAvatarPath(),
             'avatarUrl' => $this->avatarUrl($user->getAvatarPath()),
             'userId' => $user->getId(),
+            'sort' => $sort,
+            'filter' => $filter,
+            'catalogCardCount' => $summary['unique_total'],
+            'ownedCardCount' => $summary['unique_owned'],
         ]);
     }
 }

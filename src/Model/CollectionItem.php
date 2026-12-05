@@ -10,9 +10,9 @@ final class CollectionItem
 {
     private readonly Card $card;
     private readonly int $quantity;
-    private readonly DateTimeImmutable $acquiredAt;
+    private readonly ?DateTimeImmutable $acquiredAt;
 
-    public function __construct(Card $card, int $quantity, DateTimeImmutable $acquiredAt)
+    public function __construct(Card $card, int $quantity, ?DateTimeImmutable $acquiredAt)
     {
         $this->card = $card;
         $this->quantity = $quantity;
@@ -29,7 +29,7 @@ final class CollectionItem
         return $this->quantity;
     }
 
-    public function getAcquiredAt(): DateTimeImmutable
+    public function getAcquiredAt(): ?DateTimeImmutable
     {
         return $this->acquiredAt;
     }

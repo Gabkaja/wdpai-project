@@ -55,14 +55,33 @@
             </div>
         </section>
 
-                <section class="catalog" aria-labelledby="catalog-heading">
+        <section class="catalog" aria-labelledby="catalog-heading">
             <h2 id="catalog-heading" class="visually-hidden"><?= htmlspecialchars(t('home.catalog_heading'), ENT_QUOTES, 'UTF-8') ?></h2>
+
+            <?php
+            $catalogUrl = static function (?string $rarityCode) use ($query): string {
+                $params = [];
+
+                if ($query !== null) {
+                    $params['q'] = $query;
+                }
+
+                if ($rarityCode !== null) {
+                    $params['rarity'] = $rarityCode;
+                }
+
+                return $params === [] ? '/' : '/?' . http_build_query($params);
+            };
+            ?>
 
             <div class="catalog__controls">
                 <form class="search" role="search" action="/" method="get">
                     <label class="visually-hidden" for="card-search"><?= htmlspecialchars(t('home.search_label'), ENT_QUOTES, 'UTF-8') ?></label>
                     <span class="icon search__icon" aria-hidden="true">search</span>
-                    <input class="search__input" type="search" id="card-search" name="q" placeholder="<?= htmlspecialchars(t('home.search_placeholder'), ENT_QUOTES, 'UTF-8') ?>">
+                    <input class="search__input" type="search" id="card-search" name="q" value="<?= htmlspecialchars($query ?? '', ENT_QUOTES, 'UTF-8') ?>" placeholder="<?= htmlspecialchars(t('home.search_placeholder'), ENT_QUOTES, 'UTF-8') ?>">
+                    <?php if ($selectedRarity !== null): ?>
+                        <input type="hidden" name="rarity" value="<?= htmlspecialchars($selectedRarity, ENT_QUOTES, 'UTF-8') ?>">
+                    <?php endif; ?>
                 </form>
 
                 <p class="pool-metric">
@@ -72,18 +91,22 @@
             </div>
 
             <div class="filters" role="group" aria-label="<?= htmlspecialchars(t('home.filters_label'), ENT_QUOTES, 'UTF-8') ?>">
-                <button class="pill" type="button" aria-pressed="true">
+                <a class="pill" href="<?= htmlspecialchars($catalogUrl(null), ENT_QUOTES, 'UTF-8') ?>"<?= $selectedRarity === null ? ' aria-current="true"' : '' ?>>
                     <span class="icon" aria-hidden="true">apps</span>
-                    <?= htmlspecialchars(t('home.filter.all', ['count' => format_number(count($cards))]), ENT_QUOTES, 'UTF-8') ?>
-                </button>
+                    <?= htmlspecialchars(t('home.filter.all', ['count' => format_number($totalCards)]), ENT_QUOTES, 'UTF-8') ?>
+                </a>
                 <?php foreach ($rarities as $rarity): ?>
-                    <button class="pill" type="button" aria-pressed="false">
+                    <a class="pill" href="<?= htmlspecialchars($catalogUrl($rarity->getCode()), ENT_QUOTES, 'UTF-8') ?>"<?= $selectedRarity === $rarity->getCode() ? ' aria-current="true"' : '' ?>>
                         <span class="dot dot--rarity rarity-<?= htmlspecialchars($rarity->getCode()) ?>" aria-hidden="true"></span>
                         <?= htmlspecialchars($rarity->getName()) ?> (<?= format_number((int) ($rarityCounts[$rarity->getCode()] ?? 0)) ?>)
-                    </button>
+                    </a>
                 <?php endforeach; ?>
             </div>
 
-            <?php $this->partial('card-list', ['cards' => $cards]); ?>
+            <?php if ($cards === []): ?>
+                <p class="catalog__empty"><?= htmlspecialchars(t('home.cards_empty'), ENT_QUOTES, 'UTF-8') ?></p>
+            <?php else: ?>
+                <?php $this->partial('card-list', ['cards' => $cards]); ?>
+            <?php endif; ?>
         </section>
     </main>

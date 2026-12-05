@@ -33,7 +33,7 @@
         </section>
 
         <?php
-        $maxUniqueCards = max(1, max(array_map(fn ($entry) => $entry->getUniqueCards(), $players)));
+        $maxUniqueCards = $players === [] ? 1 : max(1, max(array_map(fn ($entry) => $entry->getUniqueCards(), $players)));
         $podiumClasses = ['gold', 'silver', 'bronze'];
         ?>
 
@@ -101,18 +101,30 @@
         <section class="leaderboard-table" aria-labelledby="table-heading">
             <h2 class="visually-hidden" id="table-heading"><?= htmlspecialchars(t('leaderboard.full_ranking'), ENT_QUOTES, 'UTF-8') ?></h2>
 
+            <?php
+            $filterUrl = static function (string $value) use ($query): string {
+                $params = ['filter' => $value];
+
+                if ($query !== null) {
+                    $params['q'] = $query;
+                }
+
+                return '/leaderboard?' . http_build_query($params);
+            };
+            ?>
+
             <div class="leaderboard-controls">
-                <div class="search">
+                <form class="search" role="search" action="/leaderboard" method="get">
+                    <input type="hidden" name="filter" value="<?= htmlspecialchars($filter, ENT_QUOTES, 'UTF-8') ?>">
                     <span class="icon search__icon" aria-hidden="true"></span>
                     <label class="visually-hidden" for="leaderboard-search"><?= htmlspecialchars(t('leaderboard.search_label'), ENT_QUOTES, 'UTF-8') ?></label>
-                    <input class="search__input" type="search" id="leaderboard-search" name="q" placeholder="<?= htmlspecialchars(t('leaderboard.search_placeholder'), ENT_QUOTES, 'UTF-8') ?>">
-                </div>
+                    <input class="search__input" type="search" id="leaderboard-search" name="q" value="<?= htmlspecialchars($query ?? '', ENT_QUOTES, 'UTF-8') ?>" placeholder="<?= htmlspecialchars(t('leaderboard.search_placeholder'), ENT_QUOTES, 'UTF-8') ?>">
+                </form>
 
                 <div class="filters" role="group" aria-label="<?= htmlspecialchars(t('leaderboard.filters_label'), ENT_QUOTES, 'UTF-8') ?>">
-                    <button class="pill" type="button" aria-pressed="true"><?= htmlspecialchars(t('leaderboard.filter.top50'), ENT_QUOTES, 'UTF-8') ?></button>
-                    <button class="pill" type="button" aria-pressed="false"><?= htmlspecialchars(t('leaderboard.filter.friends'), ENT_QUOTES, 'UTF-8') ?></button>
-                    <button class="pill" type="button" aria-pressed="false"><?= htmlspecialchars(t('leaderboard.filter.legendary'), ENT_QUOTES, 'UTF-8') ?></button>
-                    <button class="pill" type="button" aria-pressed="false"><?= htmlspecialchars(t('leaderboard.filter.partners'), ENT_QUOTES, 'UTF-8') ?></button>
+                    <a class="pill" href="<?= htmlspecialchars($filterUrl('top50'), ENT_QUOTES, 'UTF-8') ?>"<?= $filter === 'top50' ? ' aria-current="true"' : '' ?>><?= htmlspecialchars(t('leaderboard.filter.top50'), ENT_QUOTES, 'UTF-8') ?></a>
+                    <a class="pill" href="<?= htmlspecialchars($filterUrl('legendary'), ENT_QUOTES, 'UTF-8') ?>"<?= $filter === 'legendary' ? ' aria-current="true"' : '' ?>><?= htmlspecialchars(t('leaderboard.filter.legendary'), ENT_QUOTES, 'UTF-8') ?></a>
+                    <a class="pill" href="<?= htmlspecialchars($filterUrl('partners'), ENT_QUOTES, 'UTF-8') ?>"<?= $filter === 'partners' ? ' aria-current="true"' : '' ?>><?= htmlspecialchars(t('leaderboard.filter.partners'), ENT_QUOTES, 'UTF-8') ?></a>
                 </div>
             </div>
 
@@ -173,6 +185,11 @@
                                 </td>
                             </tr>
                         <?php endforeach; ?>
+                        <?php if ($players === []): ?>
+                            <tr>
+                                <td class="ranking__empty" colspan="5"><?= htmlspecialchars(t('leaderboard.empty'), ENT_QUOTES, 'UTF-8') ?></td>
+                            </tr>
+                        <?php endif; ?>
                     </tbody>
                 </table>
             </div>
@@ -180,13 +197,13 @@
             <div class="leaderboard-footer">
                 <p><?= htmlspecialchars(tn('leaderboard.showing', count($players), ['from' => 1, 'to' => count($players), 'total' => count($players)]), ENT_QUOTES, 'UTF-8') ?></p>
                 <nav class="pagination" aria-label="<?= htmlspecialchars(t('leaderboard.pagination_label'), ENT_QUOTES, 'UTF-8') ?>">
-                    <a class="pagination__link pagination__link--arrow" href="/leaderboard?page=1" aria-label="<?= htmlspecialchars(t('leaderboard.prev_page'), ENT_QUOTES, 'UTF-8') ?>">
+                    <a class="pagination__link pagination__link--arrow" href="<?= htmlspecialchars($filterUrl($filter), ENT_QUOTES, 'UTF-8') ?>" aria-label="<?= htmlspecialchars(t('leaderboard.prev_page'), ENT_QUOTES, 'UTF-8') ?>">
                         <span class="icon" aria-hidden="true">chevron_left</span>
                     </a>
-                    <a class="pagination__link" href="/leaderboard?page=1" aria-current="page">
+                    <a class="pagination__link" href="<?= htmlspecialchars($filterUrl($filter), ENT_QUOTES, 'UTF-8') ?>" aria-current="page">
                         <?= htmlspecialchars(t('leaderboard.page', ['page' => format_number(1)]), ENT_QUOTES, 'UTF-8') ?>
                     </a>
-                    <a class="pagination__link pagination__link--arrow" href="/leaderboard?page=1" aria-label="<?= htmlspecialchars(t('leaderboard.next_page'), ENT_QUOTES, 'UTF-8') ?>">
+                    <a class="pagination__link pagination__link--arrow" href="<?= htmlspecialchars($filterUrl($filter), ENT_QUOTES, 'UTF-8') ?>" aria-label="<?= htmlspecialchars(t('leaderboard.next_page'), ENT_QUOTES, 'UTF-8') ?>">
                         <span class="icon" aria-hidden="true">chevron_right</span>
                     </a>
                 </nav>
