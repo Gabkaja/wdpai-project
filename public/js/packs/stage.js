@@ -6,6 +6,7 @@ import { prefersReducedEffects } from '../ui/lite.js';
 const TIME = {
     tear: 700,
     flip: 450,
+    summary: 1200,
 };
 
 const stage = document.querySelector('[data-stage]');
@@ -33,6 +34,7 @@ let skipRequested = false;
 let timers = [];
 let listeners = [];
 let packStates = [];
+let summaryShown = false;
 
 function trackTimer(t) {
     timers.push(t);
@@ -387,14 +389,24 @@ export function close() {
     activeTrigger = null;
 }
 
+function scheduleSummary() {
+    if (summaryShown) {
+        return;
+    }
+    summaryShown = true;
+    const delay = prefersReducedEffects() ? 600 : TIME.summary;
+    const timer = setTimeout(showSummary, delay);
+    trackTimer(timer);
+}
+
 function showSummary() {
-    clearTimers();
-    while (reveal.firstChild) {
-        reveal.removeChild(reveal.firstChild);
+    if (reveal.querySelector('.packs__summary')) {
+        return;
     }
 
     const panel = document.createElement('div');
     panel.className = 'packs__summary';
+    panel.tabIndex = -1;
 
     const title = document.createElement('h2');
     title.className = 'packs__summary-title';
@@ -445,7 +457,8 @@ function showSummary() {
 
     panel.appendChild(buttons);
     reveal.appendChild(panel);
-    summaryClose.focus();
+    announce(title.textContent);
+    panel.focus({ preventScroll: true });
 }
 
 export function show(openingsIn, settingsIn) {
@@ -454,6 +467,7 @@ export function show(openingsIn, settingsIn) {
     settings = settingsIn || { reveal_mode: 'auto', multi_open_mode: 'queue' };
     packIndex = 0;
     skipRequested = false;
+    summaryShown = false;
     packStates = [];
     activeTrigger = document.activeElement;
 
@@ -599,7 +613,7 @@ function wireQueuePack(state, wrapper) {
         skipRequested = false;
         packIndex++;
         if (packIndex >= openings.length) {
-            showSummary();
+            scheduleSummary();
         } else {
             while (wrapper.firstChild) {
                 wrapper.removeChild(wrapper.firstChild);
@@ -614,7 +628,7 @@ function wireQueuePack(state, wrapper) {
         state.complete = true;
         skipBtn.hidden = true;
         if (packIndex === openings.length - 1) {
-            showSummary();
+            scheduleSummary();
         } else {
             nextBtn.hidden = false;
             nextBtn.focus();
@@ -636,14 +650,20 @@ function wireAllPacks(auto, wrapper) {
     controls.appendChild(skipBtn);
     wrapper.appendChild(controls);
 
+    function finishAll() {
+        if (!allComplete()) {
+            return;
+        }
+        skipBtn.hidden = true;
+        scheduleSummary();
+    }
+
     function tearNext() {
         while (active < openings.length && packStates[active] && packStates[active].torn) {
             active++;
         }
         if (active >= openings.length) {
-            if (allComplete()) {
-                showSummary();
-            }
+            finishAll();
             return;
         }
         const state = packStates[active];
@@ -679,11 +699,7 @@ function wireAllPacks(auto, wrapper) {
             allBtns.push(...state.cardBtns);
         }
         flipAllRemaining(allBtns, 0);
-        const timer = setTimeout(() => {
-            if (allComplete()) {
-                showSummary();
-            }
-        }, prefersReducedEffects() ? 0 : 100);
+        const timer = setTimeout(() => finishAll(), prefersReducedEffects() ? 0 : 100);
         trackTimer(timer);
     });
 
@@ -723,17 +739,13 @@ function wireAllPacks(auto, wrapper) {
             for (const btn of state.cardBtns) {
                 trackListener(btn, 'click', () => {
                     flipCard(btn);
-                    if (allComplete()) {
-                        showSummary();
-                    }
+                    finishAll();
                 });
                 trackListener(btn, 'keydown', (event) => {
                     if (event.key === 'Enter' || event.key === ' ') {
                         event.preventDefault();
                         flipCard(btn);
-                        if (allComplete()) {
-                            showSummary();
-                        }
+                        finishAll();
                     }
                 });
             }

@@ -120,7 +120,7 @@ public/js/theme.js            # light/dark theme toggle and password visibility 
 public/js/sound.js            # Web Audio hook (currently a placeholder: configure/play are no-ops)
 public/js/packs/              # packs page modules: index, state, buy, open, settings, history, stage, ui, messages
 public/js/settings/           # settings page modules: account, packs, privacy, performance, password, avatar, kick
-public/js/ui/                 # shared UI helpers: index, dropdown, nav-toggle, responsive-details, lite mode detection
+public/js/ui/                 # shared UI helpers: index, dropdown, nav-toggle, responsive-details, live search, lite mode detection
 public/js/users/              # public user profile modules: collection
 public/js/profile/            # profile collection sort auto-submit
 public/views/*.html.php       # views (content fragments inserted into the layout)
@@ -235,6 +235,7 @@ Catalog, profile and leaderboard filters are GET query parameters rendered on th
 - `/profile` accepts `sort` (`rarity`, `name`, `newest`) and `filter` (`all`, `owned`). `all` lists the whole catalog with locked cards for missing entries; `owned` lists only cards the user has. Sorting is submitted by `public/js/profile/collection.js`, with a no-JS submit button.
 - `/leaderboard` accepts `q` (username) and `filter` (`top50`, `legendary`, `partners`). `legendary` requires at least one legendary card; `partners` lists users with a linked Kick account. Filtering happens in `LeaderboardRepository::filtered()`.
 - `/packs` and `/users/{id}` already filter their collections through `/api/collection` and `/api/users/{id}/collection` using `rarity`, `q`, `sort` and `offset`.
+- Catalog and leaderboard search inputs refresh their results live through `public/js/ui/live-search.js` (debounced GET, replaced `data-live-search-results` regions, URL updated with `replaceState`).
 
 ### JSON API
 

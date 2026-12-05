@@ -37,7 +37,7 @@
         $podiumClasses = ['gold', 'silver', 'bronze'];
         ?>
 
-        <section aria-labelledby="podium-heading">
+        <section aria-labelledby="podium-heading" data-live-search-results="leaderboard-podium">
             <h2 class="visually-hidden" id="podium-heading"><?= htmlspecialchars(t('leaderboard.top3'), ENT_QUOTES, 'UTF-8') ?></h2>
 
             <ol class="podium" role="list">
@@ -114,22 +114,23 @@
             ?>
 
             <div class="leaderboard-controls">
-                <form class="search" role="search" action="/leaderboard" method="get">
+                <form class="search" role="search" action="/leaderboard" method="get" data-live-search>
                     <input type="hidden" name="filter" value="<?= htmlspecialchars($filter, ENT_QUOTES, 'UTF-8') ?>">
                     <span class="icon search__icon" aria-hidden="true"></span>
                     <label class="visually-hidden" for="leaderboard-search"><?= htmlspecialchars(t('leaderboard.search_label'), ENT_QUOTES, 'UTF-8') ?></label>
                     <input class="search__input" type="search" id="leaderboard-search" name="q" value="<?= htmlspecialchars($query ?? '', ENT_QUOTES, 'UTF-8') ?>" placeholder="<?= htmlspecialchars(t('leaderboard.search_placeholder'), ENT_QUOTES, 'UTF-8') ?>">
                 </form>
 
-                <div class="filters" role="group" aria-label="<?= htmlspecialchars(t('leaderboard.filters_label'), ENT_QUOTES, 'UTF-8') ?>">
+                <div class="filters" role="group" aria-label="<?= htmlspecialchars(t('leaderboard.filters_label'), ENT_QUOTES, 'UTF-8') ?>" data-live-search-results="leaderboard-filters">
                     <a class="pill" href="<?= htmlspecialchars($filterUrl('top50'), ENT_QUOTES, 'UTF-8') ?>"<?= $filter === 'top50' ? ' aria-current="true"' : '' ?>><?= htmlspecialchars(t('leaderboard.filter.top50'), ENT_QUOTES, 'UTF-8') ?></a>
                     <a class="pill" href="<?= htmlspecialchars($filterUrl('legendary'), ENT_QUOTES, 'UTF-8') ?>"<?= $filter === 'legendary' ? ' aria-current="true"' : '' ?>><?= htmlspecialchars(t('leaderboard.filter.legendary'), ENT_QUOTES, 'UTF-8') ?></a>
                     <a class="pill" href="<?= htmlspecialchars($filterUrl('partners'), ENT_QUOTES, 'UTF-8') ?>"<?= $filter === 'partners' ? ' aria-current="true"' : '' ?>><?= htmlspecialchars(t('leaderboard.filter.partners'), ENT_QUOTES, 'UTF-8') ?></a>
                 </div>
             </div>
 
-            <div class="leaderboard-table__scroll">
-                <table class="ranking">
+            <div data-live-search-results="leaderboard-table">
+                <div class="leaderboard-table__scroll">
+                    <table class="ranking">
                     <caption class="visually-hidden"><?= htmlspecialchars(t('leaderboard.caption'), ENT_QUOTES, 'UTF-8') ?></caption>
                     <thead>
                         <tr>
@@ -207,6 +208,7 @@
                         <span class="icon" aria-hidden="true">chevron_right</span>
                     </a>
                 </nav>
+            </div>
             </div>
         </section>
     </main>

@@ -149,6 +149,7 @@ Przepływ: **nginx → `public/index.php` → `Routing::dispatch()` → kontrole
 - Wyjątki biznesowe to `\DomainException` z kodem w komunikacie: `insufficient_points`, `no_unopened_packs`, `invalid_quantity`, `user_not_found`, `pack_not_configured`. Nie twórz własnych klas wyjątków.
 - Punkty i magazyn paczek zmienia się wyłącznie w repozytoriach, nigdy na podstawie wartości z żądania.
 - Wynik otwarcia (`GET /packs/{id}`) widzi tylko właściciel; cudzy lub nieistniejący wpis = 404.
+- Podsumowanie otwarcia pojawia się z opóźnieniem pod kartami, nie zastępuje ich; scena ma stałą wysokość, więc okno nie zmienia rozmiaru między seal, kartami i podsumowaniem.
 
 ## Settings
 
@@ -184,6 +185,7 @@ Przepływ: **nginx → `public/index.php` → `Routing::dispatch()` → kontrole
 - Dostępność: interaktywne elementy to prawdziwe `<button>`, widoczny fokus, obsługa klawiatury, wyniki ogłaszane przez region `aria-live="polite"`.
 - CSS w BEM, korzystaj z tokenów z `public/css/style.css`.
 - Filtry katalogu, profilu i rankingu to parametry GET renderowane po stronie serwera; linki filtrów zachowują pozostałe parametry, a SQL pozostaje w repozytoriach.
+- Wyszukiwanie w katalogu i rankingu odświeża wyniki na żywo przez `public/js/ui/live-search.js` (debounce, podmiana regionów `data-live-search-results`, aktualizacja URL); formularz oznaczaj `data-live-search`, a wynikowe fragmenty `data-live-search-results`. Kolekcje w paczkach i profilu publicznym korzystają z debounced API.
 
 ## Konwencje kodu
 

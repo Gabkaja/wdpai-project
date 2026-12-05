@@ -5433,8 +5433,8 @@ main {
   display: flex;
   flex-direction: column;
   width: min(76rem, 96vw);
-  max-height: 92vh;
-  overflow-y: auto;
+  height: min(92vh, 56rem);
+  overflow: hidden;
   padding: var(--space-lg);
   border-radius: var(--radius-lg);
   background: var(--color-surface-low);
@@ -5482,8 +5482,10 @@ main {
 }
 
 .packs__reveal {
+  flex: 1;
   width: 100%;
-  height: auto;
+  min-height: 0;
+  overflow-y: auto;
   padding-top: var(--space-md);
 }
 

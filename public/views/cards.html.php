@@ -21,7 +21,7 @@
             ?>
 
             <div class="catalog__controls">
-                <form class="search" role="search" action="/cards" method="get">
+                <form class="search" role="search" action="/cards" method="get" data-live-search>
                     <label class="visually-hidden" for="cards-search"><?= htmlspecialchars(t('home.search_label'), ENT_QUOTES, 'UTF-8') ?></label>
                     <span class="icon search__icon" aria-hidden="true">search</span>
                     <input class="search__input" type="search" id="cards-search" name="q" value="<?= htmlspecialchars($query ?? '', ENT_QUOTES, 'UTF-8') ?>" placeholder="<?= htmlspecialchars(t('home.search_placeholder'), ENT_QUOTES, 'UTF-8') ?>">
@@ -32,11 +32,11 @@
 
                 <p class="pool-metric">
                     <span class="icon" aria-hidden="true">inventory_2</span>
-                    <span><?= htmlspecialchars(tn('home.cards_active', count($cards)), ENT_QUOTES, 'UTF-8') ?></span>
+                    <span data-live-search-count><?= htmlspecialchars(tn('home.cards_active', count($cards)), ENT_QUOTES, 'UTF-8') ?></span>
                 </p>
             </div>
 
-            <div class="filters" role="group" aria-label="<?= htmlspecialchars(t('home.filters_label'), ENT_QUOTES, 'UTF-8') ?>">
+            <div class="filters" role="group" aria-label="<?= htmlspecialchars(t('home.filters_label'), ENT_QUOTES, 'UTF-8') ?>" data-live-search-results="catalog-filters">
                 <a class="pill" href="<?= htmlspecialchars($catalogUrl(null), ENT_QUOTES, 'UTF-8') ?>"<?= $selectedRarity === null ? ' aria-current="true"' : '' ?>>
                     <span class="icon" aria-hidden="true">apps</span>
                     <?= htmlspecialchars(t('home.filter.all', ['count' => format_number($totalCards)]), ENT_QUOTES, 'UTF-8') ?>
@@ -49,10 +49,12 @@
                 <?php endforeach; ?>
             </div>
 
-            <?php if ($cards === []): ?>
-                <p class="catalog__empty"><?= htmlspecialchars(t('home.cards_empty'), ENT_QUOTES, 'UTF-8') ?></p>
-            <?php else: ?>
-                <?php $this->partial('card-list', ['cards' => $cards]); ?>
-            <?php endif; ?>
+            <div data-live-search-results="catalog-results">
+                <?php if ($cards === []): ?>
+                    <p class="catalog__empty"><?= htmlspecialchars(t('home.cards_empty'), ENT_QUOTES, 'UTF-8') ?></p>
+                <?php else: ?>
+                    <?php $this->partial('card-list', ['cards' => $cards]); ?>
+                <?php endif; ?>
+            </div>
         </section>
     </main>
