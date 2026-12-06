@@ -77,7 +77,7 @@ final class PackRepository
             $statement->bindValue(':kick_points_spent', $kickSpent, PDO::PARAM_INT);
             $statement->bindValue(':site_points_spent', $siteSpent, PDO::PARAM_INT);
             $statement->execute();
-            $purchaseId = (int) $statement->fetchColumn();
+            $purchaseId = (string) $statement->fetchColumn();
 
             if ($kickSpent > 0) {
                 $this->insertPointTransaction($userId, 'kick', -$kickSpent, $kickPoints - $kickSpent, 'purchase', $purchaseId);
@@ -350,7 +350,7 @@ final class PackRepository
         ];
     }
 
-    private function insertPointTransaction(int $userId, string $pool, int $delta, int $balanceAfter, string $source, ?int $referenceId): void
+    private function insertPointTransaction(int $userId, string $pool, int $delta, int $balanceAfter, string $source, ?string $referenceId): void
     {
         $statement = $this->pdo->prepare('INSERT INTO point_transactions (user_id, pool, delta, balance_after, source, reference_id) VALUES (:user_id, :pool, :delta, :balance_after, :source, :reference_id)');
         $statement->bindValue(':user_id', $userId, PDO::PARAM_INT);
@@ -358,7 +358,7 @@ final class PackRepository
         $statement->bindValue(':delta', $delta, PDO::PARAM_INT);
         $statement->bindValue(':balance_after', $balanceAfter, PDO::PARAM_INT);
         $statement->bindValue(':source', $source, PDO::PARAM_STR);
-        $statement->bindValue(':reference_id', $referenceId, $referenceId === null ? PDO::PARAM_NULL : PDO::PARAM_INT);
+        $statement->bindValue(':reference_id', $referenceId, $referenceId === null ? PDO::PARAM_NULL : PDO::PARAM_STR);
         $statement->execute();
     }
 
