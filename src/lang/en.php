@@ -57,6 +57,7 @@ return [
     'common.browse_cards' => 'Browse all cards',
     'common.error_code' => 'Error code:',
     'common.points' => 'Points',
+    'common.kick_points' => 'Kick points',
     'common.points_unit' => 'points',
     'common.packs_unit' => 'packs',
     'common.new' => 'NEW',

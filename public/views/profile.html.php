@@ -35,6 +35,10 @@
                     <dd><?= htmlspecialchars(format_number($points), ENT_QUOTES, 'UTF-8') ?></dd>
                 </div>
                 <div class="player-card__stat">
+                    <dt><?= htmlspecialchars(t('common.kick_points'), ENT_QUOTES, 'UTF-8') ?></dt>
+                    <dd><?= htmlspecialchars(format_number($kickPoints), ENT_QUOTES, 'UTF-8') ?></dd>
+                </div>
+                <div class="player-card__stat">
                     <dt><?= htmlspecialchars(t('packs.stat.unopened'), ENT_QUOTES, 'UTF-8') ?></dt>
                     <dd><?= htmlspecialchars(format_number($unopenedPacks), ENT_QUOTES, 'UTF-8') ?></dd>
                 </div>
