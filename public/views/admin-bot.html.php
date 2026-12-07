@@ -114,6 +114,62 @@
             </div>
         </section>
 
+        <section class="admin-section" id="subscriptions" aria-labelledby="bot-subscriptions-heading">
+            <div class="admin-section__head">
+                <h2 class="admin-section__title" id="bot-subscriptions-heading"><?= htmlspecialchars(t('admin.bot.subscriptions.heading'), ENT_QUOTES, 'UTF-8') ?></h2>
+            </div>
+            <p><?= htmlspecialchars(t('admin.bot.subscriptions.description'), ENT_QUOTES, 'UTF-8') ?></p>
+
+            <?php if ($subscriptions['state'] === 'missing_broadcaster'): ?>
+                <p class="admin-table__muted"><?= htmlspecialchars(t('admin.bot.subscriptions.missing_broadcaster'), ENT_QUOTES, 'UTF-8') ?></p>
+            <?php elseif ($subscriptions['state'] === 'oauth_missing'): ?>
+                <p class="admin-table__muted"><?= htmlspecialchars(t('admin.bot.subscriptions.oauth_missing'), ENT_QUOTES, 'UTF-8') ?></p>
+            <?php elseif ($subscriptions['state'] === 'error'): ?>
+                <div class="auth-alert auth-alert--error" role="alert">
+                    <span class="icon" aria-hidden="true">error</span>
+                    <p class="auth-alert__text"><?= htmlspecialchars(t('admin.bot.subscriptions.error') . ' ' . $subscriptions['error'], ENT_QUOTES, 'UTF-8') ?></p>
+                </div>
+            <?php else: ?>
+                <div class="admin-table-wrap">
+                    <table class="admin-table">
+                        <caption class="visually-hidden"><?= htmlspecialchars(t('admin.bot.subscriptions.heading'), ENT_QUOTES, 'UTF-8') ?></caption>
+                        <thead>
+                            <tr>
+                                <th scope="col"><?= htmlspecialchars(t('admin.bot.subscriptions.event'), ENT_QUOTES, 'UTF-8') ?></th>
+                                <th scope="col"><?= htmlspecialchars(t('admin.bot.subscriptions.version'), ENT_QUOTES, 'UTF-8') ?></th>
+                                <th scope="col"><?= htmlspecialchars(t('admin.bot.subscriptions.status'), ENT_QUOTES, 'UTF-8') ?></th>
+                                <th scope="col"><?= htmlspecialchars(t('admin.bot.subscriptions.id'), ENT_QUOTES, 'UTF-8') ?></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php foreach ($subscriptions['items'] as $item): ?>
+                                <tr>
+                                    <td><span class="admin-table__name"><?= htmlspecialchars($item['name'], ENT_QUOTES, 'UTF-8') ?></span></td>
+                                    <td><?= htmlspecialchars((string) $item['version'], ENT_QUOTES, 'UTF-8') ?></td>
+                                    <td><span class="log-badge log-badge--ok"><?= htmlspecialchars(t('admin.bot.subscriptions.active'), ENT_QUOTES, 'UTF-8') ?></span></td>
+                                    <td><span class="admin-table__message"><?= htmlspecialchars($item['id'] !== '' ? $item['id'] : '-', ENT_QUOTES, 'UTF-8') ?></span></td>
+                                </tr>
+                            <?php endforeach; ?>
+                            <?php foreach ($subscriptions['missing'] as $event): ?>
+                                <tr>
+                                    <td><span class="admin-table__name"><?= htmlspecialchars($event['name'], ENT_QUOTES, 'UTF-8') ?></span></td>
+                                    <td><?= htmlspecialchars((string) $event['version'], ENT_QUOTES, 'UTF-8') ?></td>
+                                    <td><span class="log-badge log-badge--error"><?= htmlspecialchars(t('admin.bot.subscriptions.missing'), ENT_QUOTES, 'UTF-8') ?></span></td>
+                                    <td><span class="admin-table__muted">-</span></td>
+                                </tr>
+                            <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                </div>
+            <?php endif; ?>
+
+            <form method="post" action="/admin/bot/cron">
+                <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(\App\Session::csrfToken(), ENT_QUOTES, 'UTF-8') ?>">
+                <input type="hidden" name="task" value="check-subscriptions">
+                <button class="button button--secondary" type="submit"><?= htmlspecialchars(t('admin.bot.subscriptions.check'), ENT_QUOTES, 'UTF-8') ?></button>
+            </form>
+        </section>
+
         <section class="admin-section" id="oauth" aria-labelledby="bot-oauth-heading">
             <div class="admin-section__head">
                 <h2 class="admin-section__title" id="bot-oauth-heading"><?= htmlspecialchars(t('admin.bot.oauth.heading'), ENT_QUOTES, 'UTF-8') ?></h2>
@@ -219,8 +275,11 @@
 
                         <div>
                             <label for="bot-broadcaster-id"><?= htmlspecialchars(t('admin.bot.settings.broadcaster_id'), ENT_QUOTES, 'UTF-8') ?></label>
-                            <?php $broadcasterIdValue = $settings->getBroadcasterUserId() ?? ($envBroadcasterId !== '' ? $envBroadcasterId : ''); ?>
+                            <?php $broadcasterIdValue = $settings->getBroadcasterUserId() ?? $envBroadcasterId ?? ''; ?>
                             <input type="number" id="bot-broadcaster-id" name="broadcaster_user_id" min="1" step="1" value="<?= htmlspecialchars((string) $broadcasterIdValue, ENT_QUOTES, 'UTF-8') ?>">
+                            <?php if ($envBroadcasterInvalid): ?>
+                                <span class="admin-table__muted"><?= htmlspecialchars(t('admin.bot.settings.broadcaster_env_invalid'), ENT_QUOTES, 'UTF-8') ?></span>
+                            <?php endif; ?>
                         </div>
 
                         <div>
