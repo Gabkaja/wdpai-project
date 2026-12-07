@@ -71,13 +71,6 @@
             </div>
         </section>
 
-        <?php if ($botMatchesBroadcaster): ?>
-            <div class="auth-alert auth-alert--error" role="alert">
-                <span class="icon" aria-hidden="true">warning</span>
-                <p class="auth-alert__text"><?= htmlspecialchars(t('admin.bot.status.bot_is_broadcaster'), ENT_QUOTES, 'UTF-8') ?></p>
-            </div>
-        <?php endif; ?>
-
         <section class="admin-section" id="status" aria-labelledby="bot-status-heading">
             <div class="admin-section__head">
                 <h2 class="admin-section__title" id="bot-status-heading"><?= htmlspecialchars(t('admin.bot.status.heading'), ENT_QUOTES, 'UTF-8') ?></h2>
@@ -111,6 +104,10 @@
                                     <span class="admin-table__muted"><?= htmlspecialchars(t('admin.bot.status.not_connected'), ENT_QUOTES, 'UTF-8') ?></span>
                                 <?php endif; ?>
                             </td>
+                        </tr>
+                        <tr>
+                            <th scope="row"><?= htmlspecialchars(t('admin.bot.status.chat_bot'), ENT_QUOTES, 'UTF-8') ?></th>
+                            <td><span class="admin-table__muted"><?= htmlspecialchars(t('admin.bot.status.chat_bot_hint'), ENT_QUOTES, 'UTF-8') ?></span></td>
                         </tr>
                         <tr>
                             <th scope="row"><?= htmlspecialchars(t('admin.bot.status.scope'), ENT_QUOTES, 'UTF-8') ?></th>
