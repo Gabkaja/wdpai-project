@@ -68,6 +68,35 @@ final class BotCommandRepository
         );
     }
 
+    public function findByWord(string $word): ?BotCommand
+    {
+        $statement = $this->pdo->prepare('
+            SELECT c.id, c.command, c.is_builtin, c.enabled, c.cooldown_seconds, c.response_template
+            FROM bot_commands c
+            WHERE c.command = :word OR EXISTS (SELECT 1 FROM bot_command_aliases a WHERE a.command_id = c.id AND a.alias = :word)
+            LIMIT 1
+        ');
+        $statement->execute([':word' => $word]);
+        $row = $statement->fetch();
+
+        if ($row === false) {
+            return null;
+        }
+
+        $id = (int) $row['id'];
+        $aliases = $this->aliasesByCommand($id);
+
+        return new BotCommand(
+            $id,
+            (string) $row['command'],
+            (bool) $row['is_builtin'],
+            (bool) $row['enabled'],
+            (int) $row['cooldown_seconds'],
+            $row['response_template'] !== null ? (string) $row['response_template'] : null,
+            $aliases[$id] ?? []
+        );
+    }
+
     public function update(int $id, bool $enabled, int $cooldownSeconds, ?string $responseTemplate): void
     {
         $statement = $this->pdo->prepare('UPDATE bot_commands SET enabled = :enabled, cooldown_seconds = :cooldown_seconds, response_template = :response_template, updated_at = CURRENT_TIMESTAMP WHERE id = :id');

@@ -104,12 +104,12 @@ final class KickBotClient
         ];
     }
 
-    public function sendChat(string $accessToken, string $content, ?int $broadcasterUserId): void
+    public function sendChat(string $accessToken, string $content, ?int $broadcasterUserId): array
     {
         try {
-            $this->postChat($accessToken, ['content' => $content, 'type' => 'bot']);
+            $response = $this->postChat($accessToken, ['content' => $content, 'type' => 'bot']);
 
-            return;
+            return ['type' => 'bot', 'status' => (int) $response['status']];
         } catch (\RuntimeException $throwable) {
             if ($broadcasterUserId === null || !str_contains($throwable->getMessage(), 'HTTP 404')) {
                 throw $throwable;
@@ -118,11 +118,13 @@ final class KickBotClient
             error_log('Kick bot message rejected with HTTP 404; retrying as user.');
         }
 
-        $this->postChat($accessToken, [
+        $response = $this->postChat($accessToken, [
             'content' => $content,
             'type' => 'user',
             'broadcaster_user_id' => $broadcasterUserId,
         ]);
+
+        return ['type' => 'user', 'status' => (int) $response['status']];
     }
 
     public function fetchPublicKey(): string
@@ -174,10 +176,11 @@ final class KickBotClient
         $this->http('DELETE', self::API_URL . '/events/subscriptions?' . $query, $this->bearer($appToken));
     }
 
-    private function postChat(string $accessToken, array $body): void
+    private function postChat(string $accessToken, array $body): array
     {
         $headers = array_merge($this->bearer($accessToken), ['Content-Type: application/json']);
-        $this->http('POST', self::API_URL . '/chat', $headers, json_encode($body, JSON_THROW_ON_ERROR));
+
+        return $this->http('POST', self::API_URL . '/chat', $headers, json_encode($body, JSON_THROW_ON_ERROR));
     }
 
     private function tokenRequest(array $fields): array

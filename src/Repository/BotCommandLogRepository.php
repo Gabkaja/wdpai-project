@@ -16,11 +16,22 @@ final class BotCommandLogRepository
         $this->pdo = $pdo;
     }
 
-    public function add(?string $eventId, ?int $userId, ?string $username, string $command, ?string $arguments, ?string $response, string $status): void
+    public function add(
+        ?string $eventId,
+        ?int $userId,
+        ?string $username,
+        string $command,
+        ?string $arguments,
+        ?string $response,
+        string $status,
+        ?string $reason = null,
+        ?string $deliveryType = null,
+        ?int $httpStatus = null,
+    ): void
     {
         $statement = $this->pdo->prepare('
-            INSERT INTO bot_command_log (event_id, user_id, username, command, arguments, response, status)
-            VALUES (:event_id, :user_id, :username, :command, :arguments, :response, :status)
+            INSERT INTO bot_command_log (event_id, user_id, username, command, arguments, response, status, reason, delivery_type, http_status)
+            VALUES (:event_id, :user_id, :username, :command, :arguments, :response, :status, :reason, :delivery_type, :http_status)
         ');
         $statement->bindValue(':event_id', $eventId, $eventId === null ? PDO::PARAM_NULL : PDO::PARAM_STR);
         $statement->bindValue(':user_id', $userId, $userId === null ? PDO::PARAM_NULL : PDO::PARAM_INT);
@@ -29,6 +40,9 @@ final class BotCommandLogRepository
         $statement->bindValue(':arguments', $arguments, $arguments === null ? PDO::PARAM_NULL : PDO::PARAM_STR);
         $statement->bindValue(':response', $response, $response === null ? PDO::PARAM_NULL : PDO::PARAM_STR);
         $statement->bindValue(':status', $status, PDO::PARAM_STR);
+        $statement->bindValue(':reason', $reason, $reason === null ? PDO::PARAM_NULL : PDO::PARAM_STR);
+        $statement->bindValue(':delivery_type', $deliveryType, $deliveryType === null ? PDO::PARAM_NULL : PDO::PARAM_STR);
+        $statement->bindValue(':http_status', $httpStatus, $httpStatus === null ? PDO::PARAM_NULL : PDO::PARAM_INT);
         $statement->execute();
     }
 
@@ -55,7 +69,7 @@ final class BotCommandLogRepository
 
     public function recent(int $limit, int $offset): array
     {
-        $statement = $this->pdo->prepare('SELECT id, event_id, user_id, username, command, arguments, response, status, created_at FROM bot_command_log ORDER BY created_at DESC, id DESC OFFSET :offset LIMIT :limit');
+        $statement = $this->pdo->prepare('SELECT id, event_id, user_id, username, command, arguments, response, status, reason, delivery_type, http_status, created_at FROM bot_command_log ORDER BY created_at DESC, id DESC OFFSET :offset LIMIT :limit');
         $statement->bindValue(':offset', max(0, $offset), PDO::PARAM_INT);
         $statement->bindValue(':limit', max(1, min(100, $limit)), PDO::PARAM_INT);
         $statement->execute();

@@ -71,6 +71,13 @@
             </div>
         </section>
 
+        <?php if ($botMatchesBroadcaster): ?>
+            <div class="auth-alert auth-alert--error" role="alert">
+                <span class="icon" aria-hidden="true">warning</span>
+                <p class="auth-alert__text"><?= htmlspecialchars(t('admin.bot.status.bot_is_broadcaster'), ENT_QUOTES, 'UTF-8') ?></p>
+            </div>
+        <?php endif; ?>
+
         <section class="admin-section" id="status" aria-labelledby="bot-status-heading">
             <div class="admin-section__head">
                 <h2 class="admin-section__title" id="bot-status-heading"><?= htmlspecialchars(t('admin.bot.status.heading'), ENT_QUOTES, 'UTF-8') ?></h2>
@@ -423,6 +430,8 @@
                                 <th scope="col"><?= htmlspecialchars(t('admin.bot.logs.username'), ENT_QUOTES, 'UTF-8') ?></th>
                                 <th scope="col"><?= htmlspecialchars(t('admin.bot.commands.command'), ENT_QUOTES, 'UTF-8') ?></th>
                                 <th scope="col"><?= htmlspecialchars(t('admin.bot.logs.status'), ENT_QUOTES, 'UTF-8') ?></th>
+                                <th scope="col"><?= htmlspecialchars(t('admin.bot.logs.reason'), ENT_QUOTES, 'UTF-8') ?></th>
+                                <th scope="col"><?= htmlspecialchars(t('admin.bot.logs.delivery'), ENT_QUOTES, 'UTF-8') ?></th>
                                 <th scope="col"><?= htmlspecialchars(t('admin.bot.logs.response'), ENT_QUOTES, 'UTF-8') ?></th>
                             </tr>
                         </thead>
@@ -439,6 +448,14 @@
                                         <?php endif; ?>
                                     </td>
                                     <td><span class="log-badge log-badge--<?= htmlspecialchars((string) $log['status'], ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars((string) $log['status'], ENT_QUOTES, 'UTF-8') ?></span></td>
+                                    <td><?= htmlspecialchars((string) ($log['reason'] ?? '-'), ENT_QUOTES, 'UTF-8') ?></td>
+                                    <td>
+                                        <?php if ($log['delivery_type'] !== null): ?>
+                                            <span class="admin-table__message"><?= htmlspecialchars((string) $log['delivery_type'], ENT_QUOTES, 'UTF-8') ?> (<?= htmlspecialchars((string) ($log['http_status'] ?? '-'), ENT_QUOTES, 'UTF-8') ?>)</span>
+                                        <?php else: ?>
+                                            <span class="admin-table__muted">-</span>
+                                        <?php endif; ?>
+                                    </td>
                                     <td><span class="admin-table__message"><?= htmlspecialchars((string) ($log['response'] ?? '-'), ENT_QUOTES, 'UTF-8') ?></span></td>
                                 </tr>
                             <?php endforeach; ?>

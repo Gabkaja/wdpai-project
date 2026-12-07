@@ -61,11 +61,11 @@ final class BotCommandHandler
         $content = trim((string) ($payload['content'] ?? ''));
 
         if ($content === '' || $this->settings->getCommandPrefix() === '') {
-            return ['result' => 'ignored', 'command' => null];
+            return ['result' => 'ignored', 'command' => null, 'reason' => $content === '' ? 'empty_content' : 'missing_prefix'];
         }
 
         if (!str_starts_with($content, $this->settings->getCommandPrefix())) {
-            return ['result' => 'ignored', 'command' => null];
+            return ['result' => 'ignored', 'command' => null, 'reason' => 'no_prefix'];
         }
 
         $rest = substr($content, strlen($this->settings->getCommandPrefix()));
@@ -73,47 +73,56 @@ final class BotCommandHandler
         $word = strtolower((string) ($parts[0] ?? ''));
 
         if (preg_match('/^[a-z0-9_]{1,32}$/', $word) !== 1) {
-            return ['result' => 'ignored', 'command' => null];
+            return ['result' => 'ignored', 'command' => null, 'reason' => 'invalid_command'];
         }
 
         $command = $this->commandRepository->findEnabledByWord($word);
 
         if ($command === null) {
-            return ['result' => 'ignored', 'command' => $word];
+            $reason = $this->commandRepository->findByWord($word) !== null ? 'disabled_command' : 'unknown_command';
+            $this->logRepository->add($eventId, $linkedUserId, $sender['username'], $word, $this->arguments($parts), null, 'ignored', $reason);
+
+            return ['result' => 'ignored', 'command' => $word, 'reason' => $reason];
         }
 
         if ($this->isMuted()) {
-            return ['result' => 'ignored', 'command' => $command->getCommand()];
+            $this->logRepository->add($eventId, $linkedUserId, $sender['username'], $command->getCommand(), $this->arguments($parts), null, 'ignored', 'muted');
+
+            return ['result' => 'ignored', 'command' => $command->getCommand(), 'reason' => 'muted'];
         }
 
         if ($this->onGlobalCooldown($command)) {
-            $this->logRepository->add($eventId, $linkedUserId, $sender['username'], $command->getCommand(), $this->arguments($parts), null, 'cooldown');
+            $this->logRepository->add($eventId, $linkedUserId, $sender['username'], $command->getCommand(), $this->arguments($parts), null, 'cooldown', 'global_cooldown');
 
-            return ['result' => 'ignored', 'command' => $command->getCommand()];
+            return ['result' => 'ignored', 'command' => $command->getCommand(), 'reason' => 'global_cooldown'];
         }
 
         if ($linkedUserId !== null && $this->onUserCooldown($linkedUserId, $command)) {
-            $this->logRepository->add($eventId, $linkedUserId, $sender['username'], $command->getCommand(), $this->arguments($parts), null, 'cooldown');
+            $this->logRepository->add($eventId, $linkedUserId, $sender['username'], $command->getCommand(), $this->arguments($parts), null, 'cooldown', 'user_cooldown');
 
-            return ['result' => 'ignored', 'command' => $command->getCommand()];
+            return ['result' => 'ignored', 'command' => $command->getCommand(), 'reason' => 'user_cooldown'];
         }
 
         $requiresLink = !in_array($command->getCommand(), ['link', 'commands'], true);
 
         if ($requiresLink && $linkedUserId === null) {
             $this->notifyUnlinked($sender['kickUserId'], $sender['username']);
+            $this->logRepository->add($eventId, $linkedUserId, $sender['username'], $command->getCommand(), $this->arguments($parts), null, 'ignored', 'unlinked_user');
 
-            return ['result' => 'ignored', 'command' => $command->getCommand()];
+            return ['result' => 'ignored', 'command' => $command->getCommand(), 'reason' => 'unlinked_user'];
         }
 
         $user = $linkedUserId !== null ? $this->userRepository->findById($linkedUserId) : null;
         $message = $this->render($command, $sender, $user);
 
         if ($message === null) {
-            return ['result' => 'ignored', 'command' => $command->getCommand()];
+            $this->logRepository->add($eventId, $linkedUserId, $sender['username'], $command->getCommand(), $this->arguments($parts), null, 'ignored', 'empty_response');
+
+            return ['result' => 'ignored', 'command' => $command->getCommand(), 'reason' => 'empty_response'];
         }
 
-        $sent = $this->sendMessage($message);
+        $delivery = $this->sendMessage($message);
+        $sent = $delivery !== null;
 
         $this->logRepository->add(
             $eventId,
@@ -122,10 +131,18 @@ final class BotCommandHandler
             $command->getCommand(),
             $this->arguments($parts),
             $message,
-            $sent ? 'ok' : 'error'
+            $sent ? 'ok' : 'error',
+            $sent ? 'sent' : 'send_failed',
+            $delivery['type'] ?? null,
+            $delivery['status'] ?? null
         );
 
-        return ['result' => $sent ? 'command' : 'error', 'command' => $command->getCommand()];
+        return [
+            'result' => $sent ? 'command' : 'error',
+            'command' => $command->getCommand(),
+            'reason' => $sent ? 'sent' : 'send_failed',
+            'delivery' => $delivery,
+        ];
     }
 
     private function render(BotCommand $command, array $sender, ?User $user): ?string
@@ -156,18 +173,17 @@ final class BotCommandHandler
         return $message !== null ? $this->renderer->limit($message) : null;
     }
 
-    private function sendMessage(string $message): bool
+    private function sendMessage(string $message): ?array
     {
         try {
             $accessToken = $this->tokenService->getAccessToken();
-            $this->client->sendChat($accessToken, $message, $this->settings->getBroadcasterUserId());
 
-            return true;
+            return $this->client->sendChat($accessToken, $message, $this->settings->getBroadcasterUserId());
         } catch (\Throwable $throwable) {
             error_log('Kick bot chat send failed: ' . $throwable->getMessage());
             $this->systemLogRepository->add('error', 'Kick bot chat send failed', ['error' => $throwable->getMessage()]);
 
-            return false;
+            return null;
         }
     }
 

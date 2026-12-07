@@ -43,18 +43,20 @@ final class BotEventProcessor
         $settings = $this->settingsRepository->find();
 
         if (!$settings->isEnabled()) {
-            return ['result' => 'disabled'];
+            $this->logChatSkip($settings, $eventId, $payload, 'bot_disabled');
+
+            return ['result' => 'disabled', 'reason' => 'bot_disabled'];
         }
 
         if (!$this->eventRepository->claim($eventId, $eventType)) {
-            return ['result' => 'duplicate'];
+            return ['result' => 'duplicate', 'reason' => 'duplicate_event'];
         }
 
         try {
             $result = match ($eventType) {
                 'chat.message.sent' => $this->processChat($settings, $eventId, $payload),
                 'livestream.status.updated' => $this->processLive($payload),
-                default => ['result' => 'ignored'],
+                default => ['result' => 'ignored', 'reason' => 'unsupported_event'],
             };
         } catch (\Throwable $throwable) {
             error_log('Kick bot event processing failed: ' . $throwable->getMessage());
@@ -62,7 +64,7 @@ final class BotEventProcessor
                 'event_type' => $eventType,
                 'error' => $throwable->getMessage(),
             ]);
-            $result = ['result' => 'error', 'error' => $throwable->getMessage()];
+            $result = ['result' => 'error', 'reason' => 'processing_error', 'error' => $throwable->getMessage()];
         }
 
         $details = $result;
@@ -74,27 +76,49 @@ final class BotEventProcessor
 
     private function processChat(BotSettings $settings, string $eventId, array $payload): array
     {
+        $broadcaster = isset($payload['broadcaster']) && is_array($payload['broadcaster']) ? $payload['broadcaster'] : [];
+        $eventBroadcasterId = $broadcaster['user_id'] ?? $broadcaster['id'] ?? null;
+        $configuredBroadcasterId = $settings->getBroadcasterUserId();
+
+        if ($configuredBroadcasterId !== null && is_numeric($eventBroadcasterId) && $configuredBroadcasterId !== (int) $eventBroadcasterId) {
+            $this->logChatSkip($settings, $eventId, $payload, 'broadcaster_mismatch', [
+                'event_broadcaster_user_id' => (int) $eventBroadcasterId,
+                'broadcaster_user_id' => $configuredBroadcasterId,
+            ]);
+
+            return ['result' => 'ignored', 'reason' => 'broadcaster_mismatch'];
+        }
+
         $sender = isset($payload['sender']) && is_array($payload['sender']) ? $payload['sender'] : [];
         $kickUserId = $sender['user_id'] ?? $sender['id'] ?? 0;
 
         if (!is_numeric($kickUserId) || (int) $kickUserId <= 0) {
-            return ['result' => 'ignored'];
+            $this->logChatSkip($settings, $eventId, $payload, 'missing_sender');
+
+            return ['result' => 'ignored', 'reason' => 'missing_sender'];
         }
 
         $kickUserId = (int) $kickUserId;
 
         if (($sender['is_anonymous'] ?? false) === true) {
-            return ['result' => 'ignored'];
+            $this->logChatSkip($settings, $eventId, $payload, 'anonymous_sender', ['sender_user_id' => $kickUserId]);
+
+            return ['result' => 'ignored', 'reason' => 'anonymous_sender'];
         }
 
         $credentials = (new BotCredentialsRepository($this->pdo))->find();
 
         if ($credentials->getBotUserId() !== null && $credentials->getBotUserId() === $kickUserId) {
-            return ['result' => 'ignored'];
+            $this->logChatSkip($settings, $eventId, $payload, 'own_message', [
+                'sender_user_id' => $kickUserId,
+                'bot_user_id' => $credentials->getBotUserId(),
+            ]);
+
+            return ['result' => 'ignored', 'reason' => 'own_message', 'user_id' => null];
         }
 
         $linkedUserId = (new KickAccountRepository($this->pdo))->findUserIdByKickId($kickUserId);
-        $summary = ['result' => 'ignored', 'user_id' => $linkedUserId];
+        $summary = ['result' => 'ignored', 'user_id' => $linkedUserId, 'reason' => 'no_command'];
 
         if ($linkedUserId !== null) {
             $pointsService = new BotPointsService($settings, new PointTransactionRepository($this->pdo));
@@ -114,6 +138,14 @@ final class BotEventProcessor
                 $summary['command'] = $commandResult['command'];
             }
 
+            if (isset($commandResult['reason'])) {
+                $summary['reason'] = $commandResult['reason'];
+            }
+
+            if (isset($commandResult['delivery'])) {
+                $summary['delivery'] = $commandResult['delivery'];
+            }
+
             if ($commandResult['result'] === 'command') {
                 $summary['result'] = 'command';
 
@@ -125,6 +157,8 @@ final class BotEventProcessor
 
                 return $summary;
             }
+        } else {
+            $summary['reason'] = 'command_handler_unavailable';
         }
 
         if (isset($summary['points_awarded'])) {
@@ -172,6 +206,26 @@ final class BotEventProcessor
         }
 
         return $this->commandHandler;
+    }
+
+    private function logChatSkip(BotSettings $settings, string $eventId, array $payload, string $reason, array $context = []): void
+    {
+        $content = trim((string) ($payload['content'] ?? ''));
+        $prefix = $settings->getCommandPrefix();
+
+        if ($prefix === '' || !str_starts_with($content, $prefix)) {
+            return;
+        }
+
+        $sender = isset($payload['sender']) && is_array($payload['sender']) ? $payload['sender'] : [];
+
+        $this->logRepository->add('info', 'Kick bot command skipped', array_merge([
+            'event_id' => $eventId,
+            'reason' => $reason,
+            'content' => mb_substr($content, 0, 200),
+            'sender_user_id' => $sender['user_id'] ?? null,
+            'username' => $sender['username'] ?? null,
+        ], $context));
     }
 
     private function isSubscriber(array $payload): bool

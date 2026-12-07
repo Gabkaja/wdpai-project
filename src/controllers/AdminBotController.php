@@ -64,8 +64,10 @@ final class AdminBotController extends AppController
         }
 
         $broadcasterId = $settings->getBroadcasterUserId() ?? $envBroadcasterId;
+        $botMatchesBroadcaster = $credentials->getBotUserId() !== null && $settings->getBroadcasterUserId() === $credentials->getBotUserId();
 
         $this->render('admin-bot', [
+            'botMatchesBroadcaster' => $botMatchesBroadcaster,
             'pageTitle' => t('page.admin_bot.title'),
             'settings' => $settings,
             'credentials' => $credentials,
