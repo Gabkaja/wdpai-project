@@ -106,12 +106,9 @@ final class BotEventProcessor
             return ['result' => 'ignored', 'reason' => 'anonymous_sender'];
         }
 
-        $credentials = (new BotCredentialsRepository($this->pdo))->find();
-
-        if ($credentials->getBotUserId() !== null && $credentials->getBotUserId() === $kickUserId) {
+        if ($this->isBotSender($sender)) {
             $this->logChatSkip($settings, $eventId, $payload, 'own_message', [
                 'sender_user_id' => $kickUserId,
-                'bot_user_id' => $credentials->getBotUserId(),
             ]);
 
             return ['result' => 'ignored', 'reason' => 'own_message', 'user_id' => null];
@@ -226,6 +223,34 @@ final class BotEventProcessor
             'sender_user_id' => $sender['user_id'] ?? null,
             'username' => $sender['username'] ?? null,
         ], $context));
+    }
+
+    private function isBotSender(array $sender): bool
+    {
+        if (($sender['is_bot'] ?? false) === true || ($sender['identity']['is_bot'] ?? false) === true) {
+            return true;
+        }
+
+        $badgeGroups = [
+            $sender['badges'] ?? [],
+            $sender['identity']['badges'] ?? [],
+        ];
+
+        foreach ($badgeGroups as $badges) {
+            if (!is_array($badges)) {
+                continue;
+            }
+
+            foreach ($badges as $badge) {
+                $type = is_array($badge) ? ($badge['type'] ?? $badge['name'] ?? '') : $badge;
+
+                if (is_string($type) && strtolower($type) === 'bot') {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     private function isSubscriber(array $payload): bool
