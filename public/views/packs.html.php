@@ -4,6 +4,7 @@
     data-max-purchase="<?= (int) $packSettings['max_purchase_packs'] ?>"
     data-cards-per-pack="<?= (int) $packSettings['cards_per_pack'] ?>"
     data-points="<?= (int) $points ?>"
+    data-kick-points="<?= (int) $kickPoints ?>"
     data-stock="<?= (int) $unopenedPacks ?>"
     data-reveal-mode="<?= htmlspecialchars($userSettings->getRevealMode(), ENT_QUOTES, 'UTF-8') ?>"
     data-multi-open-mode="<?= htmlspecialchars($userSettings->getMultiOpenMode(), ENT_QUOTES, 'UTF-8') ?>"
@@ -40,6 +41,10 @@
                 <div class="packs__stat">
                     <span class="packs__stat-label"><?= htmlspecialchars(t('common.points'), ENT_QUOTES, 'UTF-8') ?></span>
                     <span class="packs__stat-value" data-stat="points"><?= htmlspecialchars(format_number($points), ENT_QUOTES, 'UTF-8') ?></span>
+                </div>
+                <div class="packs__stat">
+                    <span class="packs__stat-label"><?= htmlspecialchars(t('common.kick_points'), ENT_QUOTES, 'UTF-8') ?></span>
+                    <span class="packs__stat-value" data-stat="kick-points"><?= htmlspecialchars(format_number($kickPoints), ENT_QUOTES, 'UTF-8') ?></span>
                 </div>
                 <div class="packs__stat">
                     <span class="packs__stat-label"><?= htmlspecialchars(t('packs.stat.unopened'), ENT_QUOTES, 'UTF-8') ?></span>

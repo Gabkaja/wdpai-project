@@ -37,6 +37,10 @@
                             <span class="icon" aria-hidden="true">receipt_long</span>
                             <?= htmlspecialchars(t('admin.nav.logs'), ENT_QUOTES, 'UTF-8') ?>
                         </a>
+                        <a class="admin-tab" href="/admin/bot">
+                            <span class="icon" aria-hidden="true">smart_toy</span>
+                            <?= htmlspecialchars(t('admin.nav.bot'), ENT_QUOTES, 'UTF-8') ?>
+                        </a>
                     </nav>
                 </div>
 

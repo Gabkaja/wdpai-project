@@ -8,6 +8,7 @@ export const config = {
     maxPurchase: 500,
     cardsPerPack: 4,
     points: 0,
+    kickPoints: 0,
     stock: 0,
 };
 
@@ -97,6 +98,17 @@ export function updatePoints(points) {
     }
 }
 
+export function updateKickPoints(kickPoints) {
+    config.kickPoints = kickPoints;
+    if (root) {
+        root.dataset.kickPoints = String(kickPoints);
+    }
+    const el = document.querySelector('[data-stat="kick-points"]');
+    if (el) {
+        el.textContent = String(kickPoints);
+    }
+}
+
 export function updateStock(stock) {
     config.stock = stock;
     if (root) {
@@ -171,12 +183,14 @@ if (root) {
     config.maxPurchase = parseInt(root.dataset.maxPurchase, 10) || 500;
     config.cardsPerPack = parseInt(root.dataset.cardsPerPack, 10) || 4;
     config.points = parseInt(root.dataset.points, 10) || 0;
+    config.kickPoints = parseInt(root.dataset.kickPoints, 10) || 0;
     config.stock = parseInt(root.dataset.stock, 10) || 0;
 
     setupSlider(document.querySelector('[data-slider="buy-quantity"]'));
     openSliderSync = setupSlider(document.querySelector('[data-slider="open-count"]'));
 
     updatePoints(config.points);
+    updateKickPoints(config.kickPoints);
     updateStock(config.stock);
     setupCostOutput();
 }

@@ -31,6 +31,7 @@ final class PackController extends AppController
         $this->render('packs', [
             'pageTitle' => t('page.packs.title'),
             'points' => $user->getPoints(),
+            'kickPoints' => $user->getKickPoints(),
             'unopenedPacks' => $user->getUnopenedPacks(),
             'packSettings' => $packSettings,
             'userSettings' => $userSettings,

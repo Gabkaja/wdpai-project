@@ -32,6 +32,7 @@ final class ProfileController extends AppController
             'username' => $user->getUsername(),
             'role' => $user->getRole(),
             'points' => $user->getPoints(),
+            'kickPoints' => $user->getKickPoints(),
             'unopenedPacks' => $user->getUnopenedPacks(),
             'joinedAt' => $entry?->getJoinedAt() ?? $user->getCreatedAt(),
             'rank' => $entry?->getRankPosition() ?? 0,

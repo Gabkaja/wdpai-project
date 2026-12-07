@@ -1,6 +1,6 @@
 import { api } from '../api.js';
 import { t, tn } from '../i18n.js';
-import { updatePoints, updateStock, config } from './state.js';
+import { updatePoints, updateKickPoints, updateStock, config } from './state.js';
 import { messageFor, fieldsMessage } from './messages.js';
 import { setBusy, showMessage, announce } from './ui.js';
 
@@ -34,6 +34,7 @@ if (form && messageEl && quantityInput) {
         try {
             const data = await api.post('/api/packs/buy', { quantity });
             updatePoints(data.points);
+            updateKickPoints(data.kick_points);
             updateStock(data.unopened_packs);
             const message = tn('js.packs.bought', data.purchased, { points: data.points_spent });
             showMessage(messageEl, 'status', message);

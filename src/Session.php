@@ -123,6 +123,27 @@ final class Session
         return $data;
     }
 
+    public static function storeBotOAuth(string $state, string $verifier): void
+    {
+        $_SESSION['bot_oauth'] = [
+            'state' => $state,
+            'verifier' => $verifier,
+        ];
+    }
+
+    public static function consumeBotOAuth(): ?array
+    {
+        $data = $_SESSION['bot_oauth'] ?? null;
+
+        if ($data === null) {
+            return null;
+        }
+
+        unset($_SESSION['bot_oauth']);
+
+        return $data;
+    }
+
     public static function flash(string $type, string $message): void
     {
         $_SESSION['flash'] = [

@@ -54,6 +54,12 @@ PGADMIN_DEFAULT_PASSWORD=change-me
 KICK_CLIENT_ID=your-kick-client-id
 KICK_CLIENT_SECRET=your-kick-client-secret
 KICK_REDIRECT_URI=http://localhost:8080/auth/kick/callback
+BOT_KICK_CLIENT_ID=your-bot-client-id
+BOT_KICK_CLIENT_SECRET=your-bot-client-secret
+BOT_KICK_REDIRECT_URI=http://localhost:8080/admin/bot/callback
+BOT_KICK_BROADCASTER_ID=
+BOT_TOKEN_ENCRYPTION_KEY=generate-a-long-random-string
+BOT_PUBLIC_URL=http://localhost:8080
 NGROK_AUTHTOKEN=your-ngrok-authtoken
 NGROK_DOMAIN=your-static-domain.ngrok-free.dev
 ```
@@ -65,6 +71,10 @@ docker compose up --build -d
 ```
 
 Application: http://localhost:8080 (port follows `APP_PORT`).
+
+The default `docker compose up --build -d` starts every service, including the
+`cron` worker. To run only the worker, use `docker compose up -d --build cron`.
+When the tunnel runs, the ngrok web inspector is available at http://localhost:4040.
 
 ### Public access via ngrok
 
@@ -146,6 +156,19 @@ src/Repository/RarityRepository.php         # rarities and drop odds (LEFT JOIN 
 src/Repository/KickAccountRepository.php    # kick_accounts table access
 bin/check-lang.php            # language catalog checks (keys, placeholders, plurals, unused keys)
 bin/check-format.php          # localized date/number/percent formatter checks
+bin/cron.php                  # cron entry point (purge-events, refresh-token, check-subscriptions, purge-logs)
+bin/simulate-kick-event.php   # local Kick event simulation (chat, live, link, unlink)
+src/Service/KickBotClient.php # Kick bot OAuth, chat sending and event subscriptions
+src/Service/BotEventProcessor.php # chat points, commands and live status from webhook payloads
+src/Service/BotCommandHandler.php # command parsing, cooldowns and chat replies
+src/Service/BotTokenService.php   # encrypted bot token storage and refresh
+src/Service/BotMessageRenderer.php # localized bot chat responses
+src/Service/BotPointsService.php   # chat point awards, cooldowns and live-only checks
+src/Service/BotTokenCipher.php     # AES-256-GCM encryption for bot tokens
+src/Service/KickWebhookVerifier.php # Kick webhook signature verification
+src/controllers/KickWebhookController.php # signed Kick webhook endpoint
+src/Repository/PointTransactionRepository.php # points ledger and idempotent awards
+src/Service/Cron/             # scheduled maintenance tasks
 database/                     # numbered SQL scripts (schema, views, seed data)
 database/04-kick-accounts.sql # kick_accounts table
 database/05-packs.sql         # pack_settings, pack_openings, pack_opening_cards and rarity drop weights
@@ -154,8 +177,17 @@ database/07-pack-stock-and-settings.sql # users.unopened_packs, pack_purchases, 
 database/08-pack-purchase-limit.sql    # pack_settings.max_purchase_packs
 database/09-avatar.sql                 # users.avatar_path
 database/10-privacy.sql                # user_settings.collection_visibility
-database/11-lite-mode.sql              # user_settings.lite_mode
-docker/                       # nginx, php and db configuration
+database/11-lite-mode.sql             # user_settings.lite_mode
+database/12-kick-points.sql           # users.kick_points
+database/13-pack-purchase-points-split.sql # split spending and point_transactions ledger
+database/14-bot-schema.sql            # bot settings, credentials, commands, events and logs
+database/15-cron.sql                  # cron_runs
+database/16-point-transaction-reference-text.sql # point transaction reference ids as text
+database/17-bot-public-url-and-notices.sql # public_url and unlinked notices
+database/18-bot-command-log-reason.sql # command log reason, delivery type and HTTP status
+docker/cron/root              # crontab for the cron service
+docker/ngrok/ngrok.yml        # ngrok agent configuration
+docker/                       # nginx, php, db, cron and ngrok configuration
 ```
 
 ## Localization
@@ -213,6 +245,16 @@ Flow: **nginx → `public/index.php` → `Routing::dispatch()` → controller �
 | POST | `/register` | public | `SecurityController::registerSubmit` |
 | GET | `/admin` | admin | `AdminController::index` |
 | POST | `/admin/users/{id}/points` | admin | `AdminController::grantPoints` |
+| GET | `/admin/bot` | admin | `AdminBotController::index` |
+| GET | `/admin/bot/connect` | admin | `AdminBotController::connect` |
+| GET | `/admin/bot/callback` | admin | `AdminBotController::callback` |
+| POST | `/admin/bot/settings` | admin + CSRF | `AdminBotController::saveSettings` |
+| POST | `/admin/bot/commands` | admin + CSRF | `AdminBotController::createCommand` |
+| POST | `/admin/bot/commands/{id}` | admin + CSRF | `AdminBotController::updateCommand` |
+| POST | `/admin/bot/commands/{id}/delete` | admin + CSRF | `AdminBotController::deleteCommand` |
+| POST | `/admin/bot/disconnect` | admin + CSRF | `AdminBotController::disconnect` |
+| POST | `/admin/bot/cron` | admin + CSRF | `AdminBotController::runCron` |
+| POST | `/webhooks/kick` | public (signed) | `KickWebhookController::handle` |
 | GET | `/overlay` | public | `OverlayController::index` |
 | POST | `/logout` | logged in | `SecurityController::logout` |
 | POST | `/language` | public + CSRF | `LanguageController::switch` |
@@ -276,6 +318,11 @@ The project is under active development. Known placeholders:
 - **Shared layout** — views are rendered inside `public/views/layout.html.php`, which includes the `header` and `footer` partials. Views do not call them directly.
 - **Numeric route parameters only** (`\d+`).
 - The `src/controllers` directory deviates from PSR-4 (`src/Controller`); it works through a mapping in `composer.json`, and renaming is planned.
+
+### Known limitations
+
+- Chat points are awarded only from `chat.message.sent` webhooks. The app does not track watch time or backfill messages missed while the bot, webhook endpoint or tunnel was offline.
+- The free ngrok plan shows a browser interstitial before the app; removing it requires a paid plan (see [Public access via ngrok](#public-access-via-ngrok)).
 
 ## Authentication and roles
 
@@ -358,8 +405,99 @@ The foreign key uses `ON DELETE CASCADE`: when a StreamRip user is deleted, thei
 
 ### What is not shown
 
-Kick points / balance are not available through the public API used here, so they are not fetched or displayed.
+Kick login does not fetch or display Kick's own points balance. Bot-earned Kick points are tracked separately in `users.kick_points` (see below).
 
+## Kick bot and chat points
+
+The bot runs on Kick signed webhooks (there is no public Kick websocket API). Kick sends `chat.message.sent` and `livestream.status.updated` events to `POST /webhooks/kick`; the bot verifies the RSA-SHA256 signature over `{messageId}.{timestamp}.{rawBody}` using Kick's public key before processing anything.
+
+### Configuration
+
+Set these variables in `.env` (they are passed to both the `php` and `cron` services):
+
+| Variable | Purpose |
+|---|---|
+| `BOT_KICK_CLIENT_ID` | Kick app client id (the app that owns and authorizes the bot) |
+| `BOT_KICK_CLIENT_SECRET` | Kick app client secret |
+| `BOT_KICK_REDIRECT_URI` | OAuth callback, e.g. `https://your-domain/admin/bot/callback` |
+| `BOT_KICK_BROADCASTER_ID` | Optional fallback broadcaster Kick user ID for event subscriptions |
+| `BOT_TOKEN_ENCRYPTION_KEY` | Long random string used with AES-256-GCM to encrypt bot tokens at rest |
+| `BOT_PUBLIC_URL` | Public site URL used in chat links and the default webhook URL |
+
+The bot app needs the `chat:write`, `events:subscribe` and `user:read` scopes. Tokens are stored encrypted in `bot_credentials`; they are never rendered or logged.
+
+The OAuth **user token** from the connected Kick account sends chat messages; Kick posts them as the app's bot account (`@StreamRipBot`), not as the OAuth account. The short-lived **app access token** (`client_credentials`) is used only for event subscriptions and subscription status checks. Add the bot account as a moderator in the broadcaster's chat, otherwise Kick rejects sends.
+
+`BOT_KICK_BROADCASTER_ID` is only a fallback. Set the numeric Kick user ID of the broadcaster channel (not a slug) on `/admin/bot`; the admin value wins over the environment variable.
+
+### Admin panel and webhook setup
+
+1. Open `/admin/bot` as an admin, set the numeric broadcaster Kick user ID (the channel, not the bot or OAuth account), slug, public URL, points rules and cooldowns, then save.
+2. Use **Connect Kick bot** to run the OAuth flow (`/admin/bot/connect` → `/admin/bot/callback`). This authorizes the app with the broadcaster account; Kick creates and owns the bot account. PKCE `state` and `verifier` are kept in the session and consumed once.
+3. Register the webhook URL `https://your-domain/webhooks/kick` in the Kick app settings. The same URL is shown on the admin page.
+4. The cron task `check-subscriptions` subscribes to both events when the broadcaster id is known. `refresh-token` keeps the access token fresh; `purge-events` and `purge-logs` apply the retention settings.
+
+The admin page also lists command logs, cron history, and lets you edit built-in commands or add custom responses. The command prefix, language, per-message points, subscriber multiplier, live-only mode, muted-until date and all cooldowns are stored in `bot_settings`, not in PHP.
+
+### Points and commands
+
+- Two balances exist: site points (`users.points`) and Kick points (`users.kick_points`). Chat awards only Kick points. Every linked viewer earns `points_per_message` Kick points per chat message, multiplied by `subscriber_multiplier` for subscribers. Cooldowns, live-only mode, muted-until and the idempotency ledger (`point_transactions`, source `chat`) prevent double awards.
+- Built-in commands: `points`, `buy`, `open`, `stock`, `collection`, `top`, `commands`, `link`. Responses use the bot language and `BOT_PUBLIC_URL`; empty response templates fall back to localized defaults.
+- Custom commands and aliases are managed on `/admin/bot`; aliases are unique across all commands.
+- Unlinked viewers get one link prompt per `unlinked_notice_cooldown_seconds`; `!link` and `!commands` work without a linked account.
+- The bot ignores anonymous messages, its own messages and duplicate event ids.
+
+### Spending Kick and site points
+
+Pack purchases spend both balances according to `pack_settings.point_spend_order` (`kick_first` by default, or `site_first`). The purchase row stores `kick_points_spent` and `site_points_spent`, and `point_transactions` records every balance change. `GET /packs`, `/profile` and the packs API expose both `points` and `kick_points`.
+
+### Cron container
+
+The `cron` service runs `crond` with `docker/cron/root` and executes `bin/cron.php`:
+
+| Task | Schedule | Purpose |
+|---|---|---|
+| `refresh-token` | every 5 minutes | Refresh the bot token before expiry |
+| `purge-events` | every 15 minutes | Delete processed webhook events older than `event_retention_days` |
+| `check-subscriptions` | every 30 minutes | Ensure both Kick event subscriptions exist |
+| `purge-logs` | daily at 04:00 | Delete command logs and cron runs older than `log_retention_days` |
+
+Start it with `docker compose up -d --build cron`. Every run is recorded in `cron_runs`; admins can also trigger a task manually from `/admin/bot#cron`.
+
+Run a task manually with:
+
+```bash
+docker compose exec -T cron php bin/cron.php refresh-token
+docker compose exec -T cron php bin/cron.php all
+```
+
+Task output goes to the `cron` container logs (`docker compose logs -f cron`). History and errors live in `cron_runs` and are shown at `/admin/bot#cron`; failures are also written to `system_logs`.
+
+### Local simulation
+
+Use `bin/simulate-kick-event.php` inside the `php` container to exercise the pipeline without Kick. It bypasses the HTTP signature (it calls `BotEventProcessor` directly) but keeps all business rules:
+
+```bash
+docker compose exec -T php php bin/simulate-kick-event.php live 1
+docker compose exec -T php php bin/simulate-kick-event.php link 990001 testviewer 7
+docker compose exec -T php php bin/simulate-kick-event.php chat 990001 testviewer "hello" 1
+docker compose exec -T php php bin/simulate-kick-event.php chat 990001 testviewer "!points" 1
+docker compose exec -T php php bin/simulate-kick-event.php unlink 7
+```
+
+The `chat` command takes `<kick_user_id> <username> <message> [subscriber=0] [live=1]`. Chat replies need connected bot credentials; without them the response is rendered and logged but delivery fails with `bot_not_connected`. Enable the bot on `/admin/bot` and run `live 1` first when `live_only` is on.
+
+### Bot tables
+
+| Table | Purpose |
+|---|---|
+| `bot_settings` | Single row with prefix, language, points rules, cooldowns, retention, live state, broadcaster and cached public key |
+| `bot_credentials` | Single row with encrypted access/refresh tokens and bot identity |
+| `bot_commands`, `bot_command_aliases` | Built-in and custom commands with cooldowns and aliases |
+| `bot_processed_events` | Idempotency ledger for webhook message ids |
+| `bot_command_log` | Command attempts, cooldowns, responses and errors |
+| `bot_unlinked_notices` | Last unlinked prompt per Kick user |
+| `cron_runs` | Cron task history and errors |
 
 ### Pack buying and opening
 
@@ -371,12 +509,12 @@ Packs are bought and opened in separate transactions. Every `\Throwable` trigger
 #### Buying (`PackRepository::buy()`)
 
 1. `beginTransaction()`.
-2. `SELECT points, unopened_packs FROM users WHERE id = :id FOR UPDATE` — locks the user's row; if the user does not exist, throws `user_not_found`.
+2. `SELECT points, kick_points, unopened_packs FROM users WHERE id = :id FOR UPDATE` — locks the user's row; if the user does not exist, throws `user_not_found`.
 3. Reads `cards_per_pack`, `cost_points`, `max_bulk_packs` and `max_purchase_packs` from `pack_settings` (`id = 1`); if missing, throws `pack_not_configured`.
 4. Rejects a quantity outside `1..max_purchase_packs` with `invalid_quantity`.
-5. Computes `total = cost_points * quantity`; if `points < total`, throws `insufficient_points` — nothing is spent and no purchase row is written.
-6. `UPDATE users SET points = points - :total, unopened_packs = unopened_packs + :quantity WHERE id = :id`.
-7. `INSERT INTO pack_purchases (user_id, quantity, points_spent)`.
+5. Computes `total = cost_points * quantity` and splits it between Kick and site points according to `pack_settings.point_spend_order` (`kick_first` or `site_first`). If both balances cannot cover `total`, throws `insufficient_points` — nothing is spent and no purchase row is written.
+6. `UPDATE users SET kick_points = kick_points - :kick_spent, points = points - :site_spent, unopened_packs = unopened_packs + :quantity WHERE id = :id`, then inserts one `point_transactions` row per affected pool.
+7. `INSERT INTO pack_purchases (user_id, quantity, points_spent, kick_points_spent, site_points_spent)`.
 8. Writes an `info` entry to `system_logs` on the same connection.
 9. `commit()`.
 
@@ -643,7 +781,7 @@ Defined in `database/02-views.sql` and extended by `database/06-leaderboard-pack
 | Error 500 | `public/index.php` catch | `LogRepository::add()` | `INSERT INTO system_logs (level, message, context, user_id) VALUES (:level, :message, CAST(:context AS JSONB), :user_id)` |
 | `GET /packs` | `PackController::index` | `PackRepository::settings()`, `UserSettingsRepository::find(int)`, `RarityRepository::odds()`, `PackRepository::historyByUser(int, int, int)` | `SELECT cards_per_pack, cost_points, max_bulk_packs, max_purchase_packs FROM pack_settings WHERE id = 1`; `SELECT reveal_mode, multi_open_mode, sound_enabled, sound_volume, collection_visibility, lite_mode FROM user_settings WHERE user_id = :user_id`; `SELECT r.code, r.name, r.drop_weight, COUNT(c.id) AS card_count FROM rarities r LEFT JOIN cards c ON c.rarity_id = r.id GROUP BY r.id ORDER BY r.sort_order`; history queries below |
 | `GET /packs/{id}` | `PackController::show` | `PackRepository::findOpening(int)`, `RarityRepository::odds()` | `SELECT po.id AS opening_id, po.user_id, po.opened_at, poc.slot, poc.is_new, c..., r.code AS rarity_code, r.name AS rarity_name FROM pack_openings po LEFT JOIN pack_opening_cards poc ON poc.opening_id = po.id LEFT JOIN cards c ON c.id = poc.card_id LEFT JOIN rarities r ON r.id = c.rarity_id WHERE po.id = :id ORDER BY poc.slot`; odds query above |
-| `POST /api/packs/buy` | `PackApiController::buy` | `PackRepository::buy(int, int)` | `SELECT points, unopened_packs FROM users WHERE id = :id FOR UPDATE`; `UPDATE users SET points = points - :total, unopened_packs = unopened_packs + :quantity WHERE id = :id`; `INSERT INTO pack_purchases (user_id, quantity, points_spent) VALUES (:user_id, :quantity, :points_spent)`; `LogRepository::add()` |
+| `POST /api/packs/buy` | `PackApiController::buy` | `PackRepository::buy(int, int)` | `SELECT points, kick_points, unopened_packs FROM users WHERE id = :id FOR UPDATE`; `UPDATE users SET kick_points = kick_points - :kick_spent, points = points - :site_spent, unopened_packs = unopened_packs + :quantity WHERE id = :id`; `INSERT INTO point_transactions (...)` per pool; `INSERT INTO pack_purchases (user_id, quantity, points_spent, kick_points_spent, site_points_spent) VALUES (...)`; `LogRepository::add()` |
 | `POST /api/packs/open` | `PackApiController::open` | `PackRepository::openFromStock(int, int)`, `PackRepository::findOpeningsByIds(int, array)`, `UserRepository::findById(int)` | `SELECT unopened_packs FROM users WHERE id = :id FOR UPDATE`; `UPDATE users SET unopened_packs = unopened_packs - :count WHERE id = :id`; `INSERT INTO pack_openings (user_id) VALUES (:user_id) RETURNING id`; `INSERT INTO user_cards (user_id, card_id) VALUES (...) ON CONFLICT (user_id, card_id) DO UPDATE SET quantity = user_cards.quantity + 1 RETURNING quantity`; `INSERT INTO pack_opening_cards (opening_id, slot, card_id, is_new) VALUES (...)`; openings query with `po.user_id = :user_id AND po.id IN (...)`; `SELECT id, username, email, role, points, unopened_packs, avatar_path, created_at FROM users WHERE id = :id` |
 | `POST /api/settings/packs` | `PackApiController::saveSettings` | `UserSettingsRepository::save(int, UserSettings)` | `INSERT INTO user_settings (user_id, reveal_mode, multi_open_mode, sound_enabled, sound_volume, updated_at) VALUES (...) ON CONFLICT (user_id) DO UPDATE SET reveal_mode, multi_open_mode, sound_enabled, sound_volume, updated_at` |
 | `GET /api/settings/privacy` | `AccountApiController::getPrivacy` | `UserSettingsRepository::find(int)` | `SELECT reveal_mode, multi_open_mode, sound_enabled, sound_volume, collection_visibility, lite_mode FROM user_settings WHERE user_id = :user_id` |

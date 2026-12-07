@@ -49,9 +49,12 @@ final class PackApiController extends AppController
             'ok' => true,
             'data' => [
                 'points' => $result['points'],
+                'kick_points' => $result['kick_points'],
                 'unopened_packs' => $result['unopened_packs'],
                 'purchased' => $quantity,
                 'points_spent' => $result['points_spent'],
+                'kick_points_spent' => $result['kick_points_spent'],
+                'site_points_spent' => $result['site_points_spent'],
             ],
         ]);
     }

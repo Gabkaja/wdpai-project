@@ -27,6 +27,15 @@ final class Translator
             $lang = $cookie;
         }
 
+        return self::forLanguage($lang);
+    }
+
+    public static function forLanguage(string $lang): self
+    {
+        if (!in_array($lang, self::SUPPORTED, true)) {
+            $lang = self::DEFAULT;
+        }
+
         return new self(
             $lang,
             self::loadCatalog($lang),

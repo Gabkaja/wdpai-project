@@ -47,11 +47,43 @@ services:
       KICK_CLIENT_ID: ${KICK_CLIENT_ID}
       KICK_CLIENT_SECRET: ${KICK_CLIENT_SECRET}
       KICK_REDIRECT_URI: ${KICK_REDIRECT_URI}
+      BOT_KICK_CLIENT_ID: ${BOT_KICK_CLIENT_ID}
+      BOT_KICK_CLIENT_SECRET: ${BOT_KICK_CLIENT_SECRET}
+      BOT_KICK_REDIRECT_URI: ${BOT_KICK_REDIRECT_URI}
+      BOT_KICK_BROADCASTER_ID: ${BOT_KICK_BROADCASTER_ID}
+      BOT_TOKEN_ENCRYPTION_KEY: ${BOT_TOKEN_ENCRYPTION_KEY}
+      BOT_PUBLIC_URL: ${BOT_PUBLIC_URL}
     depends_on:
       db:
         condition: service_healthy
     volumes:
       - .:/app
+    networks:
+      - pg-network
+
+  cron:
+    build:
+      context: .
+      dockerfile: docker/php/Dockerfile
+    command: sh -c "composer dump-autoload && exec crond -f -l 8 -c /etc/streamrip-cron"
+    environment:
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_NAME: ${POSTGRES_DB}
+      DB_USER: ${POSTGRES_USER}
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      BOT_KICK_CLIENT_ID: ${BOT_KICK_CLIENT_ID}
+      BOT_KICK_CLIENT_SECRET: ${BOT_KICK_CLIENT_SECRET}
+      BOT_KICK_REDIRECT_URI: ${BOT_KICK_REDIRECT_URI}
+      BOT_KICK_BROADCASTER_ID: ${BOT_KICK_BROADCASTER_ID}
+      BOT_TOKEN_ENCRYPTION_KEY: ${BOT_TOKEN_ENCRYPTION_KEY}
+      BOT_PUBLIC_URL: ${BOT_PUBLIC_URL}
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - .:/app
+      - ./docker/cron:/etc/streamrip-cron:ro
     networks:
       - pg-network
 
@@ -80,10 +112,15 @@ services:
     restart: unless-stopped
     command:
       - "http"
+      - "--config=/etc/ngrok/ngrok.yml"
       - "--url=${NGROK_DOMAIN}"
       - "server:80"
+    ports:
+      - "127.0.0.1:4040:4040"
     environment:
       - NGROK_AUTHTOKEN=${NGROK_AUTHTOKEN}
+    volumes:
+      - ./docker/ngrok/ngrok.yml:/etc/ngrok/ngrok.yml:ro
     networks:
       - pg-network
 

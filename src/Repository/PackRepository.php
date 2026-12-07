@@ -31,7 +31,7 @@ final class PackRepository
         $this->pdo->beginTransaction();
 
         try {
-            $statement = $this->pdo->prepare('SELECT points, unopened_packs FROM users WHERE id = :id FOR UPDATE');
+            $statement = $this->pdo->prepare('SELECT points, kick_points, unopened_packs FROM users WHERE id = :id FOR UPDATE');
             $statement->bindValue(':id', $userId, PDO::PARAM_INT);
             $statement->execute();
             $row = $statement->fetch();
@@ -47,33 +47,62 @@ final class PackRepository
             }
 
             $points = (int) $row['points'];
+            $kickPoints = (int) $row['kick_points'];
             $unopenedPacks = (int) $row['unopened_packs'];
             $total = $settings['cost_points'] * $quantity;
 
-            if ($points < $total) {
+            if ($points + $kickPoints < $total) {
                 throw new \DomainException('insufficient_points');
             }
 
-            $statement = $this->pdo->prepare('UPDATE users SET points = points - :total, unopened_packs = unopened_packs + :quantity WHERE id = :id');
-            $statement->bindValue(':total', $total, PDO::PARAM_INT);
+            if ($settings['point_spend_order'] === 'site_first') {
+                $siteSpent = min($points, $total);
+                $kickSpent = $total - $siteSpent;
+            } else {
+                $kickSpent = min($kickPoints, $total);
+                $siteSpent = $total - $kickSpent;
+            }
+
+            $statement = $this->pdo->prepare('UPDATE users SET points = points - :site_points, kick_points = kick_points - :kick_points, unopened_packs = unopened_packs + :quantity WHERE id = :id');
+            $statement->bindValue(':site_points', $siteSpent, PDO::PARAM_INT);
+            $statement->bindValue(':kick_points', $kickSpent, PDO::PARAM_INT);
             $statement->bindValue(':quantity', $quantity, PDO::PARAM_INT);
             $statement->bindValue(':id', $userId, PDO::PARAM_INT);
             $statement->execute();
 
-            $statement = $this->pdo->prepare('INSERT INTO pack_purchases (user_id, quantity, points_spent) VALUES (:user_id, :quantity, :points_spent)');
+            $statement = $this->pdo->prepare('INSERT INTO pack_purchases (user_id, quantity, points_spent, kick_points_spent, site_points_spent) VALUES (:user_id, :quantity, :points_spent, :kick_points_spent, :site_points_spent) RETURNING id');
             $statement->bindValue(':user_id', $userId, PDO::PARAM_INT);
             $statement->bindValue(':quantity', $quantity, PDO::PARAM_INT);
             $statement->bindValue(':points_spent', $total, PDO::PARAM_INT);
+            $statement->bindValue(':kick_points_spent', $kickSpent, PDO::PARAM_INT);
+            $statement->bindValue(':site_points_spent', $siteSpent, PDO::PARAM_INT);
             $statement->execute();
+            $purchaseId = (string) $statement->fetchColumn();
 
-            $this->logRepository->add('info', 'Packs purchased', ['quantity' => $quantity, 'points_spent' => $total], $userId);
+            if ($kickSpent > 0) {
+                $this->insertPointTransaction($userId, 'kick', -$kickSpent, $kickPoints - $kickSpent, 'purchase', $purchaseId);
+            }
+
+            if ($siteSpent > 0) {
+                $this->insertPointTransaction($userId, 'site', -$siteSpent, $points - $siteSpent, 'purchase', $purchaseId);
+            }
+
+            $this->logRepository->add('info', 'Packs purchased', [
+                'quantity' => $quantity,
+                'points_spent' => $total,
+                'kick_points_spent' => $kickSpent,
+                'site_points_spent' => $siteSpent,
+            ], $userId);
 
             $this->pdo->commit();
 
             return [
-                'points' => $points - $total,
+                'points' => $points - $siteSpent,
+                'kick_points' => $kickPoints - $kickSpent,
                 'unopened_packs' => $unopenedPacks + $quantity,
                 'points_spent' => $total,
+                'kick_points_spent' => $kickSpent,
+                'site_points_spent' => $siteSpent,
             ];
         } catch (\Throwable $throwable) {
             if ($this->pdo->inTransaction()) {
@@ -305,7 +334,7 @@ final class PackRepository
 
     private function loadSettings(): array
     {
-        $statement = $this->pdo->query('SELECT cards_per_pack, cost_points, max_bulk_packs, max_purchase_packs FROM pack_settings WHERE id = 1');
+        $statement = $this->pdo->query('SELECT cards_per_pack, cost_points, max_bulk_packs, max_purchase_packs, point_spend_order FROM pack_settings WHERE id = 1');
         $row = $statement->fetch();
 
         if ($row === false) {
@@ -317,7 +346,20 @@ final class PackRepository
             'cost_points' => (int) $row['cost_points'],
             'max_bulk_packs' => (int) $row['max_bulk_packs'],
             'max_purchase_packs' => (int) $row['max_purchase_packs'],
+            'point_spend_order' => (string) $row['point_spend_order'],
         ];
+    }
+
+    private function insertPointTransaction(int $userId, string $pool, int $delta, int $balanceAfter, string $source, ?string $referenceId): void
+    {
+        $statement = $this->pdo->prepare('INSERT INTO point_transactions (user_id, pool, delta, balance_after, source, reference_id) VALUES (:user_id, :pool, :delta, :balance_after, :source, :reference_id)');
+        $statement->bindValue(':user_id', $userId, PDO::PARAM_INT);
+        $statement->bindValue(':pool', $pool, PDO::PARAM_STR);
+        $statement->bindValue(':delta', $delta, PDO::PARAM_INT);
+        $statement->bindValue(':balance_after', $balanceAfter, PDO::PARAM_INT);
+        $statement->bindValue(':source', $source, PDO::PARAM_STR);
+        $statement->bindValue(':reference_id', $referenceId, $referenceId === null ? PDO::PARAM_NULL : PDO::PARAM_STR);
+        $statement->execute();
     }
 
     private function loadDrawPool(): array
