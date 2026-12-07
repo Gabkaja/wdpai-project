@@ -26,6 +26,10 @@ docker compose up --build -d
 
 Aplikacja: http://localhost:8080 (port nadpisuje `APP_PORT`).
 
+Domyślny `docker compose up --build -d` uruchamia wszystkie usługi, w tym `cron`.
+Sam worker: `docker compose up -d --build cron`. Panel ngroka: http://localhost:4040
+(gdy tunel działa).
+
 Po zmianach w `composer.json` lub strukturze namespace:
 
 ```bash
@@ -74,6 +78,28 @@ src/Database.php              # fabryka połączenia PDO
 database/                     # numerowane skrypty SQL (schemat, widoki, dane startowe)
 database/07-pack-stock-and-settings.sql # users.unopened_packs, pack_purchases, user_settings, is_new
 database/08-pack-purchase-limit.sql     # pack_settings.max_purchase_packs
+database/12-kick-points.sql              # users.kick_points
+database/13-pack-purchase-points-split.sql # podział punktów i ledger point_transactions
+database/14-bot-schema.sql               # tabele bota (settings, credentials, commands, events, logs)
+database/15-cron.sql                     # cron_runs
+database/16-point-transaction-reference-text.sql # reference_id jako tekst
+database/17-bot-public-url-and-notices.sql # public_url i bot_unlinked_notices
+database/18-bot-command-log-reason.sql # reason, delivery_type i http_status w logu komend
+src/Service/KickBotClient.php # OAuth bota, wysyłka czatu, subskrypcje zdarzeń
+src/Service/BotEventProcessor.php # punkty, komendy i status live z webhooka
+src/Service/BotCommandHandler.php # parsowanie komend, cooldowny, odpowiedzi
+src/Service/BotTokenService.php   # szyfrowane tokeny bota
+src/Service/BotMessageRenderer.php # lokalizowane odpowiedzi bota
+src/Service/BotPointsService.php   # naliczanie punktów z czatu i cooldowny
+src/Service/BotTokenCipher.php     # szyfrowanie tokenów AES-256-GCM
+src/Service/KickWebhookVerifier.php # weryfikacja podpisu webhooka
+src/Repository/PointTransactionRepository.php # ledger punktów i idempotencja
+src/controllers/KickWebhookController.php # podpisany endpoint webhooka Kick
+src/Service/Cron/             # zadania cron (purge, refresh token, subskrypcje)
+bin/cron.php                  # punkt wejścia crona
+bin/simulate-kick-event.php   # lokalna symulacja zdarzeń Kick
+docker/cron/                  # crontab dla usługi cron
+docker/ngrok/ngrok.yml        # konfiguracja agenta ngrok
 docker/                       # konfiguracja nginx, php, db
 ```
 
@@ -139,6 +165,20 @@ Przepływ: **nginx → `public/index.php` → `Routing::dispatch()` → kontrole
 - Tokeny dostępowe Kicka nie są zapisywane w bazie, o ile zadanie tego wyraźnie nie wymaga. Z odpowiedzi API zapisujemy tylko `kick_user_id` i `kick_username`.
 - Tożsamość z Kicka jest wiązana z kontem wyłącznie przez `kick_user_id` (tabela `kick_accounts`), nigdy przez nazwę ani e-mail.
 - Wejście przez Kick nie omija ról ani sesji: po udanym callbacku wołaj `Session::login()` tak jak przy logowaniu hasłem.
+
+## Bot Kick (webhooki i punkty z czatu)
+
+- Bot działa wyłącznie na podpisanych webhookach Kick (`POST /webhooks/kick`, typy `chat.message.sent` i `livestream.status.updated`); nie ma publicznego websocketa. Podpis RSA-SHA256 liczy się z `{messageId}.{timestamp}.{rawBody}`, a klucz publiczny pochodzi z `GET https://api.kick.com/public/v1/public-key` i jest cache'owany w `bot_settings.public_key`.
+- Konfiguracja wyłącznie z `getenv()`: `BOT_KICK_CLIENT_ID`, `BOT_KICK_CLIENT_SECRET`, `BOT_KICK_REDIRECT_URI`, `BOT_KICK_BROADCASTER_ID`, `BOT_TOKEN_ENCRYPTION_KEY`, `BOT_PUBLIC_URL`; przekazywane do usług `php` i `cron`.
+- Tokeny bota są szyfrowane AES-256-GCM (`BotTokenCipher`, klucz wyprowadzany z `BOT_TOKEN_ENCRYPTION_KEY`) i trzymane w `bot_credentials`. Nigdy nie renderuj ani nie loguj tokenów, kodu autoryzacyjnego ani sekretu.
+- OAuth **token użytkownika** (konto, które zatwierdziło aplikację) wysyła wiadomości jako konto bota Kick (`@StreamRipBot`), nie jako konto OAuth. **Token aplikacji** (`client_credentials`) służy wyłącznie do subskrypcji zdarzeń i sprawdzania ich stanu. Konto bota musi być moderatorem na czacie streamera.
+- `BOT_KICK_BROADCASTER_ID` to tylko fallback; źródłem prawdy jest numeryczny `bot_settings.broadcaster_user_id` (ID kanału, nie slug). Gdy Kick odrzuci `type: "bot"` z HTTP 404, klient ponawia `type: "user"` z `broadcaster_user_id`.
+- Parametry punktów, cooldownów i retencji są w `bot_settings`; zmieniaj je przez `/admin/bot`, nie wpisuj na sztywno w PHP.
+- Są dwa salda: `users.points` (strona) i `users.kick_points` (Kick). Czat nalicza wyłącznie `kick_points` przez `PointTransactionRepository` (ledger `point_transactions`, źródło `chat`, idempotencja po `reference_id`). Zakup paczki zużywa oba salda według `pack_settings.point_spend_order` (`kick_first` domyślnie, `site_first`).
+- Komendy: wbudowane odpowiedzi w katalogach `bot.command.*`, własne szablony w `bot_commands`. Bot ignoruje wiadomości anonimowe, własne i zduplikowane eventy.
+- Zadania cykliczne tylko przez `bin/cron.php` (`App\Service\Cron\CronRunner`, blokady advisory, wpisy w `cron_runs`); kontener `cron` uruchamia `docker/cron/root`. Harmonogram: `refresh-token` co 5 min, `purge-events` co 15 min, `check-subscriptions` co 30 min, `purge-logs` codziennie o 04:00. Test: `docker compose exec -T cron php bin/cron.php <task|all>`; logi: `docker compose logs -f cron`, historia w `cron_runs`, błędy też w `system_logs`.
+- Do lokalnych testów używaj `bin/simulate-kick-event.php` (omija podpis HTTP, ale zachowuje reguły biznesowe).
+- SQL wyłącznie w `src/Repository/`; kontrolery i serwisy nie znają PDO poza przekazaniem połączenia.
 
 ## Paczki kart i transakcje
 
@@ -231,6 +271,8 @@ Nie traktuj poniższych jako błędów do „naprawienia” bez polecenia:
 - Formularz promo code w `/profile` nie ma trasy POST (celowy placeholder do czasu wdrożenia kolekcji i punktów). Upload awatara jest w `/settings/account`.
 - `public/js/sound.js` jest placeholderem: `configure()` i `play()` nic nie robią, więc ustawienia dźwięku są zapisywane, ale nie odtwarzają audio.
 - Routing obsługuje tylko parametry numeryczne (świadome, tymczasowe).
+- Punkty z czatu naliczają się tylko z webhooków `chat.message.sent`; aplikacja nie mierzy czasu oglądania i nie odtwarza wiadomości utraconych, gdy webhook, bot lub tunel był offline.
+- Darmowy plan ngroka pokazuje w przeglądarce ekran ostrzegawczy; to ograniczenie planu, nie błąd aplikacji.
 - Katalog `src/controllers` (mała litera) odbiega od PSR-4 (`src/Controller`) i działa
   dzięki osobnemu mapowaniu w `composer.json`. Zmiana nazwy jest planowana, ale
   niskopriorytetowa — nie wykonuj jej przy okazji innych zadań.
