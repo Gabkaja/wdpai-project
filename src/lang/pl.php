@@ -230,7 +230,7 @@ return [
     'bot.command.top' => '{name}, najlepsi kolekcjonerzy: {top}.',
     'bot.command.commands' => '{name}, komendy: {commands}.',
     'bot.command.link' => '{name}, połącz konto Kick: {settings_url}',
-    'bot.notice.unlinked' => '{name}, połącz konto Kick, aby zdobywać punkty i używać komend: {settings_url}',
+    'bot.notice.unlinked' => '{name}, najpierw załóż konto na stronie i połącz je z Kickiem, aby zdobywać punkty i używać komend: {settings_url}',
     'page.admin_bot.title' => 'Bot – StreamRip',
     'admin.nav.bot' => 'Bot Kick',
     'admin.bot.title' => 'Bot Kick',

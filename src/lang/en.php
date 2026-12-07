@@ -224,7 +224,7 @@ return [
     'bot.command.top' => '{name}, top collectors: {top}.',
     'bot.command.commands' => '{name}, commands: {commands}.',
     'bot.command.link' => '{name}, link your Kick account: {settings_url}',
-    'bot.notice.unlinked' => '{name}, link your Kick account to earn points and use commands: {settings_url}',
+    'bot.notice.unlinked' => '{name}, create an account on the site first and connect it to Kick to earn points and use commands: {settings_url}',
     'page.admin_bot.title' => 'Bot – StreamRip',
     'admin.nav.bot' => 'Kick bot',
     'admin.bot.title' => 'Kick bot',

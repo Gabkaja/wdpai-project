@@ -106,10 +106,27 @@ final class BotCommandHandler
         $requiresLink = !in_array($command->getCommand(), ['link', 'commands'], true);
 
         if ($requiresLink && $linkedUserId === null) {
-            $this->notifyUnlinked($sender['kickUserId'], $sender['username']);
-            $this->logRepository->add($eventId, $linkedUserId, $sender['username'], $command->getCommand(), $this->arguments($parts), null, 'ignored', 'unlinked_user');
+            $notice = $this->notifyUnlinked($sender['kickUserId'], $sender['username']);
+            $status = $notice['reason'] === 'unlinked_user_notice_failed' ? 'error' : 'ignored';
+            $this->logRepository->add(
+                $eventId,
+                $linkedUserId,
+                $sender['username'],
+                $command->getCommand(),
+                $this->arguments($parts),
+                $notice['message'],
+                $status,
+                $notice['reason'],
+                $notice['delivery']['type'] ?? null,
+                $notice['delivery']['status'] ?? null
+            );
 
-            return ['result' => 'ignored', 'command' => $command->getCommand(), 'reason' => 'unlinked_user'];
+            return [
+                'result' => 'ignored',
+                'command' => $command->getCommand(),
+                'reason' => $notice['reason'],
+                'delivery' => $notice['delivery'],
+            ];
         }
 
         $user = $linkedUserId !== null ? $this->userRepository->findById($linkedUserId) : null;
@@ -187,19 +204,25 @@ final class BotCommandHandler
         }
     }
 
-    private function notifyUnlinked(int $kickUserId, string $username): void
+    private function notifyUnlinked(int $kickUserId, string $username): array
     {
         if (!$this->noticeRepository->shouldNotify($kickUserId, $this->settings->getUnlinkedNoticeCooldownSeconds())) {
-            return;
+            return ['reason' => 'unlinked_user_cooldown', 'message' => null, 'delivery' => null];
         }
 
-        $this->noticeRepository->markNotified($kickUserId);
         $message = $this->renderer->limit($this->renderer->unlinked([
             'name' => $username,
             'settings_url' => $this->url('/settings/account'),
         ]));
+        $delivery = $this->sendMessage($message);
 
-        $this->sendMessage($message);
+        if ($delivery === null) {
+            return ['reason' => 'unlinked_user_notice_failed', 'message' => $message, 'delivery' => null];
+        }
+
+        $this->noticeRepository->markNotified($kickUserId);
+
+        return ['reason' => 'unlinked_user_notice_sent', 'message' => $message, 'delivery' => $delivery];
     }
 
     private function onGlobalCooldown(BotCommand $command): bool
