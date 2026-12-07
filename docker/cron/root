@@ -1,0 +1,4 @@
+*/5 * * * * cd /app && php bin/cron.php refresh-token >> /proc/1/fd/1 2>&1
+*/15 * * * * cd /app && php bin/cron.php purge-events >> /proc/1/fd/1 2>&1
+*/30 * * * * cd /app && php bin/cron.php check-subscriptions >> /proc/1/fd/1 2>&1
+0 4 * * * cd /app && php bin/cron.php purge-logs >> /proc/1/fd/1 2>&1

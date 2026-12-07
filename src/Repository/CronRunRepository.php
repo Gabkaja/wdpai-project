@@ -56,6 +56,15 @@ final class CronRunRepository
         return $runs;
     }
 
+    public function purgeOlderThan(int $days): int
+    {
+        $statement = $this->pdo->prepare("DELETE FROM cron_runs WHERE started_at < CURRENT_TIMESTAMP - (:days || ' days')::INTERVAL");
+        $statement->bindValue(':days', $days, PDO::PARAM_INT);
+        $statement->execute();
+
+        return $statement->rowCount();
+    }
+
     public function markStaleRunning(): void
     {
         $this->pdo->exec("UPDATE cron_runs SET status = 'error', finished_at = CURRENT_TIMESTAMP, error = 'stale run' WHERE status = 'running' AND started_at < CURRENT_TIMESTAMP - INTERVAL '1 hour'");
