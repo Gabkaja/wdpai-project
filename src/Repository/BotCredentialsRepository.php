@@ -65,6 +65,24 @@ final class BotCredentialsRepository
         $statement->execute();
     }
 
+    public function saveRefreshedTokens(string $accessToken, string $refreshToken, DateTimeImmutable $expiresAt): void
+    {
+        $statement = $this->pdo->prepare('
+            UPDATE bot_credentials
+            SET access_token = :access_token,
+                refresh_token = :refresh_token,
+                token_expires_at = :token_expires_at,
+                last_refresh_at = CURRENT_TIMESTAMP,
+                last_refresh_error = NULL,
+                updated_at = CURRENT_TIMESTAMP
+            WHERE id = 1
+        ');
+        $statement->bindValue(':access_token', $accessToken, PDO::PARAM_STR);
+        $statement->bindValue(':refresh_token', $refreshToken, PDO::PARAM_STR);
+        $statement->bindValue(':token_expires_at', $expiresAt->format(DATE_ATOM), PDO::PARAM_STR);
+        $statement->execute();
+    }
+
     public function updateProfile(int $botUserId, string $botUsername): void
     {
         $statement = $this->pdo->prepare('UPDATE bot_credentials SET bot_user_id = :bot_user_id, bot_username = :bot_username, updated_at = CURRENT_TIMESTAMP WHERE id = 1');
