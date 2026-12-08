@@ -247,8 +247,9 @@ final class AccountApiController extends AppController
         $tmpPath = $file['tmp_name'] ?? '';
         $uploadError = $file['error'] ?? UPLOAD_ERR_NO_FILE;
         $size = $file['size'] ?? 0;
+        $originalName = $file['name'] ?? '';
 
-        if (!is_string($tmpPath) || !is_int($uploadError) || !is_int($size)) {
+        if (!is_string($tmpPath) || !is_int($uploadError) || !is_int($size) || !is_string($originalName)) {
             $this->jsonError(422, 'avatar_invalid_image', [
                 'avatar' => t('api.validation.avatar.invalid_image'),
             ]);
@@ -261,7 +262,7 @@ final class AccountApiController extends AppController
         }
 
         try {
-            $contents = (new AvatarProcessor())->process($tmpPath, $uploadError, $size);
+            $contents = (new AvatarProcessor())->process($tmpPath, $uploadError, $size, $originalName);
         } catch (\DomainException $exception) {
             $code = $exception->getMessage();
 

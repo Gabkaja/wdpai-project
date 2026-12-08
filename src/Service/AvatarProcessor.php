@@ -11,8 +11,9 @@ final class AvatarProcessor
     private const TARGET_SIZE = 256;
     private const QUALITY = 85;
     private const ALLOWED_MIME = ['image/jpeg', 'image/png', 'image/webp'];
+    private const ALLOWED_EXTENSIONS = ['jpg', 'jpeg', 'png', 'webp'];
 
-    public function process(string $tmpPath, int $uploadError, int $size): string
+    public function process(string $tmpPath, int $uploadError, int $size, string $originalName): string
     {
         if ($uploadError === UPLOAD_ERR_NO_FILE) {
             throw new \DomainException('avatar_missing');
@@ -32,6 +33,12 @@ final class AvatarProcessor
 
         if ($size > self::MAX_BYTES) {
             throw new \DomainException('avatar_too_large');
+        }
+
+        $extension = strtolower(pathinfo($originalName, PATHINFO_EXTENSION));
+
+        if (!in_array($extension, self::ALLOWED_EXTENSIONS, true)) {
+            throw new \DomainException('avatar_invalid_type');
         }
 
         $finfo = new \finfo(FILEINFO_MIME_TYPE);
