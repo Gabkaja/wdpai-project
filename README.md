@@ -132,7 +132,6 @@ public/js/packs/              # packs page modules: index, state, buy, open, set
 public/js/settings/           # settings page modules: account, packs, privacy, performance, password, avatar, kick
 public/js/ui/                 # shared UI helpers: index, dropdown, nav-toggle, responsive-details, live search, lite mode detection
 public/js/users/              # public user profile modules: collection
-public/js/profile/            # profile collection sort auto-submit
 public/views/*.html.php       # views (content fragments inserted into the layout)
 public/views/layout.html.php  # shared layout (header, content, footer)
 public/views/partials/*.php   # partials: header, footer, card-list
@@ -274,10 +273,10 @@ Flow: **nginx → `public/index.php` → `Routing::dispatch()` → controller �
 Catalog, profile and leaderboard filters are GET query parameters rendered on the server:
 
 - `/` and `/cards` accept `q` (card name, up to 100 characters) and `rarity` (`common`, `rare`, `epic`, `legendary`). Links and the search form preserve the other parameter, and the filtering happens in `CardRepository::filter()`.
-- `/profile` accepts `sort` (`rarity`, `name`, `newest`) and `filter` (`all`, `owned`). `all` lists the whole catalog with locked cards for missing entries; `owned` lists only cards the user has. Sorting is submitted by `public/js/profile/collection.js`, with a no-JS submit button.
+- `/profile` accepts `sort` (`rarity`, `name`, `newest`) and `filter` (`all`, `owned`). `all` lists the whole catalog with locked cards for missing entries; `owned` lists only cards the user has. The sort select and filter links refresh the collection in place, with a no-JS submit fallback.
 - `/leaderboard` accepts `q` (username) and `filter` (`top50`, `legendary`, `partners`). `legendary` requires at least one legendary card; `partners` lists users with a linked Kick account. Filtering happens in `LeaderboardRepository::filtered()`.
 - `/packs` and `/users/{id}` already filter their collections through `/api/collection` and `/api/users/{id}/collection` using `rarity`, `q`, `sort` and `offset`.
-- Catalog and leaderboard search inputs refresh their results live through `public/js/ui/live-search.js` (debounced GET, replaced `data-live-search-results` regions, URL updated with `replaceState`).
+- Catalog, profile and leaderboard filters refresh their results live through `public/js/ui/live-search.js` (debounced search, in-place replacement of `data-live-search-results` regions, `replaceState` for search and `pushState` for filters, `popstate` for back/forward, focus and `aria-busy` preserved).
 
 ### JSON API
 
