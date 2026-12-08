@@ -118,6 +118,17 @@ export function updateStock(stock) {
     if (el) {
         el.textContent = String(stock);
     }
+
+    const note = document.querySelector('[data-open-stock]');
+    if (note) {
+        note.textContent = tn('js.packs.in_stock', stock);
+    }
+
+    const emptyHint = document.querySelector('[data-open-empty]');
+    if (emptyHint) {
+        emptyHint.hidden = stock > 0;
+    }
+
     setupOpenControls();
 }
 

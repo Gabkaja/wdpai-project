@@ -106,7 +106,7 @@
                             <span class="icon" aria-hidden="true">playing_cards</span>
                             <?= htmlspecialchars(t('packs.open.heading'), ENT_QUOTES, 'UTF-8') ?>
                         </h2>
-                        <span class="packs__panel-note"><?= htmlspecialchars(tn('packs.open.in_stock', (int) $unopenedPacks), ENT_QUOTES, 'UTF-8') ?></span>
+                        <span class="packs__panel-note" data-open-stock><?= htmlspecialchars(tn('packs.open.in_stock', (int) $unopenedPacks), ENT_QUOTES, 'UTF-8') ?></span>
                     </div>
 
                     <form class="packs__form" data-form="open" method="post" action="/api/packs/open">
@@ -124,9 +124,7 @@
                         <button class="button button--primary packs__submit" type="submit"<?= $unopenedPacks <= 0 ? ' disabled' : '' ?>><?= htmlspecialchars(t('packs.open.submit'), ENT_QUOTES, 'UTF-8') ?></button>
                         <button class="button button--secondary packs__open-all" type="button" data-action="open-all"<?= $unopenedPacks <= 0 ? ' disabled' : '' ?>><?= htmlspecialchars(t('packs.open.all'), ENT_QUOTES, 'UTF-8') ?></button>
                         <p class="packs__message" data-message="open" role="status"></p>
-                        <?php if ($unopenedPacks <= 0): ?>
-                            <p class="packs__hint"><?= htmlspecialchars(t('packs.open.empty'), ENT_QUOTES, 'UTF-8') ?> <a href="#buy"><?= htmlspecialchars(t('packs.open.empty_link'), ENT_QUOTES, 'UTF-8') ?></a>.</p>
-                        <?php endif; ?>
+                        <p class="packs__hint" data-open-empty<?= $unopenedPacks > 0 ? ' hidden' : '' ?>><?= htmlspecialchars(t('packs.open.empty'), ENT_QUOTES, 'UTF-8') ?> <a href="#buy"><?= htmlspecialchars(t('packs.open.empty_link'), ENT_QUOTES, 'UTF-8') ?></a>.</p>
                     </form>
                 </div>
             </section>
