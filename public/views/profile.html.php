@@ -115,7 +115,7 @@
                         <p class="profile-panel__text"><?= htmlspecialchars(t('profile.collection.description'), ENT_QUOTES, 'UTF-8') ?></p>
                     </div>
 
-                    <form class="collection-sort-label" method="get" action="/profile" data-profile-collection-form>
+                    <form class="collection-sort-label" method="get" action="/profile" data-profile-collection-form data-live-search>
                         <input type="hidden" name="filter" value="<?= htmlspecialchars($filter, ENT_QUOTES, 'UTF-8') ?>">
                         <label for="collection-sort"><?= htmlspecialchars(t('profile.collection.sort_label'), ENT_QUOTES, 'UTF-8') ?></label>
                         <select class="collection-sort" id="collection-sort" name="sort" data-profile-collection-sort>
@@ -135,11 +135,12 @@
                 };
                 ?>
 
-                <div class="collection-filters" role="group" aria-label="<?= htmlspecialchars(t('profile.collection.filters_label'), ENT_QUOTES, 'UTF-8') ?>">
+                <div class="collection-filters" role="group" aria-label="<?= htmlspecialchars(t('profile.collection.filters_label'), ENT_QUOTES, 'UTF-8') ?>" data-live-search-results="profile-filters">
                     <a class="pill" href="<?= htmlspecialchars($filterUrl('all'), ENT_QUOTES, 'UTF-8') ?>"<?= $filter === 'all' ? ' aria-current="true"' : '' ?>><?= htmlspecialchars(t('profile.collection.filter_all', ['count' => format_number($catalogCardCount)]), ENT_QUOTES, 'UTF-8') ?></a>
                     <a class="pill" href="<?= htmlspecialchars($filterUrl('owned'), ENT_QUOTES, 'UTF-8') ?>"<?= $filter === 'owned' ? ' aria-current="true"' : '' ?>><?= htmlspecialchars(t('profile.collection.filter_owned', ['count' => format_number($ownedCardCount)]), ENT_QUOTES, 'UTF-8') ?></a>
                 </div>
 
+                <div class="profile-collection__results" data-live-search-results="profile-results">
                 <ul class="collection-grid" role="list">
                     <?php foreach ($collection as $item): ?>
                         <?php
@@ -186,8 +187,9 @@
                 <div class="collection-footer">
                     <p><?= htmlspecialchars(tn('profile.collection.showing', count($collection), ['total' => format_number($totalCards)]), ENT_QUOTES, 'UTF-8') ?></p>
                 </div>
+                </div>
+                <p class="visually-hidden" role="status" aria-live="polite" aria-atomic="true" data-live-search-announcer></p>
             </section>
 
         </div>
     </main>
-    <script type="module" src="/js/profile/collection.js"></script>
