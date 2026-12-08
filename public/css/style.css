@@ -1522,6 +1522,26 @@ main {
   text-align: center;
 }
 
+.live-search__error {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  padding: var(--space-md);
+  border-radius: var(--radius-md);
+  background: var(--color-error-bg);
+  border: var(--border-width) solid var(--color-error-border);
+  color: var(--color-error);
+}
+
+.live-search__error-message {
+  margin: 0;
+  font-size: var(--fs-sm);
+}
+
+.live-search__retry {
+  align-self: flex-start;
+}
+
 .search {
   position: relative;
   width: 100%;
@@ -3484,6 +3504,10 @@ main {
 
 .collection-filters .pill {
   font-size: var(--fs-xs);
+}
+
+.profile-collection__results {
+  display: contents;
 }
 
 .collection-filters .dot {

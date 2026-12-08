@@ -56,5 +56,6 @@
                     <?php $this->partial('card-list', ['cards' => $cards]); ?>
                 <?php endif; ?>
             </div>
+            <p class="visually-hidden" role="status" aria-live="polite" aria-atomic="true" data-live-search-announcer></p>
         </section>
     </main>
