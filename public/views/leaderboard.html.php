@@ -33,11 +33,12 @@
         </section>
 
         <?php
-        $maxUniqueCards = $players === [] ? 1 : max(1, max(array_map(fn ($entry) => $entry->getUniqueCards(), $players)));
+        $displayedEntries = array_merge($podium, $players);
+        $maxUniqueCards = $displayedEntries === [] ? 1 : max(1, max(array_map(fn ($entry) => $entry->getUniqueCards(), $displayedEntries)));
         $podiumClasses = ['gold', 'silver', 'bronze'];
         ?>
 
-        <section aria-labelledby="podium-heading" data-live-search-results="leaderboard-podium">
+        <section aria-labelledby="podium-heading">
             <h2 class="visually-hidden" id="podium-heading"><?= htmlspecialchars(t('leaderboard.top3'), ENT_QUOTES, 'UTF-8') ?></h2>
 
             <ol class="podium" role="list">
@@ -188,7 +189,7 @@
                         <?php endforeach; ?>
                         <?php if ($players === []): ?>
                             <tr>
-                                <td class="ranking__empty" colspan="5"><?= htmlspecialchars(t('leaderboard.empty'), ENT_QUOTES, 'UTF-8') ?></td>
+                                <td class="ranking__empty" colspan="5"><?= htmlspecialchars($query !== null ? t('leaderboard.search_empty') : t('leaderboard.empty'), ENT_QUOTES, 'UTF-8') ?></td>
                             </tr>
                         <?php endif; ?>
                     </tbody>

@@ -40,7 +40,7 @@ final class LeaderboardRepository
             $conditions[] = 'EXISTS (SELECT 1 FROM kick_accounts ka WHERE ka.user_id = lv.user_id)';
         }
 
-        $sql = 'SELECT lv.user_id, lv.username, lv.total_cards, lv.unique_cards, lv.rank_position, lv.joined_at, lv.rarest_card_name, lv.packs_opened, u.avatar_path FROM leaderboard_view lv JOIN users u ON u.id = lv.user_id';
+        $sql = $this->baseQuery();
 
         if ($conditions !== []) {
             $sql .= ' WHERE ' . implode(' AND ', $conditions);
@@ -55,18 +55,21 @@ final class LeaderboardRepository
         $statement = $this->pdo->prepare($sql);
         $statement->execute($params);
 
-        $entries = [];
+        return $this->mapRows($statement->fetchAll());
+    }
 
-        foreach ($statement->fetchAll() as $row) {
-            $entries[] = $this->mapRowToLeaderboardEntry($row);
-        }
+    public function top(int $limit): array
+    {
+        $statement = $this->pdo->prepare($this->baseQuery() . ' ORDER BY lv.rank_position, lv.username LIMIT :limit');
+        $statement->bindValue(':limit', $limit, PDO::PARAM_INT);
+        $statement->execute();
 
-        return $entries;
+        return $this->mapRows($statement->fetchAll());
     }
 
     public function findByUserId(int $userId): ?LeaderboardEntry
     {
-        $statement = $this->pdo->prepare('SELECT lv.user_id, lv.username, lv.total_cards, lv.unique_cards, lv.rank_position, lv.joined_at, lv.rarest_card_name, lv.packs_opened, u.avatar_path FROM leaderboard_view lv JOIN users u ON u.id = lv.user_id WHERE lv.user_id = :user_id');
+        $statement = $this->pdo->prepare($this->baseQuery() . ' WHERE lv.user_id = :user_id');
         $statement->bindValue(':user_id', $userId, PDO::PARAM_INT);
         $statement->execute();
         $row = $statement->fetch();
@@ -76,6 +79,22 @@ final class LeaderboardRepository
         }
 
         return $this->mapRowToLeaderboardEntry($row);
+    }
+
+    private function mapRows(array $rows): array
+    {
+        $entries = [];
+
+        foreach ($rows as $row) {
+            $entries[] = $this->mapRowToLeaderboardEntry($row);
+        }
+
+        return $entries;
+    }
+
+    private function baseQuery(): string
+    {
+        return 'SELECT lv.user_id, lv.username, lv.total_cards, lv.unique_cards, lv.rank_position, lv.joined_at, lv.rarest_card_name, lv.packs_opened, u.avatar_path FROM leaderboard_view lv JOIN users u ON u.id = lv.user_id';
     }
 
     private function mapRowToLeaderboardEntry(array $row): LeaderboardEntry

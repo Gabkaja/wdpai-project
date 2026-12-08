@@ -30,11 +30,12 @@ final class LeaderboardController extends AppController
         $filter = $_GET['filter'] ?? 'top50';
         $filter = is_string($filter) && in_array($filter, ['top50', 'legendary', 'partners'], true) ? $filter : 'top50';
 
+        $podium = $this->leaderboardRepository->top(3);
         $entries = $this->leaderboardRepository->filtered($query, $filter);
 
         $this->render('leaderboard', [
             'pageTitle' => t('page.leaderboard.title'),
-            'podium' => array_slice($entries, 0, 3),
+            'podium' => $podium,
             'players' => $entries,
             'query' => $query,
             'filter' => $filter,

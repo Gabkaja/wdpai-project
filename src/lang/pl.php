@@ -582,6 +582,7 @@ return [
     'leaderboard.filter.legendary' => 'Poziom legendarny',
     'leaderboard.filter.partners' => 'Powiązani z Kick',
     'leaderboard.empty' => 'Brak graczy pasujących do filtrów.',
+    'leaderboard.search_empty' => 'Brak graczy pasujących do wyszukiwania.',
     'leaderboard.caption' => 'Wszyscy kolekcjonerzy uszeregowani według liczby unikalnych kart',
     'leaderboard.full_ranking' => 'Pełny ranking',
     'leaderboard.table.rank' => 'Miejsce',

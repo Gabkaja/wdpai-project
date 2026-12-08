@@ -550,6 +550,7 @@ return [
     'leaderboard.filter.legendary' => 'Legendary tier',
     'leaderboard.filter.partners' => 'Kick connected',
     'leaderboard.empty' => 'No players match your filters.',
+    'leaderboard.search_empty' => 'No players match your search.',
     'leaderboard.caption' => 'All collectors ranked by number of unique cards',
     'leaderboard.full_ranking' => 'Full ranking',
     'leaderboard.table.rank' => 'Rank',
