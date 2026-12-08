@@ -274,7 +274,7 @@ Catalog, profile and leaderboard filters are GET query parameters rendered on th
 
 - `/` and `/cards` accept `q` (card name, up to 100 characters) and `rarity` (`common`, `rare`, `epic`, `legendary`). Links and the search form preserve the other parameter, and the filtering happens in `CardRepository::filter()`.
 - `/profile` accepts `sort` (`rarity`, `name`, `newest`) and `filter` (`all`, `owned`). `all` lists the whole catalog with locked cards for missing entries; `owned` lists only cards the user has. The sort select and filter links refresh the collection in place, with a no-JS submit fallback.
-- `/leaderboard` accepts `q` (username) and `filter` (`top50`, `legendary`, `partners`). `legendary` requires at least one legendary card; `partners` lists users with a linked Kick account. Filtering happens in `LeaderboardRepository::filtered()`.
+- `/leaderboard` accepts `q` (username) and `filter` (`top50`, `legendary`, `partners`). `legendary` requires at least one legendary card; `partners` lists users with a linked Kick account. Filtering happens in `LeaderboardRepository::filtered()`; the podium comes from `LeaderboardRepository::top(3)` and stays independent of search and filters.
 - `/packs` and `/users/{id}` already filter their collections through `/api/collection` and `/api/users/{id}/collection` using `rarity`, `q`, `sort` and `offset`.
 - Catalog, profile and leaderboard filters refresh their results live through `public/js/ui/live-search.js` (debounced search, in-place replacement of `data-live-search-results` regions, `replaceState` for search and `pushState` for filters, `popstate` for back/forward, focus and `aria-busy` preserved).
 
@@ -761,7 +761,7 @@ erDiagram
 
 ### `leaderboard_view`
 
-Defined in `database/02-views.sql` and extended by `database/06-leaderboard-packs.sql`. Aggregates each user's total card quantity, unique card count, join date, rarest card (highest rarity sort order, lowest card id on ties), packs opened (correlated count from `pack_openings`), and assigns a `RANK()` position ordered by total cards descending, then unique cards descending. Used by `LeaderboardController` via `LeaderboardRepository::all()` on the `/leaderboard` route. The view intentionally has no `ORDER BY`; sorting is applied by the repository query.
+Defined in `database/02-views.sql` and extended by `database/06-leaderboard-packs.sql`. Aggregates each user's total card quantity, unique card count, join date, rarest card (highest rarity sort order, lowest card id on ties), packs opened (correlated count from `pack_openings`), and assigns a `RANK()` position ordered by total cards descending, then unique cards descending. Used by `LeaderboardController` via `LeaderboardRepository::top(3)` for the podium and `LeaderboardRepository::filtered()` for the table. The view intentionally has no `ORDER BY`; sorting is applied by the repository query.
 
 ### Route → repository method → SQL
 
@@ -772,7 +772,7 @@ Defined in `database/02-views.sql` and extended by `database/06-leaderboard-pack
 | `GET /cards` | `CardController::index` | `CardRepository::filter()` | Same card query as above |
 | `GET /cards/{id}` | `CardController::show` | `CardRepository::find(int)` | Same card query with `WHERE c.id = :id` (named parameter) |
 | `GET /profile` | `ProfileController::index` | `CollectionRepository::forUser()`, `collectionSummary()`, `LeaderboardRepository::findByUserId()` | Cards `LEFT JOIN user_cards` with optional `uc.quantity > 0`, ordered by rarity, name or newest; summary counts |
-| `GET /leaderboard` | `LeaderboardController::index` | `LeaderboardRepository::filtered()` | `SELECT ... FROM leaderboard_view lv JOIN users u ...` with optional `lv.username ILIKE :query`, legendary/Kick-connected `EXISTS`, and `LIMIT 50` for top 50 |
+| `GET /leaderboard` | `LeaderboardController::index` | `LeaderboardRepository::top(int)`, `LeaderboardRepository::filtered()` | Top query: `SELECT ... FROM leaderboard_view lv JOIN users u ... ORDER BY lv.rank_position, lv.username LIMIT :limit`; table query: same with optional `lv.username ILIKE :query`, legendary/Kick-connected `EXISTS`, and `LIMIT 50` for top 50 |
 | `GET /admin` | `AdminController::index` | `CardRepository::all()` | Card query (JOIN rarities) |
 | `GET /admin` | `AdminController::index` | `UserRepository::all()` | `SELECT id, username, email, role, points, unopened_packs, avatar_path, created_at FROM users ORDER BY id` |
 | `GET /admin` | `AdminController::index` | `LogRepository::latest(50)` | `SELECT l.id, l.level, l.message, u.username, l.created_at FROM system_logs l LEFT JOIN users u ON u.id = l.user_id ORDER BY l.created_at DESC, l.id DESC LIMIT :limit` |
