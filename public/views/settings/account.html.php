@@ -9,6 +9,17 @@ ob_start();
         <p class="auth-alert__text"><?= htmlspecialchars(flash_message($flash), ENT_QUOTES, 'UTF-8') ?></p>
     </div>
 <?php endif; ?>
+<?php $accountEmail = trim($currentUser->getEmail()); ?>
+<section class="settings-section" aria-labelledby="email-heading">
+    <h2 class="settings-section__title" id="email-heading"><?= htmlspecialchars(t('settings.account.email.title'), ENT_QUOTES, 'UTF-8') ?></h2>
+    <p class="settings__text"><?= htmlspecialchars(t('settings.account.email.description'), ENT_QUOTES, 'UTF-8') ?></p>
+    <?php if ($accountEmail === ''): ?>
+        <p class="settings__text"><?= htmlspecialchars(t('settings.account.email.missing'), ENT_QUOTES, 'UTF-8') ?></p>
+    <?php else: ?>
+        <p class="settings__text settings-account__email"><?= htmlspecialchars($accountEmail, ENT_QUOTES, 'UTF-8') ?></p>
+    <?php endif; ?>
+</section>
+
 <?php $avatarUrl = $avatarUrl ?? null; ?>
 <section class="settings-section" aria-labelledby="avatar-heading" data-avatar data-initial="<?= htmlspecialchars(strtoupper(substr($currentUser->getUsername(), 0, 1)), ENT_QUOTES, 'UTF-8') ?>">
     <h2 class="settings-section__title" id="avatar-heading"><?= htmlspecialchars(t('settings.account.avatar.title'), ENT_QUOTES, 'UTF-8') ?></h2>
