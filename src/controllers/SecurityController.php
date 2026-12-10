@@ -5,7 +5,11 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Database;
+use App\Repository\EmailVerificationRepository;
+use App\Repository\LogRepository;
 use App\Repository\UserRepository;
+use App\Service\EmailVerificationService;
+use App\Service\MailService;
 use App\Session;
 
 final class SecurityController extends AppController
@@ -22,10 +26,17 @@ final class SecurityController extends AppController
 
     private UserRepository $userRepository;
 
+    private EmailVerificationService $verificationService;
+
     public function __construct()
     {
         $pdo = (new Database())->connect();
         $this->userRepository = new UserRepository($pdo);
+        $this->verificationService = new EmailVerificationService(
+            new EmailVerificationRepository($pdo),
+            new MailService(),
+            new LogRepository($pdo),
+        );
     }
 
     public function login(): void
@@ -92,8 +103,9 @@ final class SecurityController extends AppController
                 try {
                     $passwordHash = password_hash($password, PASSWORD_DEFAULT);
                     $user = $this->userRepository->create($username, $email, $passwordHash);
-                    Session::login($user->getId());
-                    $this->redirect('/profile');
+                    $sent = $this->verificationService->send($user);
+                    Session::flashKey($sent ? 'success' : 'error', $sent ? 'verify.flash.sent' : 'verify.flash.send_failed');
+                    $this->redirect('/verify-email/resend?email=' . rawurlencode($email));
                 } catch (\PDOException $e) {
                     if ($e->getCode() === '23505') {
                         $errors['__global'] = t('auth.error.registered');
