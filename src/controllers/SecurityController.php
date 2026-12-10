@@ -20,6 +20,8 @@ final class SecurityController extends AppController
 
     private const USERNAME_MAX = 50;
 
+    private const USERNAME_CHARACTERS = 'A-Za-z0-9_';
+
     private const EMAIL_MAX = 255;
 
     private const PASSWORD_MIN = 8;
@@ -62,6 +64,8 @@ final class SecurityController extends AppController
             'pageTitle' => t('page.register.title'),
             'usernameMin' => self::USERNAME_MIN,
             'usernameMax' => self::USERNAME_MAX,
+            'usernamePattern' => $this->usernamePattern(),
+            'emailMax' => self::EMAIL_MAX,
             'passwordMin' => self::PASSWORD_MIN,
         ]);
     }
@@ -77,7 +81,7 @@ final class SecurityController extends AppController
 
         $errors = [];
 
-        if (!preg_match('/^[A-Za-z0-9_]{' . self::USERNAME_MIN . ',' . self::USERNAME_MAX . '}$/', $username)) {
+        if (!preg_match('/^' . $this->usernamePattern() . '$/', $username)) {
             $errors['username'] = t('auth.error.username', [
                 'min' => self::USERNAME_MIN,
                 'max' => self::USERNAME_MAX,
@@ -124,6 +128,8 @@ final class SecurityController extends AppController
                 'old' => ['username' => $username, 'email' => $email],
                 'usernameMin' => self::USERNAME_MIN,
                 'usernameMax' => self::USERNAME_MAX,
+                'usernamePattern' => $this->usernamePattern(),
+                'emailMax' => self::EMAIL_MAX,
                 'passwordMin' => self::PASSWORD_MIN,
             ]);
         }
@@ -175,6 +181,11 @@ final class SecurityController extends AppController
         $this->verifyCsrfOrAbort();
         Session::logout();
         $this->redirect('/login');
+    }
+
+    private function usernamePattern(): string
+    {
+        return '[' . self::USERNAME_CHARACTERS . ']{' . self::USERNAME_MIN . ',' . self::USERNAME_MAX . '}';
     }
 
     private function loginError(string $message, string $email): void
