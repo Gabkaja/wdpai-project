@@ -53,6 +53,14 @@ services:
       BOT_KICK_BROADCASTER_ID: ${BOT_KICK_BROADCASTER_ID}
       BOT_TOKEN_ENCRYPTION_KEY: ${BOT_TOKEN_ENCRYPTION_KEY}
       BOT_PUBLIC_URL: ${BOT_PUBLIC_URL}
+      APP_URL: ${APP_URL:-http://localhost:8080}
+      MAIL_HOST: ${MAIL_HOST:-mailpit}
+      MAIL_PORT: ${MAIL_PORT:-1025}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      MAIL_ENCRYPTION: ${MAIL_ENCRYPTION:-none}
+      MAIL_FROM_ADDRESS: ${MAIL_FROM_ADDRESS:-no-reply@streamrip.local}
+      MAIL_FROM_NAME: ${MAIL_FROM_NAME:-StreamRip}
     depends_on:
       db:
         condition: service_healthy
