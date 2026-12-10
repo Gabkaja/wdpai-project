@@ -86,7 +86,7 @@ final class EmailVerificationRepository
 
     public function canResend(int $userId): bool
     {
-        $statement = $this->pdo->prepare("SELECT 1 FROM email_verification_tokens WHERE user_id = :user_id AND created_at > CURRENT_TIMESTAMP - (:seconds || ' seconds')::INTERVAL LIMIT 1");
+        $statement = $this->pdo->prepare("SELECT 1 FROM email_verification_tokens WHERE user_id = :user_id AND created_at > CURRENT_TIMESTAMP - (:seconds * INTERVAL '1 second') LIMIT 1");
         $statement->bindValue(':user_id', $userId, PDO::PARAM_INT);
         $statement->bindValue(':seconds', self::RESEND_COOLDOWN_SECONDS, PDO::PARAM_INT);
         $statement->execute();
