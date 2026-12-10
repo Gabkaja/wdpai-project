@@ -7,6 +7,7 @@ namespace App\Controller;
 use App\Database;
 use App\Repository\KickAccountRepository;
 use App\Repository\LogRepository;
+use App\Repository\UserRepository;
 use App\Service\KickClient;
 use App\Session;
 
@@ -16,6 +17,8 @@ final class KickController extends AppController
 
     private KickAccountRepository $kickAccountRepository;
 
+    private UserRepository $userRepository;
+
     private LogRepository $logRepository;
 
     public function __construct()
@@ -23,6 +26,7 @@ final class KickController extends AppController
         $pdo = (new Database())->connect();
         $this->kickClient = new KickClient();
         $this->kickAccountRepository = new KickAccountRepository($pdo);
+        $this->userRepository = new UserRepository($pdo);
         $this->logRepository = new LogRepository($pdo);
     }
 
@@ -107,6 +111,18 @@ final class KickController extends AppController
             if ($linkedUserId === null) {
                 Session::flashKey('error', 'kick.flash.not_linked');
                 $this->redirect('/login');
+            }
+
+            $linkedUser = $this->userRepository->findById($linkedUserId);
+
+            if ($linkedUser === null || !$linkedUser->isEmailVerified()) {
+                Session::flashKey('error', 'verify.error.login_unverified');
+
+                if ($linkedUser !== null) {
+                    $this->redirect('/verify-email/resend?email=' . rawurlencode($linkedUser->getEmail()));
+                }
+
+                $this->redirect('/verify-email/resend');
             }
 
             Session::login($linkedUserId);

@@ -17,8 +17,9 @@ final class User
     private readonly int $unopenedPacks;
     private readonly DateTimeImmutable $createdAt;
     private readonly ?string $avatarPath;
+    private readonly ?DateTimeImmutable $emailVerifiedAt;
 
-    public function __construct(int $id, string $username, string $email, string $role, int $points, int $kickPoints, int $unopenedPacks, DateTimeImmutable $createdAt, ?string $avatarPath)
+    public function __construct(int $id, string $username, string $email, string $role, int $points, int $kickPoints, int $unopenedPacks, DateTimeImmutable $createdAt, ?string $avatarPath, ?DateTimeImmutable $emailVerifiedAt)
     {
         $this->id = $id;
         $this->username = $username;
@@ -29,6 +30,7 @@ final class User
         $this->unopenedPacks = $unopenedPacks;
         $this->createdAt = $createdAt;
         $this->avatarPath = $avatarPath;
+        $this->emailVerifiedAt = $emailVerifiedAt;
     }
 
     public function getId(): int
@@ -74,5 +76,15 @@ final class User
     public function getAvatarPath(): ?string
     {
         return $this->avatarPath;
+    }
+
+    public function getEmailVerifiedAt(): ?DateTimeImmutable
+    {
+        return $this->emailVerifiedAt;
+    }
+
+    public function isEmailVerified(): bool
+    {
+        return $this->emailVerifiedAt !== null;
     }
 }

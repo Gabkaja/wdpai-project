@@ -2281,6 +2281,20 @@ main {
   cursor: pointer;
 }
 
+.auth-form__error {
+  display: block;
+  margin-top: var(--space-2xs);
+  color: var(--color-error);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  line-height: var(--line-normal);
+}
+
+.auth-form__field--error .auth-form__input {
+  border-color: var(--color-error);
+  box-shadow: 0 0 0 var(--border-width) var(--color-error-border);
+}
+
 .auth-form__row {
   display: flex;
   flex-wrap: wrap;

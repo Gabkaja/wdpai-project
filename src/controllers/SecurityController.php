@@ -5,7 +5,11 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Database;
+use App\Repository\EmailVerificationRepository;
+use App\Repository\LogRepository;
 use App\Repository\UserRepository;
+use App\Service\EmailVerificationService;
+use App\Service\MailService;
 use App\Session;
 
 final class SecurityController extends AppController
@@ -16,16 +20,25 @@ final class SecurityController extends AppController
 
     private const USERNAME_MAX = 50;
 
+    private const USERNAME_CHARACTERS = 'A-Za-z0-9_';
+
     private const EMAIL_MAX = 255;
 
     private const PASSWORD_MIN = 8;
 
     private UserRepository $userRepository;
 
+    private EmailVerificationService $verificationService;
+
     public function __construct()
     {
         $pdo = (new Database())->connect();
         $this->userRepository = new UserRepository($pdo);
+        $this->verificationService = new EmailVerificationService(
+            new EmailVerificationRepository($pdo),
+            new MailService(),
+            new LogRepository($pdo),
+        );
     }
 
     public function login(): void
@@ -51,6 +64,8 @@ final class SecurityController extends AppController
             'pageTitle' => t('page.register.title'),
             'usernameMin' => self::USERNAME_MIN,
             'usernameMax' => self::USERNAME_MAX,
+            'usernamePattern' => $this->usernamePattern(),
+            'emailMax' => self::EMAIL_MAX,
             'passwordMin' => self::PASSWORD_MIN,
         ]);
     }
@@ -66,7 +81,7 @@ final class SecurityController extends AppController
 
         $errors = [];
 
-        if (!preg_match('/^[A-Za-z0-9_]{' . self::USERNAME_MIN . ',' . self::USERNAME_MAX . '}$/', $username)) {
+        if (!preg_match('/^' . $this->usernamePattern() . '$/', $username)) {
             $errors['username'] = t('auth.error.username', [
                 'min' => self::USERNAME_MIN,
                 'max' => self::USERNAME_MAX,
@@ -92,8 +107,9 @@ final class SecurityController extends AppController
                 try {
                     $passwordHash = password_hash($password, PASSWORD_DEFAULT);
                     $user = $this->userRepository->create($username, $email, $passwordHash);
-                    Session::login($user->getId());
-                    $this->redirect('/profile');
+                    $sent = $this->verificationService->send($user);
+                    Session::flashKey($sent ? 'success' : 'error', $sent ? 'verify.flash.sent' : 'verify.flash.send_failed');
+                    $this->redirect('/verify-email/resend?email=' . rawurlencode($email));
                 } catch (\PDOException $e) {
                     if ($e->getCode() === '23505') {
                         $errors['__global'] = t('auth.error.registered');
@@ -112,6 +128,8 @@ final class SecurityController extends AppController
                 'old' => ['username' => $username, 'email' => $email],
                 'usernameMin' => self::USERNAME_MIN,
                 'usernameMax' => self::USERNAME_MAX,
+                'usernamePattern' => $this->usernamePattern(),
+                'emailMax' => self::EMAIL_MAX,
                 'passwordMin' => self::PASSWORD_MIN,
             ]);
         }
@@ -142,6 +160,18 @@ final class SecurityController extends AppController
             $this->userRepository->updatePasswordHash($user->getId(), password_hash($password, PASSWORD_DEFAULT));
         }
 
+        if (!$user->isEmailVerified()) {
+            http_response_code(403);
+            $this->noCache();
+            $this->render('login', [
+                'pageTitle' => t('page.login.title'),
+                'error' => t('verify.error.login_unverified'),
+                'old' => ['email' => $email],
+                'resendEmail' => $email,
+            ]);
+            exit;
+        }
+
         Session::login($user->getId());
         $this->redirect('/profile');
     }
@@ -151,6 +181,11 @@ final class SecurityController extends AppController
         $this->verifyCsrfOrAbort();
         Session::logout();
         $this->redirect('/login');
+    }
+
+    private function usernamePattern(): string
+    {
+        return '[' . self::USERNAME_CHARACTERS . ']{' . self::USERNAME_MIN . ',' . self::USERNAME_MAX . '}';
     }
 
     private function loginError(string $message, string $email): void

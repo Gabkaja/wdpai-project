@@ -19,7 +19,7 @@ final class UserRepository
 
     public function all(): array
     {
-        $statement = $this->pdo->query('SELECT id, username, email, role, points, kick_points, unopened_packs, avatar_path, created_at FROM users ORDER BY id');
+        $statement = $this->pdo->query('SELECT id, username, email, role, points, kick_points, unopened_packs, avatar_path, email_verified_at, created_at FROM users ORDER BY id');
 
         $users = [];
 
@@ -33,7 +33,8 @@ final class UserRepository
                 (int) $row['kick_points'],
                 (int) $row['unopened_packs'],
                 new DateTimeImmutable($row['created_at']),
-                $row['avatar_path'] !== null ? (string) $row['avatar_path'] : null
+                $row['avatar_path'] !== null ? (string) $row['avatar_path'] : null,
+                $row['email_verified_at'] !== null ? new DateTimeImmutable($row['email_verified_at']) : null
             );
         }
 
@@ -42,7 +43,7 @@ final class UserRepository
 
     public function findById(int $id): ?User
     {
-        $statement = $this->pdo->prepare('SELECT id, username, email, role, points, kick_points, unopened_packs, avatar_path, created_at FROM users WHERE id = :id');
+        $statement = $this->pdo->prepare('SELECT id, username, email, role, points, kick_points, unopened_packs, avatar_path, email_verified_at, created_at FROM users WHERE id = :id');
 
         $statement->execute([':id' => $id]);
 
@@ -75,7 +76,7 @@ final class UserRepository
 
     public function create(string $username, string $email, string $passwordHash): User
     {
-        $statement = $this->pdo->prepare('INSERT INTO users (username, email, password_hash) VALUES (:username, :email, :password_hash) RETURNING id, username, email, role, points, kick_points, unopened_packs, avatar_path, created_at');
+        $statement = $this->pdo->prepare('INSERT INTO users (username, email, password_hash) VALUES (:username, :email, :password_hash) RETURNING id, username, email, role, points, kick_points, unopened_packs, avatar_path, email_verified_at, created_at');
 
         $statement->execute([
             ':username' => $username,
@@ -94,7 +95,7 @@ final class UserRepository
 
     public function findByEmailWithHash(string $email): ?array
     {
-        $statement = $this->pdo->prepare('SELECT id, username, email, password_hash, role, points, kick_points, unopened_packs, avatar_path, created_at FROM users WHERE LOWER(email) = LOWER(:email)');
+        $statement = $this->pdo->prepare('SELECT id, username, email, password_hash, role, points, kick_points, unopened_packs, avatar_path, email_verified_at, created_at FROM users WHERE LOWER(email) = LOWER(:email)');
 
         $statement->execute([':email' => $email]);
 
@@ -108,6 +109,21 @@ final class UserRepository
             'user' => $this->mapRowToUserWithoutPassword($row),
             'password_hash' => $row['password_hash'],
         ];
+    }
+
+    public function findByEmail(string $email): ?User
+    {
+        $statement = $this->pdo->prepare('SELECT id, username, email, role, points, kick_points, unopened_packs, avatar_path, email_verified_at, created_at FROM users WHERE LOWER(email) = LOWER(:email)');
+
+        $statement->execute([':email' => $email]);
+
+        $row = $statement->fetch();
+
+        if ($row === false) {
+            return null;
+        }
+
+        return $this->mapRowToUserWithoutPassword($row);
     }
 
     public function findPasswordHashById(int $id): ?string
@@ -173,7 +189,8 @@ final class UserRepository
             (int) $row['kick_points'],
             (int) $row['unopened_packs'],
             new DateTimeImmutable($row['created_at']),
-            $row['avatar_path'] !== null ? (string) $row['avatar_path'] : null
+            $row['avatar_path'] !== null ? (string) $row['avatar_path'] : null,
+            $row['email_verified_at'] !== null ? new DateTimeImmutable($row['email_verified_at']) : null
         );
     }
 
@@ -188,7 +205,8 @@ final class UserRepository
             (int) $row['kick_points'],
             (int) $row['unopened_packs'],
             new DateTimeImmutable($row['created_at']),
-            $row['avatar_path'] !== null ? (string) $row['avatar_path'] : null
+            $row['avatar_path'] !== null ? (string) $row['avatar_path'] : null,
+            $row['email_verified_at'] !== null ? new DateTimeImmutable($row['email_verified_at']) : null
         );
     }
 }

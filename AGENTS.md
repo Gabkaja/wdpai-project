@@ -74,6 +74,10 @@ src/Repository/               # źródła danych (namespace App\Repository)
 src/Repository/PackRepository.php           # kupno i otwieranie paczek, historia
 src/Repository/UserSettingsRepository.php   # ustawienia otwierania per użytkownik
 src/Repository/RarityRepository.php         # rzadkości i szanse (LEFT JOIN cards)
+src/Repository/EmailVerificationRepository.php # tokeny weryfikacji e-mail (hash SHA-256, TTL, jednorazowość, cooldown)
+src/Service/MailService.php   # transport SMTP PHPMailera konfigurowany z MAIL_*
+src/Service/EmailVerificationService.php # wystawianie tokenów, lokalizowany e-mail weryfikacyjny
+src/controllers/EmailVerificationController.php # strona weryfikacji i ponownego wysłania
 src/Database.php              # fabryka połączenia PDO
 database/                     # numerowane skrypty SQL (schemat, widoki, dane startowe)
 database/07-pack-stock-and-settings.sql # users.unopened_packs, pack_purchases, user_settings, is_new
@@ -85,6 +89,7 @@ database/15-cron.sql                     # cron_runs
 database/16-point-transaction-reference-text.sql # reference_id jako tekst
 database/17-bot-public-url-and-notices.sql # public_url i bot_unlinked_notices
 database/18-bot-command-log-reason.sql # reason, delivery_type i http_status w logu komend
+database/19-email-verification.sql # users.email_verified_at i email_verification_tokens
 src/Service/KickBotClient.php # OAuth bota, wysyłka czatu, subskrypcje zdarzeń
 src/Service/BotEventProcessor.php # punkty, komendy i status live z webhooka
 src/Service/BotCommandHandler.php # parsowanie komend, cooldowny, odpowiedzi
@@ -157,6 +162,19 @@ Przepływ: **nginx → `public/index.php` → `Routing::dispatch()` → kontrole
 - Po udanym POST zawsze przekierowanie (Post/Redirect/Get). Przy błędach walidacji: ponowne wyrenderowanie formularza ze statusem 422.
 - Trasy POST rejestruje się tak jak GET, w `public/index.php`.
 
+## Weryfikacja e-mail
+
+- Wiadomości wysyła wyłącznie `App\Service\MailService` przez PHPMailera (`isSMTP()`); konfiguracja tylko z `getenv()`: `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_ENCRYPTION` (`none`|`tls`|`ssl`), `MAIL_FROM_ADDRESS`, `MAIL_FROM_NAME`. Nie twórz `config.php`.
+- Lokalnie celem jest usługa `mailpit` (`mailpit:1025`, bez szyfrowania i uwierzytelniania); podgląd w http://localhost:8025. Przełączenie na prawdziwy SMTP to wyłącznie zmiana `MAIL_*` w `.env`.
+- Link weryfikacyjny buduje `EmailVerificationService` z `APP_URL`, z fallbackiem na `BOT_PUBLIC_URL` i `http://localhost:8080`. Nigdy nie używaj nagłówka `Host`.
+- Token: `random_bytes(32)` (base64url), w bazie wyłącznie hash SHA-256 (`email_verification_tokens.token_hash`, UNIQUE), TTL 24 h, jednorazowość przez `used_at`, porównania i wyszukiwanie po hashu. Stałe TTL i cooldownu żyją w `EmailVerificationRepository`.
+- `GET /verify-email?token=...` pokazuje ogólną stronę sukcesu lub błędu; nie ujawnia, czy token był zły, wygasły czy zużyty.
+- `POST /verify-email/resend` wymaga CSRF, ma cooldown 60 s na konto i zawsze przekierowuje (PRG) z tym samym komunikatem niezależnie od istnienia adresu (brak enumeracji).
+- Niezweryfikowane konto nie loguje się hasłem ani przez Kick; po poprawnym haśle widzi komunikat z linkiem do ponownego wysłania. Konta seedowe i istniejące oznaczono jako zweryfikowane w migracji 19.
+- Błąd SMTP nie przerywa rejestracji: konto powstaje, błąd trafia do `system_logs` bez haseł i tokenów, użytkownik widzi przetłumaczony komunikat. Wyjątki PDO/SMTP nigdy nie trafiają do widoku.
+- E-mail ma część HTML i tekstową (`AltBody`), UTF-8; temat i treść pochodzą z kluczy `mail.verification.*` w katalogach językowych według cookie `lang`.
+- Wyczyszczone tokeny usuwa zadanie cron `purge-email-tokens` (`PurgeEmailTokensTask`).
+
 ## Integracja z Kick (OAuth)
 
 - Kick OAuth 2.1 z obowiązkowym PKCE: `code_verifier` (losowe bajty, base64url) i `state` generowane przez `random_bytes`, przechowywane wyłącznie w sesji i zużywane jednorazowo; `state` porównuj przez `hash_equals`; `code_challenge_method=S256`.
@@ -176,7 +194,7 @@ Przepływ: **nginx → `public/index.php` → `Routing::dispatch()` → kontrole
 - Parametry punktów, cooldownów i retencji są w `bot_settings`; zmieniaj je przez `/admin/bot`, nie wpisuj na sztywno w PHP.
 - Są dwa salda: `users.points` (strona) i `users.kick_points` (Kick). Czat nalicza wyłącznie `kick_points` przez `PointTransactionRepository` (ledger `point_transactions`, źródło `chat`, idempotencja po `reference_id`). Zakup paczki zużywa oba salda według `pack_settings.point_spend_order` (`kick_first` domyślnie, `site_first`).
 - Komendy: wbudowane odpowiedzi w katalogach `bot.command.*`, własne szablony w `bot_commands`. Bot ignoruje wiadomości anonimowe, własne i zduplikowane eventy.
-- Zadania cykliczne tylko przez `bin/cron.php` (`App\Service\Cron\CronRunner`, blokady advisory, wpisy w `cron_runs`); kontener `cron` uruchamia `docker/cron/root`. Harmonogram: `refresh-token` co 5 min, `purge-events` co 15 min, `check-subscriptions` co 30 min, `purge-logs` codziennie o 04:00. Test: `docker compose exec -T cron php bin/cron.php <task|all>`; logi: `docker compose logs -f cron`, historia w `cron_runs`, błędy też w `system_logs`.
+- Zadania cykliczne tylko przez `bin/cron.php` (`App\Service\Cron\CronRunner`, blokady advisory, wpisy w `cron_runs`); kontener `cron` uruchamia `docker/cron/root`. Harmonogram: `refresh-token` co 5 min, `purge-events` co 15 min, `check-subscriptions` co 30 min, `purge-logs` codziennie o 04:00, `purge-email-tokens` codziennie o 04:30. Test: `docker compose exec -T cron php bin/cron.php <task|all>`; logi: `docker compose logs -f cron`, historia w `cron_runs`, błędy też w `system_logs`.
 - Do lokalnych testów używaj `bin/simulate-kick-event.php` (omija podpis HTTP, ale zachowuje reguły biznesowe).
 - SQL wyłącznie w `src/Repository/`; kontrolery i serwisy nie znają PDO poza przekazaniem połączenia.
 
@@ -286,6 +304,7 @@ analizy. Przed uznaniem zadania za gotowe:
 2. Jeśli zmieniałeś autoload/namespace: `composer dump-autoload`.
 3. Przetestuj ręcznie dotknięte trasy pod http://localhost:8080.
 4. Po zmianie `database/*.sql`: `docker compose down -v && docker compose up --build -d`, potem sprawdź strukturę przez `docker compose exec db psql`.
+5. Uruchom `docker compose exec -T php php bin/check-lang.php` po zmianach tekstów.
 
 Jeśli dodasz narzędzia (PHPUnit, PHPStan, linter) — zaktualizuj tę sekcję.
 
