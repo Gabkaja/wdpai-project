@@ -3,7 +3,8 @@
   "description": "StreamRip - interactive card collection for stream viewers",
   "type": "project",
   "require": {
-    "php": ">=8.3"
+    "php": ">=8.3",
+    "phpmailer/phpmailer": "^7.5"
   },
   "autoload": {
     "psr-4": {
