@@ -33,6 +33,16 @@ services:
       timeout: 5s
       retries: 10
 
+  composer:
+    build:
+      context: .
+      dockerfile: docker/php/Dockerfile
+    command: sh -c "composer install --no-interaction --prefer-dist --no-progress"
+    volumes:
+      - .:/app
+    networks:
+      - pg-network
+
   php:
     build:
       context: .
@@ -64,6 +74,8 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      composer:
+        condition: service_completed_successfully
     volumes:
       - .:/app
     networks:
@@ -89,6 +101,8 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      composer:
+        condition: service_completed_successfully
     volumes:
       - .:/app
       - ./docker/cron:/etc/streamrip-cron:ro
