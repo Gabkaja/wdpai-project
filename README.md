@@ -18,6 +18,7 @@ live broadcast, and viewers build their collection and compete on the leaderboar
 | Leaderboard | Podium and the full collector ranking with avatars, including packs opened per user |
 | Admin panel | Card list, users and roles, system logs, cleanup schedule (requires `admin` role) |
 | Login / register | Login and registration with backend (POST `/login`, POST `/register`), CSRF-protected |
+| Email verification | Registration sends a confirmation link (PHPMailer over SMTP); login is blocked until the address is verified, with a rate-limited resend form |
 | Kick login | Log in with Kick (OAuth 2.1 + PKCE) and connect or disconnect Kick from account settings |
 | About | Project information and how it works (`/about`) |
 | 404 | Consistent error screen for unknown routes and missing cards |
@@ -31,6 +32,7 @@ live broadcast, and viewers build their collection and compete on the leaderboar
 | Autoload | Composer (PSR-4) |
 | Containerization | Docker Compose |
 | Database | PostgreSQL (PDO, pdo_pgsql) |
+| Mail | PHPMailer over SMTP (Mailpit locally, any SMTP server in production) |
 | Public tunnel | ngrok (optional, exposes the app on a static domain) |
 
 ## Quick start
@@ -60,9 +62,35 @@ BOT_KICK_REDIRECT_URI=http://localhost:8080/admin/bot/callback
 BOT_KICK_BROADCASTER_ID=
 BOT_TOKEN_ENCRYPTION_KEY=generate-a-long-random-string
 BOT_PUBLIC_URL=http://localhost:8080
+APP_URL=http://localhost:8080
+MAIL_HOST=mailpit
+MAIL_PORT=1025
+MAIL_USERNAME=
+MAIL_PASSWORD=
+MAIL_ENCRYPTION=none
+MAIL_FROM_ADDRESS=no-reply@streamrip.local
+MAIL_FROM_NAME=StreamRip
 NGROK_AUTHTOKEN=your-ngrok-authtoken
 NGROK_DOMAIN=your-static-domain.ngrok-free.dev
 ```
+
+Those mail values target the bundled Mailpit service. To use a real SMTP server in
+production, change only the `MAIL_*` variables (and `APP_URL` to the public site
+URL), for example Gmail with an app password:
+
+```dotenv
+MAIL_HOST=smtp.gmail.com
+MAIL_PORT=587
+MAIL_USERNAME=your-address@gmail.com
+MAIL_PASSWORD=your-app-password
+MAIL_ENCRYPTION=tls
+MAIL_FROM_ADDRESS=your-address@gmail.com
+MAIL_FROM_NAME=StreamRip
+```
+
+`MAIL_ENCRYPTION` accepts `none`, `tls` (STARTTLS, usually port 587) or `ssl`
+(SMTPS, usually port 465). Leave `MAIL_USERNAME` and `MAIL_PASSWORD` empty to
+disable SMTP authentication (as with Mailpit).
 
 Then:
 
@@ -71,6 +99,9 @@ docker compose up --build -d
 ```
 
 Application: http://localhost:8080 (port follows `APP_PORT`).
+
+Locally, Mailpit captures every outgoing message. Open http://localhost:8025 to read
+the registration e-mail and click the verification link (the link uses `APP_URL`).
 
 The default `docker compose up --build -d` starts every service, including the
 `cron` worker. To run only the worker, use `docker compose up -d --build cron`.
@@ -148,14 +179,18 @@ src/i18n.php                  # global t(), tn(), format_* and current_lang() he
 src/lang/                     # language catalogs (en, pl)
 src/Service/                  # external service clients
 src/Service/KickClient.php    # Kick OAuth 2.1 client (authorize URL, token exchange, current user)
+src/Service/MailService.php   # PHPMailer SMTP transport configured from MAIL_* environment variables
+src/Service/EmailVerificationService.php # verification token issuing, localized e-mail composition and sending
 src/Repository/               # data sources (App\Repository namespace)
 src/Repository/PackRepository.php           # pack buying/opening transactions, openings and history
 src/Repository/UserSettingsRepository.php   # per-user pack opening settings
 src/Repository/RarityRepository.php         # rarities and drop odds (LEFT JOIN cards)
 src/Repository/KickAccountRepository.php    # kick_accounts table access
+src/Repository/EmailVerificationRepository.php # verification tokens (SHA-256 hash, TTL, single use, resend cooldown)
+src/controllers/EmailVerificationController.php # verify link and rate-limited resend pages
 bin/check-lang.php            # language catalog checks (keys, placeholders, plurals, unused keys)
 bin/check-format.php          # localized date/number/percent formatter checks
-bin/cron.php                  # cron entry point (purge-events, refresh-token, check-subscriptions, purge-logs)
+bin/cron.php                  # cron entry point (purge-events, refresh-token, check-subscriptions, purge-logs, purge-email-tokens)
 bin/simulate-kick-event.php   # local Kick event simulation (chat, live, link, unlink)
 src/Service/KickBotClient.php # Kick bot OAuth, chat sending and event subscriptions
 src/Service/BotEventProcessor.php # chat points, commands and live status from webhook payloads
@@ -184,6 +219,7 @@ database/15-cron.sql                  # cron_runs
 database/16-point-transaction-reference-text.sql # point transaction reference ids as text
 database/17-bot-public-url-and-notices.sql # public_url and unlinked notices
 database/18-bot-command-log-reason.sql # command log reason, delivery type and HTTP status
+database/19-email-verification.sql # users.email_verified_at and email_verification_tokens
 docker/cron/root              # crontab for the cron service
 docker/ngrok/ngrok.yml        # ngrok agent configuration
 docker/                       # nginx, php, db, cron and ngrok configuration
@@ -242,6 +278,9 @@ Flow: **nginx → `public/index.php` → `Routing::dispatch()` → controller �
 | POST | `/login` | public | `SecurityController::loginSubmit` |
 | GET | `/register` | public | `SecurityController::register` |
 | POST | `/register` | public | `SecurityController::registerSubmit` |
+| GET | `/verify-email?token=` | public | `EmailVerificationController::verify` |
+| GET | `/verify-email/resend` | public | `EmailVerificationController::resendForm` |
+| POST | `/verify-email/resend` | public + CSRF | `EmailVerificationController::resend` |
 | GET | `/admin` | admin | `AdminController::index` |
 | POST | `/admin/users/{id}/points` | admin | `AdminController::grantPoints` |
 | GET | `/admin/bot` | admin | `AdminBotController::index` |
@@ -339,6 +378,39 @@ The project is under active development. Known placeholders:
 - Failed login returns the same generic message regardless of whether the e-mail exists.
 - Changing a password on `/settings/account` requires the current password, a new password of at least 8 characters, and a matching confirmation; on success the session id is regenerated, other devices stay logged in, and an `info` entry is written to `system_logs` without any password or hash.
 
+### Email verification
+
+Registration creates the account but does not log the user in. Instead it creates a
+single-use verification token and sends a confirmation e-mail through PHPMailer over
+SMTP:
+
+- The raw token comes from `random_bytes(32)` (base64url); only its SHA-256 hash is
+  stored in `email_verification_tokens`. Tokens expire after 24 hours and are marked
+  used on the first successful click; comparison and lookup always use the hash.
+- `GET /verify-email?token=...` shows a generic success or error page. Invalid,
+  expired and already-used tokens share the same error message.
+- `GET /verify-email/resend` and `POST /verify-email/resend` let the user request a
+  new link. The POST requires CSRF and is rate-limited to one send per 60 seconds
+  per account. Its flash message is identical whether or not the address exists and
+  whether or not a message was actually sent, so accounts cannot be enumerated.
+- Unverified accounts cannot log in with a password or Kick; after a correct
+  password they see a message with a link to the resend form.
+- If SMTP fails during registration, the account stays created, the error is written
+  to `system_logs` without passwords or tokens, and the user sees a translated
+  message and can resend later. PDO and SMTP exceptions are never rendered.
+- The e-mail has HTML and plain-text (`AltBody`) parts in UTF-8. Subject and body
+  come from the language catalogs (`mail.verification.*`) using the `lang` cookie.
+- The verification link is built from `APP_URL` (falling back to `BOT_PUBLIC_URL`,
+  then `http://localhost:8080`), never from the request `Host` header.
+- Existing accounts and all seed users are marked verified by
+  `database/19-email-verification.sql`.
+
+SMTP settings are read only from environment variables (`MAIL_HOST`, `MAIL_PORT`,
+`MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_ENCRYPTION`, `MAIL_FROM_ADDRESS`,
+`MAIL_FROM_NAME`). Locally they point at the `mailpit` service and every message is
+visible at http://localhost:8025. In production change the same variables to a real
+SMTP server; no code changes are needed.
+
 ### CSRF
 
 - Every POST route requires a valid CSRF token (hidden field `csrf_token`, compared with `hash_equals`). Logout is a POST route.
@@ -351,7 +423,7 @@ The project is under active development. Known placeholders:
 
 ### Demonstration accounts (seed data)
 
-All seed users share the developer-only password `StreamRip123!`. This password is for local development only and must not be used in production.
+All seed users share the developer-only password `StreamRip123!`. This password is for local development only and must not be used in production. `database/19-email-verification.sql` marks every existing and seed account as e-mail verified, so they can log in without a confirmation step.
 
 | Username | E-mail | Role |
 |---|---|---|
@@ -460,6 +532,7 @@ The `cron` service runs `crond` with `docker/cron/root` and executes `bin/cron.p
 | `purge-events` | every 15 minutes | Delete processed webhook events older than `event_retention_days` |
 | `check-subscriptions` | every 30 minutes | Ensure both Kick event subscriptions exist |
 | `purge-logs` | daily at 04:00 | Delete command logs and cron runs older than `log_retention_days` |
+| `purge-email-tokens` | daily at 04:30 | Delete used or expired e-mail verification tokens |
 
 Start it with `docker compose up -d --build cron`. Every run is recorded in `cron_runs`; admins can also trigger a task manually from `/admin/bot#cron`.
 
@@ -650,6 +723,7 @@ erDiagram
     rarities ||--o{ cards : contains
     users ||--o{ user_cards : owns
     users ||--o{ system_logs : generates
+    users ||--o{ email_verification_tokens : verifies
     users ||--o{ pack_openings : opens
     users ||--o{ pack_purchases : buys
     users ||--o| user_settings : configures
@@ -673,7 +747,16 @@ erDiagram
         varchar role
         int points
         int unopened_packs
+        timestamptz email_verified_at
         timestamptz created_at
+    }
+    email_verification_tokens {
+        bigint id PK
+        bigint user_id FK
+        char token_hash UK
+        timestamptz created_at
+        timestamptz expires_at
+        timestamptz used_at
     }
     pack_settings {
         smallint id PK
@@ -756,6 +839,7 @@ erDiagram
 | `pack_opening_cards.opening_id` → `pack_openings.id` | `pack_openings` | `CASCADE` | Opening cards make no sense without the opening record they came from. |
 | `pack_opening_cards.card_id` → `cards.id` | `cards` | `RESTRICT` | A card cannot be removed while an opening record references it. |
 | `kick_accounts.user_id` → `users.id` | `users` | `CASCADE` | Removing a StreamRip user also removes their Kick link. |
+| `email_verification_tokens.user_id` → `users.id` | `users` | `CASCADE` | Verification tokens make no sense without the account they belong to. |
 
 `ON UPDATE` is the default (no action) everywhere because primary keys are `GENERATED ALWAYS AS IDENTITY` and never change.
 
@@ -809,6 +893,13 @@ Other environment variables in `.env`:
   public deployment so PHP never prints errors to the response.
 - `NGROK_AUTHTOKEN` and `NGROK_DOMAIN` — read only by the `ngrok` service; see
   [Public access via ngrok](#public-access-via-ngrok).
+- `APP_URL` — public base URL used to build verification links (no request `Host`
+  header involved). Falls back to `BOT_PUBLIC_URL`, then `http://localhost:8080`.
+- `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_ENCRYPTION`,
+  `MAIL_FROM_ADDRESS`, `MAIL_FROM_NAME` — SMTP settings for `App\Service\MailService`.
+  The bundled defaults point at the `mailpit` service (`mailpit:1025`, no encryption,
+  no authentication, web UI at http://localhost:8025). Change only these values to
+  switch to a real SMTP server.
 
 ### Seed data and database reset
 
