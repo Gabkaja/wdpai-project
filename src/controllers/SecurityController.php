@@ -154,6 +154,18 @@ final class SecurityController extends AppController
             $this->userRepository->updatePasswordHash($user->getId(), password_hash($password, PASSWORD_DEFAULT));
         }
 
+        if (!$user->isEmailVerified()) {
+            http_response_code(403);
+            $this->noCache();
+            $this->render('login', [
+                'pageTitle' => t('page.login.title'),
+                'error' => t('verify.error.login_unverified'),
+                'old' => ['email' => $email],
+                'resendEmail' => $email,
+            ]);
+            exit;
+        }
+
         Session::login($user->getId());
         $this->redirect('/profile');
     }

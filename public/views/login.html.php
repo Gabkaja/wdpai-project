@@ -83,6 +83,11 @@
                             <p class="auth-alert__text"><?= htmlspecialchars($error, ENT_QUOTES, 'UTF-8') ?></p>
                         </div>
                     <?php endif; ?>
+                    <?php if (!empty($resendEmail)): ?>
+                        <p class="auth__switch">
+                            <a href="/verify-email/resend?email=<?= htmlspecialchars(rawurlencode($resendEmail), ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars(t('verify.login.resend'), ENT_QUOTES, 'UTF-8') ?></a>
+                        </p>
+                    <?php endif; ?>
                 </form>
 
                 <p class="auth__switch"><?= htmlspecialchars(t('auth.switch.login'), ENT_QUOTES, 'UTF-8') ?> <a href="/register"><?= htmlspecialchars(t('auth.switch.login_link'), ENT_QUOTES, 'UTF-8') ?></a>.</p>

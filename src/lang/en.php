@@ -610,6 +610,8 @@ return [
     'verify.success.text' => 'Your e-mail address is confirmed. You can now log in.',
     'verify.error.title' => 'Link is invalid',
     'verify.error.text' => 'This verification link is invalid or has expired. Request a new one and try again.',
+    'verify.error.login_unverified' => 'Confirm your e-mail before logging in. Check your inbox or request a new link.',
+    'verify.login.resend' => 'Resend the verification e-mail',
     'verify.back_to_login' => 'Go to login',
     'verify.resend.link' => 'Send a new verification e-mail',
     'verify.resend.heading' => 'Resend verification e-mail',

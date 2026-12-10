@@ -644,6 +644,8 @@ return [
     'verify.success.text' => 'Adres e-mail został potwierdzony. Możesz się teraz zalogować.',
     'verify.error.title' => 'Link jest nieprawidłowy',
     'verify.error.text' => 'Ten link weryfikacyjny jest nieprawidłowy lub wygasł. Poproś o nowy i spróbuj ponownie.',
+    'verify.error.login_unverified' => 'Potwierdź adres e-mail, zanim się zalogujesz. Sprawdź skrzynkę lub poproś o nowy link.',
+    'verify.login.resend' => 'Wyślij ponownie e-mail weryfikacyjny',
     'verify.back_to_login' => 'Przejdź do logowania',
     'verify.resend.link' => 'Wyślij nowy e-mail weryfikacyjny',
     'verify.resend.heading' => 'Wyślij ponownie e-mail weryfikacyjny',
