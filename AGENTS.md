@@ -26,6 +26,11 @@ docker compose up --build -d
 
 Aplikacja: http://localhost:8080 (port nadpisuje `APP_PORT`).
 
+Jednorazowa usługa `composer` instaluje zależności do `vendor/` przed startem
+`php` i `cron`, więc świeży klon nie wymaga lokalnego Composera ani
+zacommitowanego `vendor/`. Usługa nie dostaje sekretów aplikacji; `.env` i `.git`
+są wykluczone z kontekstu budowania przez `.dockerignore`.
+
 Domyślny `docker compose up --build -d` uruchamia wszystkie usługi, w tym `cron`.
 Sam worker: `docker compose up -d --build cron`. Panel ngroka: http://localhost:4040
 (gdy tunel działa).
@@ -33,8 +38,12 @@ Sam worker: `docker compose up -d --build cron`. Panel ngroka: http://localhost:
 Po zmianach w `composer.json` lub strukturze namespace:
 
 ```bash
+docker compose run --rm composer
 docker compose exec php composer dump-autoload
 ```
+
+Pierwsze polecenie reinstaluje zależności (i odświeża autoloader), drugie jest
+potrzebne tylko po zmianach autoload/namespace.
 
 ## Ngrok i wystawienie publiczne
 
@@ -301,7 +310,7 @@ W projekcie nie ma frameworka testowego ani skonfigurowanego lintera/statycznej
 analizy. Przed uznaniem zadania za gotowe:
 
 1. Sprawdź składnię zmienionych plików: `php -l <plik>` (lokalnie lub w kontenerze).
-2. Jeśli zmieniałeś autoload/namespace: `composer dump-autoload`.
+2. Jeśli zmieniałeś autoload/namespace: `docker compose exec -T php composer dump-autoload`.
 3. Przetestuj ręcznie dotknięte trasy pod http://localhost:8080.
 4. Po zmianie `database/*.sql`: `docker compose down -v && docker compose up --build -d`, potem sprawdź strukturę przez `docker compose exec db psql`.
 5. Uruchom `docker compose exec -T php php bin/check-lang.php` po zmianach tekstów.

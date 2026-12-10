@@ -1,0 +1,9 @@
+.git
+.env
+.env.*
+!.env.example
+vendor
+node_modules
+docker/data
+public/uploads/avatars/*
+!public/uploads/avatars/.gitkeep

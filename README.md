@@ -100,6 +100,10 @@ docker compose up --build -d
 
 Application: http://localhost:8080 (port follows `APP_PORT`).
 
+The one-shot `composer` service installs dependencies into `vendor/` before
+`php` and `cron` start, so a fresh clone does not need a local `composer` or a
+committed `vendor/` directory. The service receives no application secrets.
+
 Locally, Mailpit captures every outgoing message. Open http://localhost:8025 to read
 the registration e-mail and click the verification link (the link uses `APP_URL`).
 
@@ -144,8 +148,12 @@ Before using Kick login, register a Kick app at https://kick.com/settings/develo
 After changing `composer.json` or the namespace structure:
 
 ```bash
+docker compose run --rm composer
 docker compose exec php composer dump-autoload
 ```
+
+The first command reinstalls dependencies (and regenerates the autoloader); the
+second is only needed after autoload/namespace changes.
 
 Stop the stack: `docker compose down` (including volume data: `docker compose down -v`).
 
@@ -933,13 +941,14 @@ Get-Content database\09-avatar.sql | docker compose exec -T db sh -c 'psql -U $P
 There is no test framework or configured linter. Before committing:
 
 1. Run `php -l <file>` on changed files (locally or inside the container).
-2. Run `composer dump-autoload` after autoload/namespace changes.
+2. Run `docker compose exec php composer dump-autoload` after autoload/namespace changes.
 3. Manually test the touched routes at http://localhost:8080.
 
 ## Development guidelines
 
 - One branch per feature; small, logical commits (Conventional Commits).
 - Never commit secrets — configuration lives only in `.env`.
+- `.env` and `.git` are excluded from the Docker build context by `.dockerignore`; the one-shot `composer` service receives no application secrets.
 - AI agent rules and code conventions: [`AGENTS.md`](AGENTS.md).
 
 ## Authors
