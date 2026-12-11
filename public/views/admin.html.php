@@ -109,6 +109,58 @@ ob_start();
         </ul>
     </section>
 </div>
+
+<section class="admin-overview__panel" aria-labelledby="admin-overview-cleanup-heading">
+    <h2 class="admin-overview__panel-title" id="admin-overview-cleanup-heading"><?= htmlspecialchars(t('admin.cleanup.heading'), ENT_QUOTES, 'UTF-8') ?></h2>
+
+    <dl class="admin-overview__facts">
+        <?php if ($cleanupRun === null): ?>
+            <div class="admin-overview__fact">
+                <dt class="admin-overview__label"><?= htmlspecialchars(t('admin.cleanup.last_run'), ENT_QUOTES, 'UTF-8') ?></dt>
+                <dd class="admin-overview__fact-value"><?= htmlspecialchars(t('admin.cleanup.never'), ENT_QUOTES, 'UTF-8') ?></dd>
+            </div>
+        <?php else: ?>
+            <div class="admin-overview__fact">
+                <dt class="admin-overview__label"><?= htmlspecialchars(t('admin.cleanup.last_run'), ENT_QUOTES, 'UTF-8') ?></dt>
+                <dd class="admin-overview__fact-value">
+                    <time datetime="<?= htmlspecialchars($cleanupRun->getStartedAt()->format(DATE_ATOM), ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars(format_datetime($cleanupRun->getStartedAt()), ENT_QUOTES, 'UTF-8') ?></time>
+                </dd>
+            </div>
+            <div class="admin-overview__fact">
+                <dt class="admin-overview__label"><?= htmlspecialchars(t('admin.cleanup.status'), ENT_QUOTES, 'UTF-8') ?></dt>
+                <dd class="admin-overview__fact-value">
+                    <span class="log-badge log-badge--<?= htmlspecialchars($cleanupRun->getStatus(), ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($cleanupRun->getStatus(), ENT_QUOTES, 'UTF-8') ?></span>
+                </dd>
+            </div>
+            <div class="admin-overview__fact">
+                <dt class="admin-overview__label"><?= htmlspecialchars(t('admin.cleanup.removed'), ENT_QUOTES, 'UTF-8') ?></dt>
+                <dd class="admin-overview__fact-value">
+                    <?= htmlspecialchars(format_number($cleanupRemoved), ENT_QUOTES, 'UTF-8') ?>
+                    <span class="admin-overview__hint">
+                        <?= htmlspecialchars(t('admin.cleanup.command_logs'), ENT_QUOTES, 'UTF-8') ?>: <?= htmlspecialchars(format_number($cleanupCommandLogs), ENT_QUOTES, 'UTF-8') ?>
+                        &middot;
+                        <?= htmlspecialchars(t('admin.cleanup.cron_runs'), ENT_QUOTES, 'UTF-8') ?>: <?= htmlspecialchars(format_number($cleanupCronRuns), ENT_QUOTES, 'UTF-8') ?>
+                    </span>
+                </dd>
+            </div>
+        <?php endif; ?>
+        <div class="admin-overview__fact">
+            <dt class="admin-overview__label"><?= htmlspecialchars(t('admin.cleanup.next_run'), ENT_QUOTES, 'UTF-8') ?></dt>
+            <dd class="admin-overview__fact-value">
+                <time datetime="<?= htmlspecialchars($cleanupNextRun->format(DATE_ATOM), ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars(format_datetime($cleanupNextRun), ENT_QUOTES, 'UTF-8') ?></time>
+            </dd>
+        </div>
+    </dl>
+
+    <?php if ($cleanupRun !== null && $cleanupRun->getStatus() === 'error'): ?>
+        <div class="admin-overview__error" role="alert">
+            <p class="admin-overview__error-text">
+                <?= htmlspecialchars(t('admin.cleanup.error'), ENT_QUOTES, 'UTF-8') ?><?php if ($cleanupRun->getError() !== null): ?>: <?= htmlspecialchars($cleanupRun->getError(), ENT_QUOTES, 'UTF-8') ?><?php endif; ?>
+            </p>
+            <a class="admin-overview__error-link" href="/admin/bot#cron"><?= htmlspecialchars(t('admin.cleanup.view_cron'), ENT_QUOTES, 'UTF-8') ?></a>
+        </div>
+    <?php endif; ?>
+</section>
 <?php
 $content = (string) ob_get_clean();
 $this->partial('admin-layout', ['section' => 'overview', 'content' => $content]);

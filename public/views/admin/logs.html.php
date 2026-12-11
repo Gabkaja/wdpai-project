@@ -36,25 +36,6 @@ ob_start();
             </tbody>
         </table>
     </div>
-
-    <?php
-    $lastRun = new DateTimeImmutable($cleanup['lastRun']);
-    $nextRun = new DateTimeImmutable($cleanup['nextRun']);
-    ?>
-    <div class="admin-cleanup">
-        <article class="admin-cleanup__item">
-            <span class="admin-cleanup__label"><?= htmlspecialchars(t('admin.cleanup.last_run'), ENT_QUOTES, 'UTF-8') ?></span>
-            <strong class="admin-cleanup__value"><?= htmlspecialchars(format_datetime($lastRun), ENT_QUOTES, 'UTF-8') ?></strong>
-        </article>
-        <article class="admin-cleanup__item">
-            <span class="admin-cleanup__label"><?= htmlspecialchars(t('admin.cleanup.removed'), ENT_QUOTES, 'UTF-8') ?></span>
-            <strong class="admin-cleanup__value"><?= htmlspecialchars(format_number($cleanup['removed']), ENT_QUOTES, 'UTF-8') ?></strong>
-        </article>
-        <article class="admin-cleanup__item">
-            <span class="admin-cleanup__label"><?= htmlspecialchars(t('admin.cleanup.next_run'), ENT_QUOTES, 'UTF-8') ?></span>
-            <strong class="admin-cleanup__value"><?= htmlspecialchars(format_datetime($nextRun), ENT_QUOTES, 'UTF-8') ?></strong>
-        </article>
-    </div>
 </section>
 <?php
 $content = (string) ob_get_clean();

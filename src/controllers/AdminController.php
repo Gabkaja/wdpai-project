@@ -8,10 +8,12 @@ use App\Database;
 use App\Model\User;
 use App\Repository\BotCredentialsRepository;
 use App\Repository\CardRepository;
+use App\Repository\CronRunRepository;
 use App\Repository\LogRepository;
 use App\Repository\PackRepository;
 use App\Repository\RarityRepository;
 use App\Repository\UserRepository;
+use App\Service\Cron\CronRunner;
 use App\Session;
 use DateTimeImmutable;
 
@@ -23,6 +25,7 @@ final class AdminController extends AppController
     private RarityRepository $rarityRepository;
     private PackRepository $packRepository;
     private BotCredentialsRepository $botCredentialsRepository;
+    private CronRunRepository $cronRunRepository;
 
     public function __construct()
     {
@@ -33,12 +36,18 @@ final class AdminController extends AppController
         $this->rarityRepository = new RarityRepository($pdo);
         $this->packRepository = new PackRepository($pdo, $this->logRepository);
         $this->botCredentialsRepository = new BotCredentialsRepository($pdo);
+        $this->cronRunRepository = new CronRunRepository($pdo);
     }
 
     public function index(): void
     {
         $user = $this->requireRole('admin');
         $this->noCache();
+
+        $cleanupRun = $this->cronRunRepository->latestForTask('purge-logs');
+        $cleanupDetails = $cleanupRun?->getDetails() ?? [];
+        $cleanupCommandLogs = isset($cleanupDetails['command_logs']) && is_numeric($cleanupDetails['command_logs']) ? (int) $cleanupDetails['command_logs'] : 0;
+        $cleanupCronRuns = isset($cleanupDetails['cron_runs']) && is_numeric($cleanupDetails['cron_runs']) ? (int) $cleanupDetails['cron_runs'] : 0;
 
         $this->render('admin', [
             'pageTitle' => t('page.admin.title'),
@@ -48,6 +57,11 @@ final class AdminController extends AppController
             'openedPackCount' => $this->packRepository->countOpenings(),
             'errorCount' => $this->logRepository->countByLevelSince('error', new DateTimeImmutable('-24 hours')),
             'botConnected' => $this->botCredentialsRepository->find()->isConnected(),
+            'cleanupRun' => $cleanupRun,
+            'cleanupRemoved' => $cleanupCommandLogs + $cleanupCronRuns,
+            'cleanupCommandLogs' => $cleanupCommandLogs,
+            'cleanupCronRuns' => $cleanupCronRuns,
+            'cleanupNextRun' => CronRunner::nextPurgeLogsRun(),
             'currentUser' => $user,
         ]);
     }
@@ -84,11 +98,6 @@ final class AdminController extends AppController
         $this->render('admin/logs', [
             'pageTitle' => t('page.admin_logs.title'),
             'logs' => $this->logRepository->latest(50),
-            'cleanup' => [
-                'lastRun' => '2026-10-26 03:00',
-                'removed' => 14,
-                'nextRun' => '2026-10-27 03:00',
-            ],
         ]);
     }
 

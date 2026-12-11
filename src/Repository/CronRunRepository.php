@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Repository;
 
+use App\Model\CronRun;
+use DateTimeImmutable;
 use PDO;
 
 final class CronRunRepository
@@ -56,6 +58,17 @@ final class CronRunRepository
         return $runs;
     }
 
+    public function latestForTask(string $task): ?CronRun
+    {
+        $statement = $this->pdo->prepare('SELECT id, task, status, started_at, finished_at, details, error FROM cron_runs WHERE task = :task ORDER BY started_at DESC, id DESC LIMIT 1');
+        $statement->bindValue(':task', $task, PDO::PARAM_STR);
+        $statement->execute();
+
+        $row = $statement->fetch();
+
+        return $row === false ? null : $this->mapRowToCronRun($row);
+    }
+
     public function purgeOlderThan(int $days): int
     {
         $statement = $this->pdo->prepare("DELETE FROM cron_runs WHERE started_at < CURRENT_TIMESTAMP - (:days || ' days')::INTERVAL");
@@ -68,5 +81,28 @@ final class CronRunRepository
     public function markStaleRunning(): void
     {
         $this->pdo->exec("UPDATE cron_runs SET status = 'error', finished_at = CURRENT_TIMESTAMP, error = 'stale run' WHERE status = 'running' AND started_at < CURRENT_TIMESTAMP - INTERVAL '1 hour'");
+    }
+
+    private function mapRowToCronRun(array $row): CronRun
+    {
+        $details = null;
+
+        if ($row['details'] !== null) {
+            $decoded = json_decode((string) $row['details'], true);
+
+            if (is_array($decoded)) {
+                $details = $decoded;
+            }
+        }
+
+        return new CronRun(
+            (int) $row['id'],
+            (string) $row['task'],
+            (string) $row['status'],
+            new DateTimeImmutable((string) $row['started_at']),
+            $row['finished_at'] !== null ? new DateTimeImmutable((string) $row['finished_at']) : null,
+            $details,
+            $row['error'] !== null ? (string) $row['error'] : null,
+        );
     }
 }

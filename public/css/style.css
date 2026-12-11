@@ -4451,6 +4451,60 @@ main {
   font-size: var(--size-icon-base);
 }
 
+.admin-overview__facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  gap: var(--space-md);
+  margin: 0;
+}
+
+.admin-overview__fact {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3xs);
+}
+
+.admin-overview__fact-value {
+  margin: 0;
+  color: var(--color-text-strong);
+  font-family: var(--font-display);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+}
+
+.admin-overview__hint {
+  display: block;
+  margin-top: var(--space-3xs);
+  color: var(--color-text-muted);
+  font-family: var(--font-body);
+  font-size: var(--fs-xs);
+  font-weight: 400;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.admin-overview__error {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+  padding: var(--space-sm) var(--space-md);
+  border: var(--border-width) solid var(--color-error-border);
+  border-radius: var(--radius-sm);
+  color: var(--color-error);
+  background: var(--color-error-bg);
+}
+
+.admin-overview__error-text {
+  margin: 0;
+}
+
+.admin-overview__error-link {
+  color: var(--color-error);
+  font-family: var(--font-display);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+}
+
 .admin-section {
   display: flex;
   flex-direction: column;
@@ -4696,36 +4750,19 @@ main {
   background: var(--color-error-bg);
 }
 
-.admin-cleanup {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
-  gap: var(--space-sm);
+.log-badge--ok {
+  color: var(--color-brand);
+  background: color-mix(in srgb, var(--color-brand) 14%, transparent);
 }
 
-.admin-cleanup__item {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3xs);
-  padding: var(--space-md);
-  border-radius: var(--radius-sm);
-  background: var(--color-surface-low);
-  box-shadow: var(--shadow-card);
-}
-
-.admin-cleanup__label {
+.log-badge--skipped {
   color: var(--color-text-muted);
-  font-family: var(--font-display);
-  font-size: var(--fs-xs);
-  font-weight: 700;
-  letter-spacing: var(--tracking-wide);
-  text-transform: uppercase;
+  background: color-mix(in srgb, var(--color-text-muted) 14%, transparent);
 }
 
-.admin-cleanup__value {
-  color: var(--color-text-strong);
-  font-family: var(--font-display);
-  font-size: var(--fs-lg);
-  font-weight: 700;
+.log-badge--running {
+  color: #60a5fa;
+  background: color-mix(in srgb, #60a5fa 14%, transparent);
 }
 
 .admin-form {
