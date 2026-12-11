@@ -293,6 +293,8 @@ Flow: **nginx → `public/index.php` → `Routing::dispatch()` → controller �
 | GET | `/admin` | admin | `AdminController::index` |
 | GET | `/admin/cards` | admin | `AdminController::cards` |
 | POST | `/admin/cards` | admin + CSRF | `AdminController::createCard` |
+| GET | `/admin/cards/{id}/edit` | admin | `AdminController::editCard` |
+| POST | `/admin/cards/{id}` | admin + CSRF | `AdminController::updateCard` |
 | GET | `/admin/users` | admin | `AdminController::users` |
 | GET | `/admin/logs` | admin | `AdminController::logs` |
 | POST | `/admin/users/{id}/points` | admin | `AdminController::grantPoints` |

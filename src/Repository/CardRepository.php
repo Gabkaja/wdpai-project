@@ -39,8 +39,10 @@ final class CardRepository
         }
 
         if ($query !== null) {
-            $conditions[] = 'c.name ILIKE :query ' . "ESCAPE '" . '\\' . "'";
-            $params[':query'] = '%' . str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $query) . '%';
+            $pattern = '%' . str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $query) . '%';
+            $conditions[] = "(c.name ILIKE :query_name ESCAPE E'\\\\' OR c.code ILIKE :query_code ESCAPE E'\\\\')";
+            $params[':query_name'] = $pattern;
+            $params[':query_code'] = $pattern;
         }
 
         $sql = 'SELECT c.id, c.name, c.code, c.drop_chance, c.icon, c.description, c.created_at, r.code AS rarity_code, r.name AS rarity_name FROM cards c JOIN rarities r ON r.id = c.rarity_id';
@@ -91,6 +93,33 @@ final class CardRepository
         }
 
         return (int) $id;
+    }
+
+    public function update(int $id, string $name, string $rarityCode, string $code, float $dropChance, string $icon, string $description): void
+    {
+        $statement = $this->pdo->prepare('UPDATE cards SET name = :name, rarity_id = r.id, code = :code, drop_chance = :drop_chance, icon = :icon, description = :description FROM rarities r WHERE cards.id = :id AND r.code = :rarity_code');
+
+        try {
+            $statement->execute([
+                ':id' => $id,
+                ':name' => $name,
+                ':code' => $code,
+                ':drop_chance' => $dropChance,
+                ':icon' => $icon,
+                ':description' => $description,
+                ':rarity_code' => $rarityCode,
+            ]);
+        } catch (\PDOException $exception) {
+            if ($exception->getCode() === '23505') {
+                throw new \DomainException('card_code_taken');
+            }
+
+            throw $exception;
+        }
+
+        if ($statement->rowCount() === 0) {
+            throw new \DomainException('card_not_found');
+        }
     }
 
     public function find(int $id): ?Card

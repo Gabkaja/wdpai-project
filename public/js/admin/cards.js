@@ -1,3 +1,19 @@
+for (const form of document.querySelectorAll('[data-card-form]')) {
+    const input = form.querySelector('[data-icon-input]');
+    const preview = form.querySelector('[data-icon-preview]');
+
+    if (!input || !preview) {
+        continue;
+    }
+
+    const updatePreview = () => {
+        preview.textContent = input.value.trim();
+    };
+
+    input.addEventListener('input', updatePreview);
+    updatePreview();
+}
+
 const details = document.getElementById('add-card');
 
 if (details) {
@@ -9,16 +25,4 @@ if (details) {
 
     openFromHash();
     window.addEventListener('hashchange', openFromHash);
-
-    const input = details.querySelector('[data-icon-input]');
-    const preview = details.querySelector('[data-icon-preview]');
-
-    if (input && preview) {
-        const updatePreview = () => {
-            preview.textContent = input.value.trim();
-        };
-
-        input.addEventListener('input', updatePreview);
-        updatePreview();
-    }
 }

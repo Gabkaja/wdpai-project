@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Database;
+use App\Model\Card;
 use App\Model\Rarity;
 use App\Model\User;
 use App\Repository\BotCredentialsRepository;
@@ -78,72 +79,47 @@ final class AdminController extends AppController
         $this->renderCardsView();
     }
 
+    public function editCard(int $id): void
+    {
+        $this->requireRole('admin');
+        $this->noCache();
+
+        $card = $this->cardRepository->find($id);
+
+        if ($card === null) {
+            $this->renderNotFound();
+
+            return;
+        }
+
+        $this->renderCardEditView($card);
+    }
+
     public function createCard(): void
     {
         $admin = $this->requireRole('admin');
         $this->verifyCsrfOrAbort();
 
-        $name = $this->postValue('name');
-        $code = $this->postValue('code');
-        $rarityCode = $this->postValue('rarity');
-        $dropChanceRaw = $this->postValue('drop_chance');
-        $icon = $this->postValue('icon');
-        $description = $this->postValue('description');
-
-        $rarityCodes = array_map(static fn (Rarity $rarity): string => $rarity->getCode(), $this->rarityRepository->all());
-
-        $errors = [];
-
-        if ($name === '' || mb_strlen($name, 'UTF-8') > 100) {
-            $errors['name'] = t('admin.cards.error.name');
-        }
-
-        if ($code === '' || mb_strlen($code, 'UTF-8') > 20 || preg_match('/^[A-Za-z0-9-]+$/', $code) !== 1) {
-            $errors['code'] = t('admin.cards.error.code');
-        }
-
-        if (!in_array($rarityCode, $rarityCodes, true)) {
-            $errors['rarity'] = t('admin.cards.error.rarity');
-        }
-
-        if (preg_match('/^\d{1,3}(?:\.\d{1,2})?$/', $dropChanceRaw) !== 1 || (float) $dropChanceRaw < 0 || (float) $dropChanceRaw > 100) {
-            $errors['drop_chance'] = t('admin.cards.error.drop_chance');
-        }
-
-        if (preg_match('/^[a-z0-9_]{1,50}$/', $icon) !== 1) {
-            $errors['icon'] = t('admin.cards.error.icon');
-        }
-
-        if ($description === '') {
-            $errors['description'] = t('admin.cards.error.description');
-        }
-
-        $old = [
-            'name' => $name,
-            'code' => $code,
-            'rarity' => $rarityCode,
-            'drop_chance' => $dropChanceRaw,
-            'icon' => $icon,
-            'description' => $description,
-        ];
+        $input = $this->cardInput();
+        $errors = $this->validateCardInput($input);
 
         if ($errors !== []) {
             http_response_code(422);
-            $this->renderCardsView($errors, $old);
+            $this->renderCardsView($errors, $input);
 
             return;
         }
 
         try {
-            $cardId = $this->cardRepository->create($name, $rarityCode, $code, (float) $dropChanceRaw, $icon, $description);
+            $cardId = $this->cardRepository->create($input['name'], $input['rarity'], $input['code'], (float) $input['drop_chance'], $input['icon'], $input['description']);
             $this->logRepository->add('info', 'Admin created card', [
                 'admin_id' => $admin->getId(),
                 'card_id' => $cardId,
-                'code' => $code,
+                'code' => $input['code'],
             ], $admin->getId());
             Session::flashKey('success', 'admin.flash.card_created', [
-                'name' => $name,
-                'code' => $code,
+                'name' => $input['name'],
+                'code' => $input['code'],
             ]);
         } catch (\DomainException $exception) {
             if ($exception->getMessage() === 'card_code_taken') {
@@ -155,7 +131,64 @@ final class AdminController extends AppController
             }
 
             http_response_code(422);
-            $this->renderCardsView($errors, $old);
+            $this->renderCardsView($errors, $input);
+
+            return;
+        }
+
+        $this->redirect('/admin/cards');
+    }
+
+    public function updateCard(int $id): void
+    {
+        $admin = $this->requireRole('admin');
+        $this->verifyCsrfOrAbort();
+
+        $card = $this->cardRepository->find($id);
+
+        if ($card === null) {
+            $this->renderNotFound();
+
+            return;
+        }
+
+        $input = $this->cardInput();
+        $errors = $this->validateCardInput($input);
+
+        if ($errors !== []) {
+            http_response_code(422);
+            $this->renderCardEditView($card, $errors, $input);
+
+            return;
+        }
+
+        $changedFields = $this->changedCardFields($card, $input);
+
+        try {
+            $this->cardRepository->update($id, $input['name'], $input['rarity'], $input['code'], (float) $input['drop_chance'], $input['icon'], $input['description']);
+            $this->logRepository->add('info', 'Admin updated card', [
+                'card_id' => $id,
+                'fields' => $changedFields,
+            ], $admin->getId());
+            Session::flashKey('success', 'admin.flash.card_updated', [
+                'name' => $input['name'],
+                'code' => $input['code'],
+            ]);
+        } catch (\DomainException $exception) {
+            if ($exception->getMessage() === 'card_code_taken') {
+                $errors['code'] = t('admin.cards.error.code_taken');
+            } elseif ($exception->getMessage() === 'rarity_not_found') {
+                $errors['rarity'] = t('admin.cards.error.rarity');
+            } elseif ($exception->getMessage() === 'card_not_found') {
+                $this->renderNotFound();
+
+                return;
+            } else {
+                throw $exception;
+            }
+
+            http_response_code(422);
+            $this->renderCardEditView($card, $errors, $input);
 
             return;
         }
@@ -165,13 +198,149 @@ final class AdminController extends AppController
 
     private function renderCardsView(array $errors = [], array $old = []): void
     {
+        $query = $_GET['q'] ?? null;
+        $query = is_string($query) ? trim($query) : null;
+
+        if ($query === null || $query === '') {
+            $query = null;
+        } elseif (mb_strlen($query, 'UTF-8') > 100) {
+            $query = mb_substr($query, 0, 100, 'UTF-8');
+        }
+
+        $selectedRarity = $_GET['rarity'] ?? null;
+        $selectedRarity = is_string($selectedRarity) && $selectedRarity !== '' ? $selectedRarity : null;
+
+        $rarities = $this->rarityRepository->all();
+        $rarityCodes = array_map(static fn (Rarity $rarity): string => $rarity->getCode(), $rarities);
+
+        if ($selectedRarity !== null && !in_array($selectedRarity, $rarityCodes, true)) {
+            $selectedRarity = null;
+        }
+
+        $allCards = $this->cardRepository->all();
+        $rarityCounts = [];
+
+        foreach ($allCards as $card) {
+            $rarityCode = $card->getRarityCode();
+            $rarityCounts[$rarityCode] = ($rarityCounts[$rarityCode] ?? 0) + 1;
+        }
+
         $this->render('admin/cards', [
             'pageTitle' => t('page.admin_cards.title'),
-            'cards' => $this->cardRepository->all(),
+            'cards' => $this->cardRepository->filter($selectedRarity, $query),
+            'rarities' => $rarities,
+            'rarityCounts' => $rarityCounts,
+            'query' => $query,
+            'selectedRarity' => $selectedRarity,
+            'totalCards' => count($allCards),
+            'errors' => $errors,
+            'old' => $old,
+        ]);
+    }
+
+    private function renderCardEditView(Card $card, array $errors = [], array $old = []): void
+    {
+        if ($old === []) {
+            $old = [
+                'name' => $card->getName(),
+                'code' => $card->getCode(),
+                'rarity' => $card->getRarityCode(),
+                'drop_chance' => (string) $card->getDropChance(),
+                'icon' => $card->getIcon(),
+                'description' => $card->getDescription(),
+            ];
+        }
+
+        $this->render('admin/card-edit', [
+            'pageTitle' => t('page.admin_card_edit.title'),
+            'card' => $card,
             'rarities' => $this->rarityRepository->all(),
             'errors' => $errors,
             'old' => $old,
         ]);
+    }
+
+    private function renderNotFound(): void
+    {
+        http_response_code(404);
+        $this->render('not-found', [
+            'pageTitle' => t('page.card.not_found_title'),
+        ]);
+    }
+
+    private function cardInput(): array
+    {
+        return [
+            'name' => $this->postValue('name'),
+            'code' => $this->postValue('code'),
+            'rarity' => $this->postValue('rarity'),
+            'drop_chance' => $this->postValue('drop_chance'),
+            'icon' => $this->postValue('icon'),
+            'description' => $this->postValue('description'),
+        ];
+    }
+
+    private function validateCardInput(array $input): array
+    {
+        $rarityCodes = array_map(static fn (Rarity $rarity): string => $rarity->getCode(), $this->rarityRepository->all());
+        $errors = [];
+
+        if ($input['name'] === '' || mb_strlen($input['name'], 'UTF-8') > 100) {
+            $errors['name'] = t('admin.cards.error.name');
+        }
+
+        if ($input['code'] === '' || mb_strlen($input['code'], 'UTF-8') > 20 || preg_match('/^[A-Za-z0-9-]+$/', $input['code']) !== 1) {
+            $errors['code'] = t('admin.cards.error.code');
+        }
+
+        if (!in_array($input['rarity'], $rarityCodes, true)) {
+            $errors['rarity'] = t('admin.cards.error.rarity');
+        }
+
+        if (preg_match('/^\d{1,3}(?:\.\d{1,2})?$/', $input['drop_chance']) !== 1 || (float) $input['drop_chance'] < 0 || (float) $input['drop_chance'] > 100) {
+            $errors['drop_chance'] = t('admin.cards.error.drop_chance');
+        }
+
+        if (preg_match('/^[a-z0-9_]{1,50}$/', $input['icon']) !== 1) {
+            $errors['icon'] = t('admin.cards.error.icon');
+        }
+
+        if ($input['description'] === '') {
+            $errors['description'] = t('admin.cards.error.description');
+        }
+
+        return $errors;
+    }
+
+    private function changedCardFields(Card $card, array $input): array
+    {
+        $fields = [];
+
+        if ($card->getName() !== $input['name']) {
+            $fields[] = 'name';
+        }
+
+        if ($card->getCode() !== $input['code']) {
+            $fields[] = 'code';
+        }
+
+        if ($card->getRarityCode() !== $input['rarity']) {
+            $fields[] = 'rarity';
+        }
+
+        if (round($card->getDropChance(), 2) !== round((float) $input['drop_chance'], 2)) {
+            $fields[] = 'drop_chance';
+        }
+
+        if ($card->getIcon() !== $input['icon']) {
+            $fields[] = 'icon';
+        }
+
+        if ($card->getDescription() !== $input['description']) {
+            $fields[] = 'description';
+        }
+
+        return $fields;
     }
 
     private function postValue(string $key): string
