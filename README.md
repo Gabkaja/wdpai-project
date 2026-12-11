@@ -290,6 +290,9 @@ Flow: **nginx → `public/index.php` → `Routing::dispatch()` → controller �
 | GET | `/verify-email/resend` | public | `EmailVerificationController::resendForm` |
 | POST | `/verify-email/resend` | public + CSRF | `EmailVerificationController::resend` |
 | GET | `/admin` | admin | `AdminController::index` |
+| GET | `/admin/cards` | admin | `AdminController::cards` |
+| GET | `/admin/users` | admin | `AdminController::users` |
+| GET | `/admin/logs` | admin | `AdminController::logs` |
 | POST | `/admin/users/{id}/points` | admin | `AdminController::grantPoints` |
 | GET | `/admin/bot` | admin | `AdminBotController::index` |
 | GET | `/admin/bot/connect` | admin | `AdminBotController::connect` |

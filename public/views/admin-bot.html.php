@@ -1,4 +1,6 @@
-    <main class="admin">
+<?php
+ob_start();
+?>
         <?php $flash = $flash ?? null; ?>
         <?php if ($flash !== null): ?>
             <div class="auth-alert<?= $flash['type'] === 'error' ? ' auth-alert--error' : '' ?>" role="alert">
@@ -17,25 +19,6 @@
                     </p>
 
                     <h1 class="admin-hero__title" id="admin-bot-title"><?= htmlspecialchars(t('admin.bot.title'), ENT_QUOTES, 'UTF-8') ?></h1>
-
-                    <nav class="admin-tabs" aria-label="<?= htmlspecialchars(t('admin.nav.label'), ENT_QUOTES, 'UTF-8') ?>">
-                        <a class="admin-tab" href="/admin#cards">
-                            <span class="icon" aria-hidden="true">style</span>
-                            <?= htmlspecialchars(t('admin.nav.cards'), ENT_QUOTES, 'UTF-8') ?>
-                        </a>
-                        <a class="admin-tab" href="/admin#users">
-                            <span class="icon" aria-hidden="true">group</span>
-                            <?= htmlspecialchars(t('admin.nav.users'), ENT_QUOTES, 'UTF-8') ?>
-                        </a>
-                        <a class="admin-tab" href="/admin#logs">
-                            <span class="icon" aria-hidden="true">receipt_long</span>
-                            <?= htmlspecialchars(t('admin.nav.logs'), ENT_QUOTES, 'UTF-8') ?>
-                        </a>
-                        <a class="admin-tab admin-tab--active" href="/admin/bot" aria-current="page">
-                            <span class="icon" aria-hidden="true">smart_toy</span>
-                            <?= htmlspecialchars(t('admin.nav.bot'), ENT_QUOTES, 'UTF-8') ?>
-                        </a>
-                    </nav>
                 </div>
 
                 <ul class="admin-status" role="list">
@@ -546,4 +529,6 @@
                 </div>
             <?php endif; ?>
         </section>
-    </main>
+<?php
+$content = (string) ob_get_clean();
+$this->partial('admin-layout', ['section' => 'bot', 'content' => $content]);

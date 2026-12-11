@@ -3999,6 +3999,111 @@ main {
   line-height: var(--line-normal);
 }
 
+.admin-layout {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+}
+
+.admin-layout__sidebar {
+  display: block;
+}
+
+.admin-layout__nav {
+  display: block;
+  padding: var(--space-md);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-low);
+  box-shadow: var(--shadow-card);
+}
+
+.admin-layout__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-x: auto;
+}
+
+.admin-layout__item {
+  margin: 0;
+}
+
+.admin-layout__link {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2xs);
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius-md);
+  color: var(--color-text-muted);
+  background: transparent;
+  font-family: var(--font-display);
+  font-size: var(--fs-md);
+  font-weight: 500;
+  letter-spacing: var(--tracking-wide);
+  text-decoration: none;
+  white-space: nowrap;
+  border: var(--border-width) solid transparent;
+  transition:
+    color var(--transition),
+    background-color var(--transition),
+    border-color var(--transition);
+}
+
+.admin-layout__link:hover,
+.admin-layout__link:focus-visible {
+  color: var(--color-brand);
+  background: var(--color-surface-high);
+}
+
+.admin-layout__link--active {
+  color: var(--color-brand);
+  background: var(--color-surface-container);
+  border-color: var(--color-border);
+}
+
+.admin-layout__link .icon {
+  font-size: var(--size-icon-base);
+}
+
+.admin-layout__content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+  min-width: 0;
+}
+
+@media (min-width: 45rem) {
+  .admin-layout {
+    flex-direction: row;
+  }
+
+  .admin-layout__sidebar {
+    flex: 0 0 18rem;
+  }
+
+  .admin-layout__nav {
+    position: sticky;
+    top: var(--space-lg);
+  }
+
+  .admin-layout__list {
+    flex-direction: column;
+    overflow-x: visible;
+    gap: var(--space-2xs);
+  }
+
+  .admin-layout__link {
+    white-space: normal;
+  }
+
+  .admin-layout__content {
+    flex: 1;
+  }
+}
+
 .admin {
   display: flex;
   flex-direction: column;

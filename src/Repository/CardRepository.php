@@ -21,6 +21,13 @@ final class CardRepository
         return $this->filter(null, null);
     }
 
+    public function count(): int
+    {
+        $statement = $this->pdo->query('SELECT COUNT(*) FROM cards');
+
+        return (int) $statement->fetchColumn();
+    }
+
     public function filter(?string $rarityCode, ?string $query): array
     {
         $conditions = [];

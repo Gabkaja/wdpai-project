@@ -31,20 +31,52 @@ final class AdminController extends AppController
     public function index(): void
     {
         $user = $this->requireRole('admin');
+        $this->noCache();
 
         $this->render('admin', [
             'pageTitle' => t('page.admin.title'),
+            'cardCount' => $this->cardRepository->count(),
+            'currentUser' => $user,
+        ]);
+    }
+
+    public function cards(): void
+    {
+        $this->requireRole('admin');
+        $this->noCache();
+
+        $this->render('admin/cards', [
+            'pageTitle' => t('page.admin_cards.title'),
             'cards' => $this->cardRepository->all(),
             'rarities' => $this->rarityRepository->all(),
+        ]);
+    }
+
+    public function users(): void
+    {
+        $this->requireRole('admin');
+        $this->noCache();
+
+        $this->render('admin/users', [
+            'pageTitle' => t('page.admin_users.title'),
             'roles' => ['viewer', 'admin'],
             'users' => $this->userRepository->all(),
+        ]);
+    }
+
+    public function logs(): void
+    {
+        $this->requireRole('admin');
+        $this->noCache();
+
+        $this->render('admin/logs', [
+            'pageTitle' => t('page.admin_logs.title'),
             'logs' => $this->logRepository->latest(50),
             'cleanup' => [
                 'lastRun' => '2026-10-26 03:00',
                 'removed' => 14,
                 'nextRun' => '2026-10-27 03:00',
             ],
-            'currentUser' => $user,
         ]);
     }
 
@@ -57,7 +89,7 @@ final class AdminController extends AppController
 
         if ($amount === false || $amount === null || $amount === 0 || $amount < -100000 || $amount > 100000) {
             Session::flashKey('error', 'admin.flash.invalid_amount');
-            $this->redirect('/admin');
+            $this->redirect('/admin/users');
         }
 
         $admin = $this->currentUser();
@@ -79,6 +111,6 @@ final class AdminController extends AppController
             Session::flashKey('error', $exception->getMessage() === 'points_out_of_range' ? 'admin.flash.points_out_of_range' : 'admin.flash.user_not_found');
         }
 
-        $this->redirect('/admin');
+        $this->redirect('/admin/users');
     }
 }
