@@ -75,7 +75,10 @@ public/js/sound.js            # hak Web Audio (obecnie placeholder: configure/pl
 public/js/packs/              # moduły strony paczek: index, state, buy, open, settings, history, stage, ui, messages
 public/views/*.html.php       # widoki (fragmenty treści wstawiane do layoutu)
 public/views/layout.html.php  # wspólny layout (header, content, footer)
-public/views/partials/*.php   # partiale: header, footer, card-list
+public/views/admin/*.html.php # podstrony panelu admina (karty, użytkownicy, logi)
+public/views/admin-bot.html.php # panel bota Kick
+public/views/partials/*.php   # partiale: header, footer, card-list, menu użytkownika
+public/views/partials/admin-layout.html.php # layout panelu admina z nawigacją sekcji
 src/Routing.php               # router (rejestracja + dispatch)
 src/controllers/              # kontrolery (namespace App\Controller)
 src/Model/                    # modele danych (namespace App\Model)

@@ -6,6 +6,8 @@ namespace App\Service\Cron;
 
 use App\Repository\CronRunRepository;
 use App\Repository\LogRepository;
+use DateTimeImmutable;
+use DateTimeZone;
 use PDO;
 
 final class CronRunner
@@ -27,6 +29,15 @@ final class CronRunner
             new PurgeLogsTask($pdo),
             new PurgeEmailTokensTask($pdo),
         ];
+    }
+
+    public static function nextPurgeLogsRun(): DateTimeImmutable
+    {
+        $timezone = new DateTimeZone('UTC');
+        $now = new DateTimeImmutable('now', $timezone);
+        $next = $now->setTime(4, 0);
+
+        return $next > $now ? $next : $next->modify('+1 day');
     }
 
     public function run(string $target): int

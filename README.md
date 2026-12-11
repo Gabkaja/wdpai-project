@@ -16,7 +16,7 @@ live broadcast, and viewers build their collection and compete on the leaderboar
 | Pack opening result | Read-only opening view (`/packs/{id}`, owner only) with revealed cards, NEW markers, rarity glow and the opening date |
 | JSON API | `/api/packs/buy`, `/api/packs/open`, `/api/settings/packs`, `/api/settings/privacy`, `/api/settings/performance`, `/api/settings/password`, `/api/settings/avatar`, `/api/settings/avatar/delete`, `/api/settings/kick/disconnect`, `/api/packs/history`, `/api/collection` and `/api/users/{id}/collection` (JSON envelope, CSRF on POST; most routes require login, public collections are readable without one) |
 | Leaderboard | Podium and the full collector ranking with avatars, including packs opened per user |
-| Admin panel | Card list, users and roles, system logs, cleanup schedule (requires `admin` role) |
+| Admin panel | Overview with live statistics and log cleanup status, card list, users and roles, system logs and Kick bot management (requires `admin` role) |
 | Login / register | Login and registration with backend (POST `/login`, POST `/register`), CSRF-protected |
 | Email verification | Registration sends a confirmation link (PHPMailer over SMTP); login is blocked until the address is verified, with a rate-limited resend form |
 | Kick login | Log in with Kick (OAuth 2.1 + PKCE) and connect or disconnect Kick from account settings |
@@ -290,6 +290,9 @@ Flow: **nginx → `public/index.php` → `Routing::dispatch()` → controller �
 | GET | `/verify-email/resend` | public | `EmailVerificationController::resendForm` |
 | POST | `/verify-email/resend` | public + CSRF | `EmailVerificationController::resend` |
 | GET | `/admin` | admin | `AdminController::index` |
+| GET | `/admin/cards` | admin | `AdminController::cards` |
+| GET | `/admin/users` | admin | `AdminController::users` |
+| GET | `/admin/logs` | admin | `AdminController::logs` |
 | POST | `/admin/users/{id}/points` | admin | `AdminController::grantPoints` |
 | GET | `/admin/bot` | admin | `AdminBotController::index` |
 | GET | `/admin/bot/connect` | admin | `AdminBotController::connect` |

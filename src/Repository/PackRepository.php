@@ -297,6 +297,13 @@ final class PackRepository
         return ['items' => $items, 'hasMore' => $hasMore];
     }
 
+    public function countOpenings(): int
+    {
+        $statement = $this->pdo->query('SELECT COUNT(*) FROM pack_openings');
+
+        return (int) $statement->fetchColumn();
+    }
+
     public function countByUser(int $userId): int
     {
         $statement = $this->pdo->prepare('SELECT COUNT(*) FROM pack_openings WHERE user_id = :user_id');

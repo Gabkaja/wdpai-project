@@ -39,6 +39,17 @@ final class LogRepository
         return $logs;
     }
 
+    public function countByLevelSince(string $level, DateTimeImmutable $since): int
+    {
+        $statement = $this->pdo->prepare('SELECT COUNT(*) FROM system_logs WHERE level = :level AND created_at >= :since');
+        $statement->execute([
+            ':level' => $level,
+            ':since' => $since->format(DATE_ATOM),
+        ]);
+
+        return (int) $statement->fetchColumn();
+    }
+
     public function add(string $level, string $message, ?array $context = null, ?int $userId = null): void
     {
         $contextJson = null;

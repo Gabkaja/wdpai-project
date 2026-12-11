@@ -17,6 +17,20 @@ final class UserRepository
         $this->pdo = $pdo;
     }
 
+    public function count(): int
+    {
+        $statement = $this->pdo->query('SELECT COUNT(*) FROM users');
+
+        return (int) $statement->fetchColumn();
+    }
+
+    public function countAdmins(): int
+    {
+        $statement = $this->pdo->query("SELECT COUNT(*) FROM users WHERE role = 'admin'");
+
+        return (int) $statement->fetchColumn();
+    }
+
     public function all(): array
     {
         $statement = $this->pdo->query('SELECT id, username, email, role, points, kick_points, unopened_packs, avatar_path, email_verified_at, created_at FROM users ORDER BY id');
