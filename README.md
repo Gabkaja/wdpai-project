@@ -171,6 +171,7 @@ public/js/packs/              # packs page modules: index, state, buy, open, set
 public/js/settings/           # settings page modules: account, packs, privacy, performance, password, avatar, kick
 public/js/ui/                 # shared UI helpers: index, dropdown, nav-toggle, responsive-details, live search, lite mode detection
 public/js/users/              # public user profile modules: collection
+public/js/admin/              # admin panel modules: card icon preview
 public/views/*.html.php       # views (content fragments inserted into the layout)
 public/views/layout.html.php  # shared layout (header, content, footer)
 public/views/partials/*.php   # partials: header, footer, card-list
@@ -291,6 +292,7 @@ Flow: **nginx → `public/index.php` → `Routing::dispatch()` → controller �
 | POST | `/verify-email/resend` | public + CSRF | `EmailVerificationController::resend` |
 | GET | `/admin` | admin | `AdminController::index` |
 | GET | `/admin/cards` | admin | `AdminController::cards` |
+| POST | `/admin/cards` | admin + CSRF | `AdminController::createCard` |
 | GET | `/admin/users` | admin | `AdminController::users` |
 | GET | `/admin/logs` | admin | `AdminController::logs` |
 | POST | `/admin/users/{id}/points` | admin | `AdminController::grantPoints` |

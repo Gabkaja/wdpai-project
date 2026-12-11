@@ -64,6 +64,7 @@ $routing->get('/admin', AdminController::class, 'index');
 $routing->get('/admin/cards', AdminController::class, 'cards');
 $routing->get('/admin/users', AdminController::class, 'users');
 $routing->get('/admin/logs', AdminController::class, 'logs');
+$routing->post('/admin/cards', AdminController::class, 'createCard');
 $routing->get('/overlay', OverlayController::class, 'index');
 $routing->get('/auth/kick/login', KickController::class, 'login');
 $routing->get('/profile/kick/connect', KickController::class, 'connect');

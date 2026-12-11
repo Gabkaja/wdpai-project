@@ -63,6 +63,36 @@ final class CardRepository
         return $cards;
     }
 
+    public function create(string $name, string $rarityCode, string $code, float $dropChance, string $icon, string $description): int
+    {
+        $statement = $this->pdo->prepare('INSERT INTO cards (name, rarity_id, code, drop_chance, icon, description) SELECT :name, id, :code, :drop_chance, :icon, :description FROM rarities WHERE code = :rarity_code RETURNING id');
+
+        try {
+            $statement->execute([
+                ':name' => $name,
+                ':code' => $code,
+                ':drop_chance' => $dropChance,
+                ':icon' => $icon,
+                ':description' => $description,
+                ':rarity_code' => $rarityCode,
+            ]);
+        } catch (\PDOException $exception) {
+            if ($exception->getCode() === '23505') {
+                throw new \DomainException('card_code_taken');
+            }
+
+            throw $exception;
+        }
+
+        $id = $statement->fetchColumn();
+
+        if ($id === false) {
+            throw new \DomainException('rarity_not_found');
+        }
+
+        return (int) $id;
+    }
+
     public function find(int $id): ?Card
     {
         $statement = $this->pdo->prepare('SELECT c.id, c.name, c.code, c.drop_chance, c.icon, c.description, c.created_at, r.code AS rarity_code, r.name AS rarity_name FROM cards c JOIN rarities r ON r.id = c.rarity_id WHERE c.id = :id');

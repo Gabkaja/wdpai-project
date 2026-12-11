@@ -2,6 +2,17 @@
 ob_start();
 ?>
 <?php $flash = $flash ?? null; ?>
+<?php
+$errors = $errors ?? [];
+$old = array_merge([
+    'name' => '',
+    'code' => '',
+    'rarity' => '',
+    'drop_chance' => '',
+    'icon' => '',
+    'description' => '',
+], $old ?? []);
+?>
 <?php if ($flash !== null): ?>
     <div class="auth-alert<?= $flash['type'] === 'error' ? ' auth-alert--error' : '' ?>" role="alert">
         <span class="icon" aria-hidden="true"><?= $flash['type'] === 'error' ? 'error' : 'check_circle' ?></span>
@@ -62,48 +73,82 @@ ob_start();
         </table>
     </div>
 
-    <form class="admin-form" id="add-card" method="post" action="/admin/cards" enctype="multipart/form-data">
-        <fieldset class="admin-form__fieldset">
-            <legend class="admin-form__legend"><?= htmlspecialchars(t('admin.cards.add_heading'), ENT_QUOTES, 'UTF-8') ?></legend>
+    <details class="pack-sidebar__section" id="add-card"<?= $errors !== [] ? ' open' : '' ?>>
+        <summary class="pack-sidebar__title"><?= htmlspecialchars(t('admin.cards.add_heading'), ENT_QUOTES, 'UTF-8') ?></summary>
+        <div class="container">
+            <form class="admin-form" method="post" action="/admin/cards">
+                <fieldset class="admin-form__fieldset">
+                    <legend class="visually-hidden"><?= htmlspecialchars(t('admin.cards.add_heading'), ENT_QUOTES, 'UTF-8') ?></legend>
 
-            <div class="admin-form__grid">
-                <div>
-                    <label for="card-name"><?= htmlspecialchars(t('common.name'), ENT_QUOTES, 'UTF-8') ?></label>
-                    <input type="text" id="card-name" name="name" required>
-                </div>
+                    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(\App\Session::csrfToken(), ENT_QUOTES, 'UTF-8') ?>">
 
-                <div>
-                    <label for="card-rarity"><?= htmlspecialchars(t('common.rarity'), ENT_QUOTES, 'UTF-8') ?></label>
-                    <select id="card-rarity" name="rarity" required>
-                        <?php foreach ($rarities as $rarity): ?>
-                            <option value="<?= htmlspecialchars($rarity->getCode()) ?>"><?= htmlspecialchars($rarity->getName()) ?></option>
-                        <?php endforeach; ?>
-                    </select>
-                </div>
+                    <div class="admin-form__grid">
+                        <div class="admin-form__field<?= isset($errors['name']) ? ' admin-form__field--error' : '' ?>">
+                            <label for="card-name"><?= htmlspecialchars(t('common.name'), ENT_QUOTES, 'UTF-8') ?></label>
+                            <input type="text" id="card-name" name="name" maxlength="100" value="<?= htmlspecialchars($old['name'], ENT_QUOTES, 'UTF-8') ?>"<?= isset($errors['name']) ? ' aria-describedby="card-name-error" aria-invalid="true"' : '' ?> required>
+                            <?php if (isset($errors['name'])): ?>
+                                <span class="admin-form__error" id="card-name-error" role="alert"><?= htmlspecialchars($errors['name'], ENT_QUOTES, 'UTF-8') ?></span>
+                            <?php endif; ?>
+                        </div>
 
-                <div>
-                    <label for="card-drop"><?= htmlspecialchars(t('admin.cards.drop_chance_percent'), ENT_QUOTES, 'UTF-8') ?></label>
-                    <input type="number" id="card-drop" name="drop_chance" min="0" max="100" step="0.1" required>
-                </div>
+                        <div class="admin-form__field<?= isset($errors['code']) ? ' admin-form__field--error' : '' ?>">
+                            <label for="card-code"><?= htmlspecialchars(t('admin.cards.code'), ENT_QUOTES, 'UTF-8') ?></label>
+                            <input type="text" id="card-code" name="code" maxlength="20" pattern="[A-Za-z0-9-]+" value="<?= htmlspecialchars($old['code'], ENT_QUOTES, 'UTF-8') ?>"<?= isset($errors['code']) ? ' aria-describedby="card-code-error" aria-invalid="true"' : '' ?> required>
+                            <?php if (isset($errors['code'])): ?>
+                                <span class="admin-form__error" id="card-code-error" role="alert"><?= htmlspecialchars($errors['code'], ENT_QUOTES, 'UTF-8') ?></span>
+                            <?php endif; ?>
+                        </div>
 
-                <div>
-                    <label for="card-image"><?= htmlspecialchars(t('admin.cards.artwork'), ENT_QUOTES, 'UTF-8') ?></label>
-                    <input type="file" id="card-image" name="image" accept="image/*">
-                </div>
-            </div>
+                        <div class="admin-form__field<?= isset($errors['rarity']) ? ' admin-form__field--error' : '' ?>">
+                            <label for="card-rarity"><?= htmlspecialchars(t('common.rarity'), ENT_QUOTES, 'UTF-8') ?></label>
+                            <select id="card-rarity" name="rarity"<?= isset($errors['rarity']) ? ' aria-describedby="card-rarity-error" aria-invalid="true"' : '' ?> required>
+                                <?php foreach ($rarities as $rarity): ?>
+                                    <option value="<?= htmlspecialchars($rarity->getCode()) ?>"<?= $old['rarity'] === $rarity->getCode() ? ' selected' : '' ?>><?= htmlspecialchars($rarity->getName()) ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                            <?php if (isset($errors['rarity'])): ?>
+                                <span class="admin-form__error" id="card-rarity-error" role="alert"><?= htmlspecialchars($errors['rarity'], ENT_QUOTES, 'UTF-8') ?></span>
+                            <?php endif; ?>
+                        </div>
 
-            <div>
-                <label for="card-lore"><?= htmlspecialchars(t('admin.cards.lore'), ENT_QUOTES, 'UTF-8') ?></label>
-                <textarea id="card-lore" name="lore" rows="4"></textarea>
-            </div>
+                        <div class="admin-form__field<?= isset($errors['drop_chance']) ? ' admin-form__field--error' : '' ?>">
+                            <label for="card-drop"><?= htmlspecialchars(t('admin.cards.drop_chance_percent'), ENT_QUOTES, 'UTF-8') ?></label>
+                            <input type="number" id="card-drop" name="drop_chance" min="0" max="100" step="0.01" value="<?= htmlspecialchars($old['drop_chance'], ENT_QUOTES, 'UTF-8') ?>"<?= isset($errors['drop_chance']) ? ' aria-describedby="card-drop-error" aria-invalid="true"' : '' ?> required>
+                            <?php if (isset($errors['drop_chance'])): ?>
+                                <span class="admin-form__error" id="card-drop-error" role="alert"><?= htmlspecialchars($errors['drop_chance'], ENT_QUOTES, 'UTF-8') ?></span>
+                            <?php endif; ?>
+                        </div>
 
-            <button class="button button--primary" type="submit">
-                <span class="icon" aria-hidden="true">add_circle</span>
-                <?= htmlspecialchars(t('admin.cards.add'), ENT_QUOTES, 'UTF-8') ?>
-            </button>
-        </fieldset>
-    </form>
+                        <div class="admin-form__field<?= isset($errors['icon']) ? ' admin-form__field--error' : '' ?>">
+                            <label for="card-icon"><?= htmlspecialchars(t('admin.cards.icon'), ENT_QUOTES, 'UTF-8') ?></label>
+                            <div class="admin-form__icon-row">
+                                <input type="text" id="card-icon" name="icon" maxlength="50" pattern="[a-z0-9_]+" value="<?= htmlspecialchars($old['icon'], ENT_QUOTES, 'UTF-8') ?>" data-icon-input<?= isset($errors['icon']) ? ' aria-describedby="card-icon-error" aria-invalid="true"' : '' ?> required>
+                                <span class="admin-form__icon-preview icon" aria-hidden="true" data-icon-preview><?= htmlspecialchars($old['icon'], ENT_QUOTES, 'UTF-8') ?></span>
+                            </div>
+                            <?php if (isset($errors['icon'])): ?>
+                                <span class="admin-form__error" id="card-icon-error" role="alert"><?= htmlspecialchars($errors['icon'], ENT_QUOTES, 'UTF-8') ?></span>
+                            <?php endif; ?>
+                        </div>
+                    </div>
+
+                    <div class="admin-form__field<?= isset($errors['description']) ? ' admin-form__field--error' : '' ?>">
+                        <label for="card-description"><?= htmlspecialchars(t('admin.cards.description'), ENT_QUOTES, 'UTF-8') ?></label>
+                        <textarea id="card-description" name="description" rows="4"<?= isset($errors['description']) ? ' aria-describedby="card-description-error" aria-invalid="true"' : '' ?> required><?= htmlspecialchars($old['description'], ENT_QUOTES, 'UTF-8') ?></textarea>
+                        <?php if (isset($errors['description'])): ?>
+                            <span class="admin-form__error" id="card-description-error" role="alert"><?= htmlspecialchars($errors['description'], ENT_QUOTES, 'UTF-8') ?></span>
+                        <?php endif; ?>
+                    </div>
+
+                    <button class="button button--primary" type="submit">
+                        <span class="icon" aria-hidden="true">add_circle</span>
+                        <?= htmlspecialchars(t('admin.cards.add'), ENT_QUOTES, 'UTF-8') ?>
+                    </button>
+                </fieldset>
+            </form>
+        </div>
+    </details>
 </section>
+<script type="module" src="/js/admin/cards.js"></script>
 <?php
 $content = (string) ob_get_clean();
 $this->partial('admin-layout', ['section' => 'cards', 'content' => $content]);

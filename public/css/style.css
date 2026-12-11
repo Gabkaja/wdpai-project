@@ -4838,6 +4838,44 @@ main {
   gap: var(--space-md);
 }
 
+.admin-form__field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+}
+
+.admin-form__field--error input,
+.admin-form__field--error select,
+.admin-form__field--error textarea {
+  border-color: var(--color-error);
+}
+
+.admin-form__error {
+  color: var(--color-error);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  line-height: var(--line-normal);
+}
+
+.admin-form__icon-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.admin-form__icon-preview {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--size-control-md);
+  height: var(--size-control-md);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+  color: var(--color-text-muted);
+  background: var(--color-surface-high);
+  font-size: var(--size-icon-lg);
+}
+
 .admin-form__fieldset .button {
   align-self: flex-start;
   gap: var(--space-2xs);
