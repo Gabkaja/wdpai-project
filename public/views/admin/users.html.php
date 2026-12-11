@@ -37,16 +37,22 @@ ob_start();
                         </td>
                         <td><span class="admin-table__muted"><?= htmlspecialchars($user->getEmail()) ?></span></td>
                         <td>
+                            <?php $isSelf = $currentUser !== null && $user->getId() === $currentUser->getId(); ?>
                             <form class="admin-table__role" method="post" action="/admin/users/<?= (int) $user->getId() ?>/role">
-                                <select name="role" aria-label="<?= htmlspecialchars(t('admin.users.role_label', ['username' => $user->getUsername()]), ENT_QUOTES, 'UTF-8') ?>">
+                                <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(\App\Session::csrfToken(), ENT_QUOTES, 'UTF-8') ?>">
+                                <input type="hidden" name="return_query" value="<?= htmlspecialchars($returnQuery, ENT_QUOTES, 'UTF-8') ?>">
+                                <select name="role" aria-label="<?= htmlspecialchars(t('admin.users.role_label', ['username' => $user->getUsername()]), ENT_QUOTES, 'UTF-8') ?>"<?= $isSelf ? ' disabled aria-describedby="own-role-hint-' . (int) $user->getId() . '"' : '' ?>>
                                     <?php foreach ($roles as $role): ?>
                                         <option value="<?= htmlspecialchars($role) ?>"<?= $role === $user->getRole() ? ' selected' : '' ?>>
                                             <?= htmlspecialchars($role === 'admin' ? t('role.admin') : t('role.viewer'), ENT_QUOTES, 'UTF-8') ?>
                                         </option>
                                     <?php endforeach; ?>
                                 </select>
-                                <button class="button button--secondary admin-table__save" type="submit"><?= htmlspecialchars(t('common.save'), ENT_QUOTES, 'UTF-8') ?></button>
+                                <button class="button button--secondary admin-table__save" type="submit"<?= $isSelf ? ' disabled' : '' ?>><?= htmlspecialchars(t('common.save'), ENT_QUOTES, 'UTF-8') ?></button>
                             </form>
+                            <?php if ($isSelf): ?>
+                                <p class="admin-table__muted" id="own-role-hint-<?= (int) $user->getId() ?>"><?= htmlspecialchars(t('admin.users.own_role_hint'), ENT_QUOTES, 'UTF-8') ?></p>
+                            <?php endif; ?>
                         </td>
                         <td>
                             <span class="admin-table__points-value"><?= htmlspecialchars(format_number($user->getPoints()), ENT_QUOTES, 'UTF-8') ?></span>

@@ -72,6 +72,7 @@ $routing->post('/logout', SecurityController::class, 'logout');
 $routing->post('/language', LanguageController::class, 'switch');
 $routing->post('/webhooks/kick', KickWebhookController::class, 'handle');
 $routing->post('/admin/users/{id}/points', AdminController::class, 'grantPoints');
+$routing->post('/admin/users/{id}/role', AdminController::class, 'changeRole');
 $routing->get('/admin/bot', AdminBotController::class, 'index');
 $routing->get('/admin/bot/connect', AdminBotController::class, 'connect');
 $routing->get('/admin/bot/callback', AdminBotController::class, 'callback');

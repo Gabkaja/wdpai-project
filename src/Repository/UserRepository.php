@@ -192,6 +192,47 @@ final class UserRepository
         }
     }
 
+    public function changeRole(int $userId, string $role): string
+    {
+        $this->pdo->beginTransaction();
+
+        try {
+            $statement = $this->pdo->prepare('SELECT role FROM users WHERE id = :id FOR UPDATE');
+            $statement->execute([':id' => $userId]);
+
+            $row = $statement->fetch();
+
+            if ($row === false) {
+                throw new \DomainException('user_not_found');
+            }
+
+            $oldRole = (string) $row['role'];
+
+            if ($oldRole === 'admin' && $role !== 'admin') {
+                $adminStatement = $this->pdo->query("SELECT id FROM users WHERE role = 'admin' FOR UPDATE");
+
+                if (count($adminStatement->fetchAll(PDO::FETCH_COLUMN)) <= 1) {
+                    throw new \DomainException('last_admin');
+                }
+            }
+
+            if ($oldRole !== $role) {
+                $update = $this->pdo->prepare('UPDATE users SET role = :role WHERE id = :id');
+                $update->execute([':role' => $role, ':id' => $userId]);
+            }
+
+            $this->pdo->commit();
+
+            return $oldRole;
+        } catch (\Throwable $exception) {
+            if ($this->pdo->inTransaction()) {
+                $this->pdo->rollBack();
+            }
+
+            throw $exception;
+        }
+    }
+
     private function mapRowToUserWithoutPassword(array $row): User
     {
         return new User(

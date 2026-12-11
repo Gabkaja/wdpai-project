@@ -87,6 +87,7 @@ final class AdminController extends AppController
             'pageTitle' => t('page.admin_users.title'),
             'roles' => ['viewer', 'admin'],
             'users' => $this->userRepository->all(),
+            'returnQuery' => $this->sanitizeReturnQuery((string) ($_SERVER['QUERY_STRING'] ?? '')),
         ]);
     }
 
@@ -133,5 +134,83 @@ final class AdminController extends AppController
         }
 
         $this->redirect('/admin/users');
+    }
+
+    public function changeRole(int $id): void
+    {
+        $admin = $this->requireRole('admin');
+        $this->verifyCsrfOrAbort();
+
+        $returnQuery = $this->sanitizeReturnQuery((string) ($_POST['return_query'] ?? ''));
+        $role = $_POST['role'] ?? null;
+
+        if (!is_string($role) || !in_array($role, ['viewer', 'admin'], true)) {
+            Session::flashKey('error', 'admin.flash.invalid_role');
+            $this->redirect($this->usersRedirect($returnQuery));
+        }
+
+        if ($admin->getId() === $id) {
+            Session::flashKey('error', 'admin.flash.cannot_change_own_role');
+            $this->redirect($this->usersRedirect($returnQuery));
+        }
+
+        $target = $this->userRepository->findById($id);
+
+        if ($target === null) {
+            Session::flashKey('error', 'admin.flash.user_not_found');
+            $this->redirect($this->usersRedirect($returnQuery));
+        }
+
+        if ($target->getRole() === $role) {
+            Session::flashKey('info', 'admin.flash.role_unchanged', [
+                'username' => $target->getUsername(),
+            ]);
+            $this->redirect($this->usersRedirect($returnQuery));
+        }
+
+        try {
+            $oldRole = $this->userRepository->changeRole($id, $role);
+            $this->logRepository->add('info', 'Admin changed user role', [
+                'admin_id' => $admin->getId(),
+                'target_user_id' => $id,
+                'old_role' => $oldRole,
+                'new_role' => $role,
+            ], $admin->getId());
+            Session::flashKey('success', 'admin.flash.role_updated', [
+                'username' => $target->getUsername(),
+                'role' => $role === 'admin' ? t('role.admin') : t('role.viewer'),
+            ]);
+        } catch (\DomainException $exception) {
+            if ($exception->getMessage() === 'last_admin') {
+                Session::flashKey('error', 'admin.flash.last_admin');
+            } else {
+                Session::flashKey('error', 'admin.flash.user_not_found');
+            }
+        }
+
+        $this->redirect($this->usersRedirect($returnQuery));
+    }
+
+    private function usersRedirect(string $returnQuery): string
+    {
+        return $returnQuery === '' ? '/admin/users' : '/admin/users?' . $returnQuery;
+    }
+
+    private function sanitizeReturnQuery(string $query): string
+    {
+        if ($query === '') {
+            return '';
+        }
+
+        parse_str($query, $values);
+        $params = [];
+
+        foreach (['q', 'role', 'page', 'sort', 'filter'] as $key) {
+            if (isset($values[$key]) && is_string($values[$key]) && $values[$key] !== '') {
+                $params[$key] = $values[$key];
+            }
+        }
+
+        return http_build_query($params);
     }
 }
