@@ -191,7 +191,7 @@ abstract class AppController
         }
     }
 
-    private function liteMode(): bool
+    protected function liteMode(): bool
     {
         if (self::$resolvedLiteMode !== null) {
             return self::$resolvedLiteMode;

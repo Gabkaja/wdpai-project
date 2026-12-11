@@ -17,11 +17,49 @@ final class UserRepository
         $this->pdo = $pdo;
     }
 
-    public function count(): int
+    public function count(?string $query = null, ?string $role = null): int
     {
-        $statement = $this->pdo->query('SELECT COUNT(*) FROM users');
+        [$conditions, $params] = $this->buildFilters($query, $role);
+        $sql = 'SELECT COUNT(*) FROM users';
+
+        if ($conditions !== []) {
+            $sql .= ' WHERE ' . implode(' AND ', $conditions);
+        }
+
+        $statement = $this->pdo->prepare($sql);
+        $statement->execute($params);
 
         return (int) $statement->fetchColumn();
+    }
+
+    public function search(?string $query, ?string $role, int $limit, int $offset): array
+    {
+        [$conditions, $params] = $this->buildFilters($query, $role);
+        $sql = 'SELECT id, username, email, role, points, kick_points, unopened_packs, avatar_path, email_verified_at, created_at FROM users';
+
+        if ($conditions !== []) {
+            $sql .= ' WHERE ' . implode(' AND ', $conditions);
+        }
+
+        $sql .= ' ORDER BY username, id LIMIT :limit OFFSET :offset';
+
+        $statement = $this->pdo->prepare($sql);
+
+        foreach ($params as $name => $value) {
+            $statement->bindValue($name, $value);
+        }
+
+        $statement->bindValue(':limit', $limit, PDO::PARAM_INT);
+        $statement->bindValue(':offset', $offset, PDO::PARAM_INT);
+        $statement->execute();
+
+        $users = [];
+
+        foreach ($statement->fetchAll() as $row) {
+            $users[] = $this->mapRowToUser($row);
+        }
+
+        return $users;
     }
 
     public function countAdmins(): int
@@ -231,6 +269,26 @@ final class UserRepository
 
             throw $exception;
         }
+    }
+
+    private function buildFilters(?string $query, ?string $role): array
+    {
+        $conditions = [];
+        $params = [];
+
+        if ($query !== null && $query !== '') {
+            $pattern = '%' . str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $query) . '%';
+            $conditions[] = "(username ILIKE :query_username ESCAPE E'\\\\' OR email ILIKE :query_email ESCAPE E'\\\\')";
+            $params[':query_username'] = $pattern;
+            $params[':query_email'] = $pattern;
+        }
+
+        if ($role === 'viewer' || $role === 'admin') {
+            $conditions[] = 'role = :role';
+            $params[':role'] = $role;
+        }
+
+        return [$conditions, $params];
     }
 
     private function mapRowToUserWithoutPassword(array $row): User
