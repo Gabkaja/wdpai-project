@@ -26,39 +26,89 @@ ob_start();
                 <span class="admin-hero__identity-role"><?= htmlspecialchars($currentRoleLabel, ENT_QUOTES, 'UTF-8') ?></span>
             </div>
         </div>
-
-        <ul class="admin-status" role="list">
-            <li>
-                <span class="pulse" aria-hidden="true"></span>
-                <div>
-                    <span class="admin-status__label"><?= htmlspecialchars(t('admin.status.kick_api'), ENT_QUOTES, 'UTF-8') ?></span>
-                    <span class="admin-status__value"><?= htmlspecialchars(t('admin.status.connected'), ENT_QUOTES, 'UTF-8') ?></span>
-                </div>
-            </li>
-            <li>
-                <span class="icon" aria-hidden="true">settings_suggest</span>
-                <div>
-                    <span class="admin-status__label"><?= htmlspecialchars(t('admin.status.system'), ENT_QUOTES, 'UTF-8') ?></span>
-                    <span class="admin-status__value"><?= htmlspecialchars(t('admin.status.operational'), ENT_QUOTES, 'UTF-8') ?></span>
-                </div>
-            </li>
-            <li>
-                <span class="icon" aria-hidden="true">style</span>
-                <div>
-                    <span class="admin-status__label"><?= htmlspecialchars(t('admin.status.active_cards'), ENT_QUOTES, 'UTF-8') ?></span>
-                    <span class="admin-status__value"><?= htmlspecialchars(tn('admin.status.active_cards_count', $cardCount), ENT_QUOTES, 'UTF-8') ?></span>
-                </div>
-            </li>
-            <li>
-                <span class="icon" aria-hidden="true">admin_panel_settings</span>
-                <div>
-                    <span class="admin-status__label"><?= htmlspecialchars(t('admin.status.session_root'), ENT_QUOTES, 'UTF-8') ?></span>
-                    <span class="admin-status__value"><?= htmlspecialchars(t('admin.status.root'), ENT_QUOTES, 'UTF-8') ?></span>
-                </div>
-            </li>
-        </ul>
     </div>
 </section>
+
+<section class="admin-overview" aria-labelledby="admin-overview-stats-heading">
+    <h2 class="admin-overview__title" id="admin-overview-stats-heading"><?= htmlspecialchars(t('admin.overview.stats_heading'), ENT_QUOTES, 'UTF-8') ?></h2>
+
+    <ul class="admin-overview__stats" role="list">
+        <li class="admin-overview__item">
+            <div class="admin-overview__stat">
+                <span class="icon" aria-hidden="true">group</span>
+                <span class="admin-overview__value"><?= htmlspecialchars(format_number($userCount), ENT_QUOTES, 'UTF-8') ?></span>
+                <span class="admin-overview__label"><?= htmlspecialchars(t('admin.overview.users'), ENT_QUOTES, 'UTF-8') ?></span>
+            </div>
+        </li>
+        <li class="admin-overview__item">
+            <div class="admin-overview__stat">
+                <span class="icon" aria-hidden="true">admin_panel_settings</span>
+                <span class="admin-overview__value"><?= htmlspecialchars(format_number($adminCount), ENT_QUOTES, 'UTF-8') ?></span>
+                <span class="admin-overview__label"><?= htmlspecialchars(t('admin.overview.admins'), ENT_QUOTES, 'UTF-8') ?></span>
+            </div>
+        </li>
+        <li class="admin-overview__item">
+            <div class="admin-overview__stat">
+                <span class="icon" aria-hidden="true">style</span>
+                <span class="admin-overview__value"><?= htmlspecialchars(format_number($cardCount), ENT_QUOTES, 'UTF-8') ?></span>
+                <span class="admin-overview__label"><?= htmlspecialchars(t('admin.overview.cards'), ENT_QUOTES, 'UTF-8') ?></span>
+            </div>
+        </li>
+        <li class="admin-overview__item">
+            <div class="admin-overview__stat">
+                <span class="icon" aria-hidden="true">inventory_2</span>
+                <span class="admin-overview__value"><?= htmlspecialchars(format_number($openedPackCount), ENT_QUOTES, 'UTF-8') ?></span>
+                <span class="admin-overview__label"><?= htmlspecialchars(t('admin.overview.packs_opened'), ENT_QUOTES, 'UTF-8') ?></span>
+            </div>
+        </li>
+        <li class="admin-overview__item">
+            <a class="admin-overview__stat admin-overview__stat--link" href="/admin/logs?level=error">
+                <span class="icon" aria-hidden="true">error</span>
+                <span class="admin-overview__value"><?= htmlspecialchars(format_number($errorCount), ENT_QUOTES, 'UTF-8') ?></span>
+                <span class="admin-overview__label"><?= htmlspecialchars(t('admin.overview.errors_24h'), ENT_QUOTES, 'UTF-8') ?></span>
+            </a>
+        </li>
+    </ul>
+</section>
+
+<div class="admin-overview__panels">
+    <section class="admin-overview__panel" aria-labelledby="admin-overview-bot-heading">
+        <h2 class="admin-overview__panel-title" id="admin-overview-bot-heading"><?= htmlspecialchars(t('admin.bot.status.heading'), ENT_QUOTES, 'UTF-8') ?></h2>
+
+        <a class="admin-overview__bot admin-overview__bot--<?= $botConnected ? 'online' : 'offline' ?>" href="/admin/bot">
+            <span class="admin-overview__status-dot" aria-hidden="true"></span>
+            <span class="admin-overview__bot-text">
+                <span class="admin-overview__bot-label"><?= htmlspecialchars(t('admin.overview.bot'), ENT_QUOTES, 'UTF-8') ?></span>
+                <span class="admin-overview__bot-value"><?= htmlspecialchars($botConnected ? t('admin.bot.status.connected') : t('admin.bot.status.not_connected'), ENT_QUOTES, 'UTF-8') ?></span>
+            </span>
+        </a>
+    </section>
+
+    <section class="admin-overview__panel" aria-labelledby="admin-overview-links-heading">
+        <h2 class="admin-overview__panel-title" id="admin-overview-links-heading"><?= htmlspecialchars(t('admin.overview.quick_links'), ENT_QUOTES, 'UTF-8') ?></h2>
+
+        <ul class="admin-overview__links" role="list">
+            <li>
+                <a class="admin-overview__link" href="/admin/cards#add-card">
+                    <span class="icon" aria-hidden="true">add_circle</span>
+                    <?= htmlspecialchars(t('admin.cards.add'), ENT_QUOTES, 'UTF-8') ?>
+                </a>
+            </li>
+            <li>
+                <a class="admin-overview__link" href="/admin/users">
+                    <span class="icon" aria-hidden="true">person_search</span>
+                    <?= htmlspecialchars(t('admin.overview.search_user'), ENT_QUOTES, 'UTF-8') ?>
+                </a>
+            </li>
+            <li>
+                <a class="admin-overview__link" href="/admin/logs">
+                    <span class="icon" aria-hidden="true">receipt_long</span>
+                    <?= htmlspecialchars(t('admin.overview.logs'), ENT_QUOTES, 'UTF-8') ?>
+                </a>
+            </li>
+        </ul>
+    </section>
+</div>
 <?php
 $content = (string) ob_get_clean();
 $this->partial('admin-layout', ['section' => 'overview', 'content' => $content]);

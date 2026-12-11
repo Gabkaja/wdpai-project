@@ -6,11 +6,14 @@ namespace App\Controller;
 
 use App\Database;
 use App\Model\User;
+use App\Repository\BotCredentialsRepository;
 use App\Repository\CardRepository;
 use App\Repository\LogRepository;
+use App\Repository\PackRepository;
 use App\Repository\RarityRepository;
 use App\Repository\UserRepository;
 use App\Session;
+use DateTimeImmutable;
 
 final class AdminController extends AppController
 {
@@ -18,6 +21,8 @@ final class AdminController extends AppController
     private UserRepository $userRepository;
     private LogRepository $logRepository;
     private RarityRepository $rarityRepository;
+    private PackRepository $packRepository;
+    private BotCredentialsRepository $botCredentialsRepository;
 
     public function __construct()
     {
@@ -26,6 +31,8 @@ final class AdminController extends AppController
         $this->userRepository = new UserRepository($pdo);
         $this->logRepository = new LogRepository($pdo);
         $this->rarityRepository = new RarityRepository($pdo);
+        $this->packRepository = new PackRepository($pdo, $this->logRepository);
+        $this->botCredentialsRepository = new BotCredentialsRepository($pdo);
     }
 
     public function index(): void
@@ -35,7 +42,12 @@ final class AdminController extends AppController
 
         $this->render('admin', [
             'pageTitle' => t('page.admin.title'),
+            'userCount' => $this->userRepository->count(),
+            'adminCount' => $this->userRepository->countAdmins(),
             'cardCount' => $this->cardRepository->count(),
+            'openedPackCount' => $this->packRepository->countOpenings(),
+            'errorCount' => $this->logRepository->countByLevelSince('error', new DateTimeImmutable('-24 hours')),
+            'botConnected' => $this->botCredentialsRepository->find()->isConnected(),
             'currentUser' => $user,
         ]);
     }
