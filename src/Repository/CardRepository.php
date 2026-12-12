@@ -65,6 +65,21 @@ final class CardRepository
         return $cards;
     }
 
+    public function usageByCard(): array
+    {
+        $statement = $this->pdo->query('SELECT c.id, (SELECT COUNT(*) FROM user_cards uc WHERE uc.card_id = c.id) AS holder_count, EXISTS (SELECT 1 FROM pack_opening_cards poc WHERE poc.card_id = c.id) AS in_history FROM cards c');
+        $usage = [];
+
+        foreach ($statement->fetchAll() as $row) {
+            $usage[(int) $row['id']] = [
+                'holders' => (int) $row['holder_count'],
+                'in_history' => (bool) $row['in_history'],
+            ];
+        }
+
+        return $usage;
+    }
+
     public function create(string $name, string $rarityCode, string $code, float $dropChance, string $icon, string $description): int
     {
         $statement = $this->pdo->prepare('INSERT INTO cards (name, rarity_id, code, drop_chance, icon, description) SELECT :name, id, :code, :drop_chance, :icon, :description FROM rarities WHERE code = :rarity_code RETURNING id');
@@ -119,6 +134,42 @@ final class CardRepository
 
         if ($statement->rowCount() === 0) {
             throw new \DomainException('card_not_found');
+        }
+    }
+
+    public function delete(int $id): void
+    {
+        $this->pdo->beginTransaction();
+
+        try {
+            $statement = $this->pdo->prepare('SELECT EXISTS (SELECT 1 FROM user_cards WHERE card_id = :user_card_id) OR EXISTS (SELECT 1 FROM pack_opening_cards WHERE card_id = :opening_card_id)');
+            $statement->execute([
+                ':user_card_id' => $id,
+                ':opening_card_id' => $id,
+            ]);
+
+            if ((bool) $statement->fetchColumn()) {
+                throw new \DomainException('card_in_use');
+            }
+
+            $delete = $this->pdo->prepare('DELETE FROM cards WHERE id = :id');
+            $delete->execute([':id' => $id]);
+
+            if ($delete->rowCount() === 0) {
+                throw new \DomainException('card_not_found');
+            }
+
+            $this->pdo->commit();
+        } catch (\Throwable $throwable) {
+            if ($this->pdo->inTransaction()) {
+                $this->pdo->rollBack();
+            }
+
+            if ($throwable instanceof \PDOException && $throwable->getCode() === '23503') {
+                throw new \DomainException('card_in_use');
+            }
+
+            throw $throwable;
         }
     }
 

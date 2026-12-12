@@ -1,3 +1,5 @@
+import './delete-card.js';
+
 for (const form of document.querySelectorAll('[data-card-form]')) {
     const input = form.querySelector('[data-icon-input]');
     const preview = form.querySelector('[data-icon-preview]');

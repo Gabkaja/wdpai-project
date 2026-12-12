@@ -3,6 +3,7 @@ ob_start();
 ?>
 <?php $flash = $flash ?? null; ?>
 <?php $errors = $errors ?? []; ?>
+<?php $usageByCard = $usageByCard ?? []; ?>
 <?php
 $catalogUrl = static function (?string $rarityCode) use ($query): string {
     $params = [];
@@ -78,11 +79,17 @@ $catalogUrl = static function (?string $rarityCode) use ($query): string {
                             <th scope="col"><?= htmlspecialchars(t('common.name'), ENT_QUOTES, 'UTF-8') ?></th>
                             <th scope="col"><?= htmlspecialchars(t('common.rarity'), ENT_QUOTES, 'UTF-8') ?></th>
                             <th scope="col"><?= htmlspecialchars(t('common.drop_chance'), ENT_QUOTES, 'UTF-8') ?></th>
+                            <th scope="col"><?= htmlspecialchars(t('admin.cards.holders'), ENT_QUOTES, 'UTF-8') ?></th>
                             <th scope="col"><?= htmlspecialchars(t('common.actions'), ENT_QUOTES, 'UTF-8') ?></th>
                         </tr>
                     </thead>
                     <tbody>
                         <?php foreach ($cards as $card): ?>
+                            <?php
+                            $usage = $usageByCard[$card->getId()] ?? ['holders' => 0, 'in_history' => false];
+                            $holders = (int) $usage['holders'];
+                            $inUse = $holders > 0 || (bool) $usage['in_history'];
+                            ?>
                             <tr class="rarity-<?= htmlspecialchars($card->getRarityCode()) ?>">
                                 <th scope="row"><span class="admin-table__id">#<?= htmlspecialchars($card->getCode()) ?></span></th>
                                 <td>
@@ -100,13 +107,18 @@ $catalogUrl = static function (?string $rarityCode) use ($query): string {
                                 </td>
                                 <td><span class="rarity-badge"><?= htmlspecialchars($card->getRarityName()) ?></span></td>
                                 <td><span class="admin-table__value"><?= htmlspecialchars(format_percent($card->getDropChance(), 1), ENT_QUOTES, 'UTF-8') ?></span></td>
+                                <td><span class="admin-table__value"><?= htmlspecialchars(format_number($holders), ENT_QUOTES, 'UTF-8') ?></span></td>
                                 <td>
                                     <div class="admin-table__actions">
                                         <a class="admin-table__action admin-table__action--edit" href="/admin/cards/<?= (int) $card->getId() ?>/edit"><?= htmlspecialchars(t('common.edit'), ENT_QUOTES, 'UTF-8') ?></a>
-                                        <form method="post" action="/admin/cards/<?= (int) $card->getId() ?>/delete">
-                                            <button class="admin-table__action admin-table__action--delete" type="submit"><?= htmlspecialchars(t('common.delete'), ENT_QUOTES, 'UTF-8') ?></button>
+                                        <form method="post" action="/admin/cards/<?= (int) $card->getId() ?>/delete" data-card-delete data-card-name="<?= htmlspecialchars($card->getName(), ENT_QUOTES, 'UTF-8') ?>">
+                                            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(\App\Session::csrfToken(), ENT_QUOTES, 'UTF-8') ?>">
+                                            <button class="admin-table__action admin-table__action--delete" type="submit"<?= $inUse ? ' disabled title="' . htmlspecialchars(t('admin.cards.delete_in_use'), ENT_QUOTES, 'UTF-8') . '" aria-describedby="card-delete-hint-' . (int) $card->getId() . '"' : '' ?>><?= htmlspecialchars(t('common.delete'), ENT_QUOTES, 'UTF-8') ?></button>
                                         </form>
                                     </div>
+                                    <?php if ($inUse): ?>
+                                        <span class="visually-hidden" id="card-delete-hint-<?= (int) $card->getId() ?>"><?= htmlspecialchars(t('admin.cards.delete_in_use'), ENT_QUOTES, 'UTF-8') ?></span>
+                                    <?php endif; ?>
                                 </td>
                             </tr>
                         <?php endforeach; ?>

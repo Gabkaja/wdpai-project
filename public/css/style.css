@@ -4672,6 +4672,11 @@ main {
   color: var(--color-error);
 }
 
+.admin-table__action:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
 .admin-table__user {
   display: flex;
   align-items: center;
@@ -5239,7 +5244,7 @@ main {
   background: color-mix(in srgb, var(--rarity) 12%, transparent);
 }
 
-.admin-table__action:hover {
+.admin-table__action:not(:disabled):hover {
   text-decoration: underline;
   text-decoration-thickness: var(--underline-thickness);
   text-underline-offset: var(--underline-offset);

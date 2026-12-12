@@ -196,6 +196,48 @@ final class AdminController extends AppController
         $this->redirect('/admin/cards');
     }
 
+    public function deleteCard(int $id): void
+    {
+        $admin = $this->requireRole('admin');
+        $this->verifyCsrfOrAbort();
+
+        $card = $this->cardRepository->find($id);
+
+        if ($card === null) {
+            $this->renderNotFound();
+
+            return;
+        }
+
+        try {
+            $this->cardRepository->delete($id);
+            $this->logRepository->add('info', 'Admin deleted card', [
+                'admin_id' => $admin->getId(),
+                'card_id' => $id,
+                'code' => $card->getCode(),
+            ], $admin->getId());
+            Session::flashKey('success', 'admin.flash.card_deleted', [
+                'name' => $card->getName(),
+                'code' => $card->getCode(),
+            ]);
+        } catch (\DomainException $exception) {
+            if ($exception->getMessage() === 'card_in_use') {
+                Session::flashKey('error', 'admin.flash.card_in_use', [
+                    'name' => $card->getName(),
+                    'code' => $card->getCode(),
+                ]);
+            } elseif ($exception->getMessage() === 'card_not_found') {
+                $this->renderNotFound();
+
+                return;
+            } else {
+                throw $exception;
+            }
+        }
+
+        $this->redirect('/admin/cards');
+    }
+
     private function renderCardsView(array $errors = [], array $old = []): void
     {
         $query = $_GET['q'] ?? null;
@@ -233,6 +275,7 @@ final class AdminController extends AppController
             'query' => $query,
             'selectedRarity' => $selectedRarity,
             'totalCards' => count($allCards),
+            'usageByCard' => $this->cardRepository->usageByCard(),
             'errors' => $errors,
             'old' => $old,
         ]);
