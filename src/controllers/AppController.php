@@ -90,6 +90,19 @@ abstract class AppController
         return '/' . $path . '?v=' . $version;
     }
 
+    protected function cardImageUrl(?string $imagePath): ?string
+    {
+        if ($imagePath === null || $imagePath === '') {
+            return null;
+        }
+
+        $path = ltrim($imagePath, '/');
+        $file = dirname(__DIR__, 2) . '/public/' . $path;
+        $version = is_file($file) ? (int) filemtime($file) : time();
+
+        return '/' . $path . '?v=' . $version;
+    }
+
     protected function verifyCsrfOrAbort(): void
     {
         $token = $_POST['csrf_token'] ?? null;

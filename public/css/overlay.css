@@ -587,6 +587,13 @@ body {
   font-size: var(--fs-drop-icon);
 }
 
+.drop__image {
+  width: var(--size-drop-icon);
+  aspect-ratio: 5 / 7;
+  border-radius: var(--radius-md);
+  object-fit: cover;
+}
+
 .drop__body {
   display: flex;
   flex-direction: column;

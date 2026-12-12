@@ -15,6 +15,7 @@ use App\Repository\LogRepository;
 use App\Repository\PackRepository;
 use App\Repository\RarityRepository;
 use App\Repository\UserRepository;
+use App\Service\CardImageProcessor;
 use App\Service\Cron\CronRunner;
 use App\Session;
 use DateTimeImmutable;
@@ -102,6 +103,15 @@ final class AdminController extends AppController
 
         $input = $this->cardInput();
         $errors = $this->validateCardInput($input);
+        $imageContents = null;
+
+        if ($errors === []) {
+            try {
+                $imageContents = $this->processCardImageUpload();
+            } catch (\DomainException $exception) {
+                $errors['image'] = $this->cardImageFieldMessage($exception->getMessage());
+            }
+        }
 
         if ($errors !== []) {
             http_response_code(422);
@@ -117,10 +127,6 @@ final class AdminController extends AppController
                 'card_id' => $cardId,
                 'code' => $input['code'],
             ], $admin->getId());
-            Session::flashKey('success', 'admin.flash.card_created', [
-                'name' => $input['name'],
-                'code' => $input['code'],
-            ]);
         } catch (\DomainException $exception) {
             if ($exception->getMessage() === 'card_code_taken') {
                 $errors['code'] = t('admin.cards.error.code_taken');
@@ -134,6 +140,18 @@ final class AdminController extends AppController
             $this->renderCardsView($errors, $input);
 
             return;
+        }
+
+        if ($imageContents !== null && !$this->saveCardImage($admin->getId(), $cardId, $imageContents)) {
+            Session::flashKey('error', 'admin.flash.card_image_failed', [
+                'name' => $input['name'],
+                'code' => $input['code'],
+            ]);
+        } else {
+            Session::flashKey('success', 'admin.flash.card_created', [
+                'name' => $input['name'],
+                'code' => $input['code'],
+            ]);
         }
 
         $this->redirect('/admin/cards');
@@ -154,6 +172,20 @@ final class AdminController extends AppController
 
         $input = $this->cardInput();
         $errors = $this->validateCardInput($input);
+        $imageContents = null;
+        $removeImage = isset($_POST['remove_image']) && $_POST['remove_image'] === '1';
+
+        if ($errors === []) {
+            try {
+                $imageContents = $this->processCardImageUpload();
+            } catch (\DomainException $exception) {
+                $errors['image'] = $this->cardImageFieldMessage($exception->getMessage());
+            }
+        }
+
+        if ($imageContents !== null) {
+            $removeImage = false;
+        }
 
         if ($errors !== []) {
             http_response_code(422);
@@ -164,16 +196,16 @@ final class AdminController extends AppController
 
         $changedFields = $this->changedCardFields($card, $input);
 
+        if ($imageContents !== null || ($removeImage && $card->getImagePath() !== null)) {
+            $changedFields[] = 'image';
+        }
+
         try {
             $this->cardRepository->update($id, $input['name'], $input['rarity'], $input['code'], (float) $input['drop_chance'], $input['icon'], $input['description']);
             $this->logRepository->add('info', 'Admin updated card', [
                 'card_id' => $id,
                 'fields' => $changedFields,
             ], $admin->getId());
-            Session::flashKey('success', 'admin.flash.card_updated', [
-                'name' => $input['name'],
-                'code' => $input['code'],
-            ]);
         } catch (\DomainException $exception) {
             if ($exception->getMessage() === 'card_code_taken') {
                 $errors['code'] = t('admin.cards.error.code_taken');
@@ -191,6 +223,35 @@ final class AdminController extends AppController
             $this->renderCardEditView($card, $errors, $input);
 
             return;
+        }
+
+        $imageSaved = true;
+
+        if ($imageContents !== null) {
+            $imageSaved = $this->saveCardImage($admin->getId(), $id, $imageContents);
+        } elseif ($removeImage && $card->getImagePath() !== null) {
+            try {
+                $this->cardRepository->updateImagePath($id, null);
+                (new CardImageProcessor())->delete($id);
+            } catch (\Throwable $throwable) {
+                $this->logRepository->add('error', 'Card image could not be removed', [
+                    'admin_id' => $admin->getId(),
+                    'card_id' => $id,
+                ], $admin->getId());
+                $imageSaved = false;
+            }
+        }
+
+        if (!$imageSaved) {
+            Session::flashKey('error', 'admin.flash.card_image_failed', [
+                'name' => $input['name'],
+                'code' => $input['code'],
+            ]);
+        } else {
+            Session::flashKey('success', 'admin.flash.card_updated', [
+                'name' => $input['name'],
+                'code' => $input['code'],
+            ]);
         }
 
         $this->redirect('/admin/cards');
@@ -211,6 +272,7 @@ final class AdminController extends AppController
 
         try {
             $this->cardRepository->delete($id);
+            (new CardImageProcessor())->delete($id);
             $this->logRepository->add('info', 'Admin deleted card', [
                 'admin_id' => $admin->getId(),
                 'card_id' => $id,
@@ -300,6 +362,7 @@ final class AdminController extends AppController
             'rarities' => $this->rarityRepository->all(),
             'errors' => $errors,
             'old' => $old,
+            'imageUrl' => $this->cardImageUrl($card->getImagePath()),
         ]);
     }
 
@@ -384,6 +447,67 @@ final class AdminController extends AppController
         }
 
         return $fields;
+    }
+
+    private function processCardImageUpload(): ?string
+    {
+        $file = $_FILES['image'] ?? null;
+
+        if ($file === null) {
+            return null;
+        }
+
+        if (!is_array($file)) {
+            throw new \DomainException('card_image_upload_failed');
+        }
+
+        $tmpPath = $file['tmp_name'] ?? '';
+        $uploadError = $file['error'] ?? UPLOAD_ERR_NO_FILE;
+        $size = $file['size'] ?? 0;
+        $originalName = $file['name'] ?? '';
+
+        if (!is_string($tmpPath) || !is_int($uploadError) || !is_int($size) || !is_string($originalName)) {
+            throw new \DomainException('card_image_invalid_image');
+        }
+
+        if ($uploadError === UPLOAD_ERR_NO_FILE) {
+            return null;
+        }
+
+        if ($uploadError === UPLOAD_ERR_OK && !is_uploaded_file($tmpPath)) {
+            throw new \DomainException('card_image_invalid_image');
+        }
+
+        return (new CardImageProcessor())->process($tmpPath, $uploadError, $size, $originalName);
+    }
+
+    private function saveCardImage(int $adminId, int $cardId, string $contents): bool
+    {
+        try {
+            $imagePath = (new CardImageProcessor())->store($cardId, $contents);
+            $this->cardRepository->updateImagePath($cardId, $imagePath);
+
+            return true;
+        } catch (\Throwable $throwable) {
+            $this->logRepository->add('error', 'Card image could not be saved', [
+                'admin_id' => $adminId,
+                'card_id' => $cardId,
+            ], $adminId);
+
+            return false;
+        }
+    }
+
+    private function cardImageFieldMessage(string $code): string
+    {
+        return match ($code) {
+            'card_image_too_large' => t('admin.cards.error.image_too_large', ['megabytes' => intdiv(CardImageProcessor::MAX_BYTES, 1048576)]),
+            'card_image_invalid_type' => t('admin.cards.error.image_invalid_type'),
+            'card_image_dimensions_too_large' => t('admin.cards.error.image_dimensions_too_large', ['width' => CardImageProcessor::MAX_DIMENSION, 'height' => CardImageProcessor::MAX_DIMENSION]),
+            'card_image_upload_failed' => t('admin.cards.error.image_upload_failed'),
+            'card_image_processing_failed' => t('admin.cards.error.image_processing_failed'),
+            default => t('admin.cards.error.image_invalid_image'),
+        };
     }
 
     private function postValue(string $key): string

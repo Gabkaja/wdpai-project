@@ -20,6 +20,7 @@ ob_start();
             'rarities' => $rarities,
             'errors' => $errors,
             'old' => $old,
+            'imageUrl' => $imageUrl ?? null,
         ]); ?>
     </div>
 </section>

@@ -1,5 +1,6 @@
 <?php
 $errors = $errors ?? [];
+$imageUrl = $imageUrl ?? null;
 $old = array_merge([
     'name' => '',
     'code' => '',
@@ -9,7 +10,7 @@ $old = array_merge([
     'description' => '',
 ], $old ?? []);
 ?>
-<form class="admin-form" method="post" action="<?= htmlspecialchars($formAction, ENT_QUOTES, 'UTF-8') ?>" data-card-form>
+<form class="admin-form" method="post" action="<?= htmlspecialchars($formAction, ENT_QUOTES, 'UTF-8') ?>" enctype="multipart/form-data" data-card-form>
     <fieldset class="admin-form__fieldset">
         <legend class="visually-hidden"><?= htmlspecialchars($heading, ENT_QUOTES, 'UTF-8') ?></legend>
 
@@ -62,6 +63,26 @@ $old = array_merge([
                     <span class="admin-form__error" id="card-icon-error" role="alert"><?= htmlspecialchars($errors['icon'], ENT_QUOTES, 'UTF-8') ?></span>
                 <?php endif; ?>
             </div>
+        </div>
+
+        <div class="admin-form__field<?= isset($errors['image']) ? ' admin-form__field--error' : '' ?>">
+            <label for="card-image"><?= htmlspecialchars(t('admin.cards.image'), ENT_QUOTES, 'UTF-8') ?></label>
+            <p class="admin-form__hint" id="card-image-hint"><?= htmlspecialchars(t('admin.cards.image_hint'), ENT_QUOTES, 'UTF-8') ?></p>
+            <input class="admin-form__file" type="file" id="card-image" name="image" accept="image/jpeg,image/png,image/webp" data-image-input<?= isset($errors['image']) ? ' aria-describedby="card-image-hint card-image-error" aria-invalid="true"' : ' aria-describedby="card-image-hint"' ?>>
+            <div class="admin-form__image-preview" data-image-preview>
+                <?php if ($imageUrl !== null): ?>
+                    <img class="admin-form__image" src="<?= htmlspecialchars($imageUrl, ENT_QUOTES, 'UTF-8') ?>" alt="" width="600" height="840" loading="lazy" decoding="async">
+                <?php endif; ?>
+            </div>
+            <?php if ($imageUrl !== null): ?>
+                <label class="admin-form__checkbox">
+                    <input type="checkbox" name="remove_image" value="1" data-image-remove>
+                    <?= htmlspecialchars(t('admin.cards.image_remove'), ENT_QUOTES, 'UTF-8') ?>
+                </label>
+            <?php endif; ?>
+            <?php if (isset($errors['image'])): ?>
+                <span class="admin-form__error" id="card-image-error" role="alert"><?= htmlspecialchars($errors['image'], ENT_QUOTES, 'UTF-8') ?></span>
+            <?php endif; ?>
         </div>
 
         <div class="admin-form__field<?= isset($errors['description']) ? ' admin-form__field--error' : '' ?>">

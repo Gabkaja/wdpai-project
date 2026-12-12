@@ -195,7 +195,7 @@ final class PackRepository
         $statement = $this->pdo->prepare('
             SELECT po.id AS opening_id, po.user_id, po.opened_at,
                    poc.slot, poc.is_new,
-                   c.id AS card_id, c.name AS card_name, c.code AS card_code, c.drop_chance AS card_drop_chance, c.icon AS card_icon, c.description AS card_description, c.created_at AS card_created_at,
+                   c.id AS card_id, c.name AS card_name, c.code AS card_code, c.drop_chance AS card_drop_chance, c.icon AS card_icon, c.description AS card_description, c.image_path AS card_image_path, c.created_at AS card_created_at,
                    r.code AS rarity_code, r.name AS rarity_name
             FROM pack_openings po
             LEFT JOIN pack_opening_cards poc ON poc.opening_id = po.id
@@ -234,7 +234,7 @@ final class PackRepository
         $statement = $this->pdo->prepare('
             SELECT po.id AS opening_id, po.user_id, po.opened_at,
                    poc.slot, poc.is_new,
-                   c.id AS card_id, c.name AS card_name, c.code AS card_code, c.drop_chance AS card_drop_chance, c.icon AS card_icon, c.description AS card_description, c.created_at AS card_created_at,
+                   c.id AS card_id, c.name AS card_name, c.code AS card_code, c.drop_chance AS card_drop_chance, c.icon AS card_icon, c.description AS card_description, c.image_path AS card_image_path, c.created_at AS card_created_at,
                    r.code AS rarity_code, r.name AS rarity_name
             FROM pack_openings po
             LEFT JOIN pack_opening_cards poc ON poc.opening_id = po.id
@@ -318,7 +318,7 @@ final class PackRepository
         $statement = $this->pdo->prepare('
             SELECT po.id AS opening_id, po.user_id, po.opened_at,
                    poc.slot, poc.is_new,
-                   c.id AS card_id, c.name AS card_name, c.code AS card_code, c.drop_chance AS card_drop_chance, c.icon AS card_icon, c.description AS card_description, c.created_at AS card_created_at,
+                   c.id AS card_id, c.name AS card_name, c.code AS card_code, c.drop_chance AS card_drop_chance, c.icon AS card_icon, c.description AS card_description, c.image_path AS card_image_path, c.created_at AS card_created_at,
                    r.code AS rarity_code, r.name AS rarity_name
             FROM (
                 SELECT id FROM pack_openings
@@ -373,7 +373,7 @@ final class PackRepository
     {
         $statement = $this->pdo->query('
             SELECT r.id AS rarity_id, r.code AS rarity_code, r.name AS rarity_name, r.sort_order AS rarity_sort_order, r.drop_weight AS rarity_drop_weight,
-                   c.id AS card_id, c.name AS card_name, c.code AS card_code, c.drop_chance AS card_drop_chance, c.icon AS card_icon, c.description AS card_description, c.created_at AS card_created_at
+                   c.id AS card_id, c.name AS card_name, c.code AS card_code, c.drop_chance AS card_drop_chance, c.icon AS card_icon, c.description AS card_description, c.image_path AS card_image_path, c.created_at AS card_created_at
             FROM rarities r
             JOIN cards c ON c.rarity_id = r.id
             WHERE r.drop_weight > 0
@@ -490,7 +490,8 @@ final class PackRepository
             (float) $row['card_drop_chance'],
             $row['card_icon'],
             $row['card_description'],
-            $row['card_created_at']
+            $row['card_created_at'],
+            $row['card_image_path'] !== null ? (string) $row['card_image_path'] : null
         );
     }
 }

@@ -45,7 +45,7 @@ final class CardRepository
             $params[':query_code'] = $pattern;
         }
 
-        $sql = 'SELECT c.id, c.name, c.code, c.drop_chance, c.icon, c.description, c.created_at, r.code AS rarity_code, r.name AS rarity_name FROM cards c JOIN rarities r ON r.id = c.rarity_id';
+        $sql = 'SELECT c.id, c.name, c.code, c.drop_chance, c.icon, c.description, c.image_path, c.created_at, r.code AS rarity_code, r.name AS rarity_name FROM cards c JOIN rarities r ON r.id = c.rarity_id';
 
         if ($conditions !== []) {
             $sql .= ' WHERE ' . implode(' AND ', $conditions);
@@ -137,6 +137,14 @@ final class CardRepository
         }
     }
 
+    public function updateImagePath(int $id, ?string $imagePath): void
+    {
+        $statement = $this->pdo->prepare('UPDATE cards SET image_path = :image_path WHERE id = :id');
+        $statement->bindValue(':image_path', $imagePath, $imagePath === null ? PDO::PARAM_NULL : PDO::PARAM_STR);
+        $statement->bindValue(':id', $id, PDO::PARAM_INT);
+        $statement->execute();
+    }
+
     public function delete(int $id): void
     {
         $this->pdo->beginTransaction();
@@ -175,7 +183,7 @@ final class CardRepository
 
     public function find(int $id): ?Card
     {
-        $statement = $this->pdo->prepare('SELECT c.id, c.name, c.code, c.drop_chance, c.icon, c.description, c.created_at, r.code AS rarity_code, r.name AS rarity_name FROM cards c JOIN rarities r ON r.id = c.rarity_id WHERE c.id = :id');
+        $statement = $this->pdo->prepare('SELECT c.id, c.name, c.code, c.drop_chance, c.icon, c.description, c.image_path, c.created_at, r.code AS rarity_code, r.name AS rarity_name FROM cards c JOIN rarities r ON r.id = c.rarity_id WHERE c.id = :id');
 
         $statement->execute([':id' => $id]);
 
@@ -199,7 +207,8 @@ final class CardRepository
             (float) $row['drop_chance'],
             $row['icon'],
             $row['description'],
-            $row['created_at']
+            $row['created_at'],
+            $row['image_path'] !== null ? (string) $row['image_path'] : null
         );
     }
 }

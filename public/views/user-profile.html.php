@@ -114,6 +114,7 @@
 
                 <template data-template="collection-item">
                     <li class="collection__card">
+                        <img class="collection__image" alt="" width="600" height="840" loading="lazy" decoding="async" hidden>
                         <span class="collection__chip rarity-chip" aria-hidden="true"></span>
                         <span class="collection__name"></span>
                         <span class="collection__quantity">&times;1</span>

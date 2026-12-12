@@ -89,14 +89,19 @@ $catalogUrl = static function (?string $rarityCode) use ($query): string {
                             $usage = $usageByCard[$card->getId()] ?? ['holders' => 0, 'in_history' => false];
                             $holders = (int) $usage['holders'];
                             $inUse = $holders > 0 || (bool) $usage['in_history'];
+                            $imageUrl = $this->cardImageUrl($card->getImagePath());
                             ?>
                             <tr class="rarity-<?= htmlspecialchars($card->getRarityCode()) ?>">
                                 <th scope="row"><span class="admin-table__id">#<?= htmlspecialchars($card->getCode()) ?></span></th>
                                 <td>
                                     <div class="admin-table__card">
-                                        <span class="admin-table__icon">
-                                            <span class="icon" aria-hidden="true"><?= htmlspecialchars($card->getIcon()) ?></span>
-                                        </span>
+                                        <?php if ($imageUrl !== null): ?>
+                                            <img class="admin-table__image" src="<?= htmlspecialchars($imageUrl, ENT_QUOTES, 'UTF-8') ?>" alt="" width="600" height="840" loading="lazy" decoding="async">
+                                        <?php else: ?>
+                                            <span class="admin-table__icon">
+                                                <span class="icon" aria-hidden="true"><?= htmlspecialchars($card->getIcon()) ?></span>
+                                            </span>
+                                        <?php endif; ?>
                                         <span class="admin-table__name">
                                             <?= htmlspecialchars($card->getName()) ?>
                                             <?php if ($card->getRarityCode() === 'legendary'): ?>

@@ -147,6 +147,7 @@
                         $card = $item->getCard();
                         $owned = $item->getQuantity() > 0;
                         $acquiredAt = $item->getAcquiredAt();
+                        $imageUrl = $this->cardImageUrl($card->getImagePath());
                         ?>
                         <li>
                             <article class="collection-card rarity-<?= htmlspecialchars($card->getRarityCode()) ?><?= $owned ? '' : ' collection-card--locked' ?>">
@@ -154,9 +155,13 @@
                                     <span class="collection-card__code">#<?= htmlspecialchars($card->getCode()) ?></span>
                                     <?php if ($owned): ?>
                                         <span class="collection-card__owned"><?= htmlspecialchars(t('profile.collection.quantity', ['count' => format_number($item->getQuantity())]), ENT_QUOTES, 'UTF-8') ?></span>
-                                        <span class="collection-card__icon">
-                                            <span class="icon" aria-hidden="true"><?= htmlspecialchars($card->getIcon()) ?></span>
-                                        </span>
+                                        <?php if ($imageUrl !== null): ?>
+                                            <img class="collection-card__image" src="<?= htmlspecialchars($imageUrl, ENT_QUOTES, 'UTF-8') ?>" alt="<?= htmlspecialchars($card->getName(), ENT_QUOTES, 'UTF-8') ?>" width="600" height="840" loading="lazy" decoding="async">
+                                        <?php else: ?>
+                                            <span class="collection-card__icon">
+                                                <span class="icon" aria-hidden="true"><?= htmlspecialchars($card->getIcon()) ?></span>
+                                            </span>
+                                        <?php endif; ?>
                                     <?php else: ?>
                                         <span class="icon" aria-hidden="true">lock</span>
                                     <?php endif; ?>
