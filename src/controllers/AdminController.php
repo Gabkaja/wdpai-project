@@ -6,6 +6,7 @@ namespace App\Controller;
 
 use App\Database;
 use App\Model\Card;
+use App\Model\LogFilter;
 use App\Model\Rarity;
 use App\Model\User;
 use App\Repository\BotCredentialsRepository;
@@ -24,6 +25,8 @@ final class AdminController extends AppController
 {
     private const USERS_PER_PAGE = 25;
     private const USERS_PER_PAGE_LITE = 12;
+    private const LOGS_PER_PAGE = 50;
+    private const LOGS_PER_PAGE_LITE = 25;
 
     private CardRepository $cardRepository;
     private UserRepository $userRepository;
@@ -561,10 +564,74 @@ final class AdminController extends AppController
         $this->requireRole('admin');
         $this->noCache();
 
+        $user = $this->stringFilter('user');
+        $userId = filter_var($_GET['user_id'] ?? null, FILTER_VALIDATE_INT);
+        $userId = $userId === false || $userId === null || $userId < 1 ? null : $userId;
+
+        $level = $this->stringFilter('level');
+        $level = $level !== null && in_array($level, ['info', 'warning', 'error'], true) ? $level : null;
+
+        $query = $this->stringFilter('q');
+        $from = $this->dateFilter($_GET['from'] ?? null);
+        $to = $this->dateFilter($_GET['to'] ?? null);
+
+        $filter = new LogFilter($user, $userId, $level, $query, $from, $to);
+
+        $perPage = $this->liteMode() ? self::LOGS_PER_PAGE_LITE : self::LOGS_PER_PAGE;
+        $total = $this->logRepository->count($filter);
+        $pageCount = max(1, (int) ceil($total / $perPage));
+
+        $page = filter_var($_GET['page'] ?? 1, FILTER_VALIDATE_INT);
+        $page = $page === false || $page === null || $page < 1 ? 1 : min($page, $pageCount);
+        $offset = ($page - 1) * $perPage;
+
         $this->render('admin/logs', [
             'pageTitle' => t('page.admin_logs.title'),
-            'logs' => $this->logRepository->latest(50),
+            'logs' => $this->logRepository->search($filter, $perPage, $offset),
+            'filters' => [
+                'user' => $user,
+                'user_id' => $userId,
+                'level' => $level,
+                'q' => $query,
+                'from' => $from?->format('Y-m-d'),
+                'to' => $to?->format('Y-m-d'),
+            ],
+            'total' => $total,
+            'page' => $page,
+            'pageCount' => $pageCount,
         ]);
+    }
+
+    private function stringFilter(string $key): ?string
+    {
+        $value = $_GET[$key] ?? null;
+
+        if (!is_string($value)) {
+            return null;
+        }
+
+        $value = trim($value);
+
+        if ($value === '') {
+            return null;
+        }
+
+        return mb_strlen($value, 'UTF-8') > 100 ? mb_substr($value, 0, 100, 'UTF-8') : $value;
+    }
+
+    private function dateFilter(mixed $value): ?DateTimeImmutable
+    {
+        if (!is_string($value) || $value === '') {
+            return null;
+        }
+
+        $date = DateTimeImmutable::createFromFormat('!Y-m-d', $value);
+
+        if ($date === false || $date->format('Y-m-d') !== $value) {
+            return null;
+        }
+
+        return $date;
     }
 
     public function grantPoints(int $id): void
