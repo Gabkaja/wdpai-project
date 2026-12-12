@@ -6,7 +6,6 @@ namespace App\Controller;
 
 use App\Database;
 use App\Model\Card;
-use App\Model\LogFilter;
 use App\Model\Rarity;
 use App\Model\User;
 use App\Repository\BotCredentialsRepository;
@@ -18,6 +17,7 @@ use App\Repository\RarityRepository;
 use App\Repository\UserRepository;
 use App\Service\CardImageProcessor;
 use App\Service\Cron\CronRunner;
+use App\Service\LogFilterFactory;
 use App\Session;
 use DateTimeImmutable;
 
@@ -564,74 +564,37 @@ final class AdminController extends AppController
         $this->requireRole('admin');
         $this->noCache();
 
-        $user = $this->stringFilter('user');
-        $userId = filter_var($_GET['user_id'] ?? null, FILTER_VALIDATE_INT);
-        $userId = $userId === false || $userId === null || $userId < 1 ? null : $userId;
-
-        $level = $this->stringFilter('level');
-        $level = $level !== null && in_array($level, ['info', 'warning', 'error'], true) ? $level : null;
-
-        $query = $this->stringFilter('q');
-        $from = $this->dateFilter($_GET['from'] ?? null);
-        $to = $this->dateFilter($_GET['to'] ?? null);
-
-        $filter = new LogFilter($user, $userId, $level, $query, $from, $to);
+        $filter = LogFilterFactory::fromQuery($_GET);
 
         $perPage = $this->liteMode() ? self::LOGS_PER_PAGE_LITE : self::LOGS_PER_PAGE;
         $total = $this->logRepository->count($filter);
         $pageCount = max(1, (int) ceil($total / $perPage));
-
-        $page = filter_var($_GET['page'] ?? 1, FILTER_VALIDATE_INT);
-        $page = $page === false || $page === null || $page < 1 ? 1 : min($page, $pageCount);
+        $page = LogFilterFactory::page($_GET['page'] ?? null, $pageCount);
         $offset = ($page - 1) * $perPage;
+
+        $levelCounts = $this->logRepository->levelCounts($filter);
+        $selectedUser = $filter->getUserId() !== null
+            ? $this->userRepository->findById($filter->getUserId())?->getUsername()
+            : null;
 
         $this->render('admin/logs', [
             'pageTitle' => t('page.admin_logs.title'),
             'logs' => $this->logRepository->search($filter, $perPage, $offset),
             'filters' => [
-                'user' => $user,
-                'user_id' => $userId,
-                'level' => $level,
-                'q' => $query,
-                'from' => $from?->format('Y-m-d'),
-                'to' => $to?->format('Y-m-d'),
+                'user' => $filter->getUser(),
+                'user_id' => $filter->getUserId(),
+                'level' => $filter->getLevel(),
+                'q' => $filter->getQuery(),
+                'from' => $filter->getFrom()?->format('Y-m-d'),
+                'to' => $filter->getTo()?->format('Y-m-d'),
             ],
             'total' => $total,
             'page' => $page,
             'pageCount' => $pageCount,
+            'levelCounts' => $levelCounts,
+            'allCount' => array_sum($levelCounts),
+            'selectedUser' => $selectedUser,
         ]);
-    }
-
-    private function stringFilter(string $key): ?string
-    {
-        $value = $_GET[$key] ?? null;
-
-        if (!is_string($value)) {
-            return null;
-        }
-
-        $value = trim($value);
-
-        if ($value === '') {
-            return null;
-        }
-
-        return mb_strlen($value, 'UTF-8') > 100 ? mb_substr($value, 0, 100, 'UTF-8') : $value;
-    }
-
-    private function dateFilter(mixed $value): ?DateTimeImmutable
-    {
-        if (!is_string($value) || $value === '') {
-            return null;
-        }
-
-        $date = DateTimeImmutable::createFromFormat('!Y-m-d', $value);
-
-        if ($date === false || $date->format('Y-m-d') !== $value) {
-            return null;
-        }
-
-        return $date;
     }
 
     public function grantPoints(int $id): void

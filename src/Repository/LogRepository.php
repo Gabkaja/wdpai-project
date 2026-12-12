@@ -20,7 +20,7 @@ final class LogRepository
 
     public function latest(int $limit): array
     {
-        $statement = $this->pdo->prepare('SELECT l.id, l.level, l.message, l.context, u.username, l.created_at FROM system_logs l LEFT JOIN users u ON u.id = l.user_id ORDER BY l.created_at DESC, l.id DESC LIMIT :limit');
+        $statement = $this->pdo->prepare('SELECT l.id, l.level, l.message, l.context, l.user_id, u.username, l.created_at FROM system_logs l LEFT JOIN users u ON u.id = l.user_id ORDER BY l.created_at DESC, l.id DESC LIMIT :limit');
 
         $statement->bindValue(':limit', $limit, PDO::PARAM_INT);
         $statement->execute();
@@ -37,7 +37,7 @@ final class LogRepository
     public function search(LogFilter $filter, int $limit, int $offset): array
     {
         [$conditions, $params] = $this->buildFilters($filter);
-        $sql = 'SELECT l.id, l.level, l.message, l.context, u.username, l.created_at FROM system_logs l LEFT JOIN users u ON u.id = l.user_id';
+        $sql = 'SELECT l.id, l.level, l.message, l.context, l.user_id, u.username, l.created_at FROM system_logs l LEFT JOIN users u ON u.id = l.user_id';
 
         if ($conditions !== []) {
             $sql .= ' WHERE ' . implode(' AND ', $conditions);
@@ -79,6 +79,37 @@ final class LogRepository
         return (int) $statement->fetchColumn();
     }
 
+    public function levelCounts(LogFilter $filter): array
+    {
+        [$conditions, $params] = $this->buildFilters($filter, false);
+        $sql = 'SELECT l.level, COUNT(*) AS total FROM system_logs l LEFT JOIN users u ON u.id = l.user_id';
+
+        if ($conditions !== []) {
+            $sql .= ' WHERE ' . implode(' AND ', $conditions);
+        }
+
+        $sql .= ' GROUP BY l.level';
+
+        $statement = $this->pdo->prepare($sql);
+        $statement->execute($params);
+
+        $counts = [
+            'info' => 0,
+            'warning' => 0,
+            'error' => 0,
+        ];
+
+        foreach ($statement->fetchAll() as $row) {
+            $level = $row['level'];
+
+            if (array_key_exists($level, $counts)) {
+                $counts[$level] = (int) $row['total'];
+            }
+        }
+
+        return $counts;
+    }
+
     public function countByLevelSince(string $level, DateTimeImmutable $since): int
     {
         $statement = $this->pdo->prepare('SELECT COUNT(*) FROM system_logs WHERE level = :level AND created_at >= :since');
@@ -108,7 +139,7 @@ final class LogRepository
         $statement->execute();
     }
 
-    private function buildFilters(LogFilter $filter): array
+    private function buildFilters(LogFilter $filter, bool $includeLevel = true): array
     {
         $conditions = [];
         $params = [];
@@ -129,7 +160,7 @@ final class LogRepository
 
         $level = $filter->getLevel();
 
-        if ($level !== null && in_array($level, ['info', 'warning', 'error'], true)) {
+        if ($includeLevel && $level !== null && in_array($level, ['info', 'warning', 'error'], true)) {
             $conditions[] = 'l.level = :level';
             $params[':level'] = $level;
         }
@@ -180,6 +211,7 @@ final class LogRepository
             $row['message'],
             $context,
             $row['username'],
+            $row['user_id'] !== null ? (int) $row['user_id'] : null,
             new DateTimeImmutable($row['created_at'])
         );
     }
