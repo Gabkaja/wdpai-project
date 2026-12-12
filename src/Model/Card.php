@@ -15,6 +15,7 @@ final class Card
     private readonly string $icon;
     private readonly string $description;
     private readonly string $createdAt;
+    private readonly ?string $imagePath;
 
     public function __construct(
         int $id,
@@ -25,7 +26,8 @@ final class Card
         float $dropChance,
         string $icon,
         string $description,
-        string $createdAt
+        string $createdAt,
+        ?string $imagePath = null
     ) {
         $this->id = $id;
         $this->name = $name;
@@ -36,6 +38,7 @@ final class Card
         $this->icon = $icon;
         $this->description = $description;
         $this->createdAt = $createdAt;
+        $this->imagePath = $imagePath;
     }
 
     public function getId(): int
@@ -81,5 +84,10 @@ final class Card
     public function getCreatedAt(): string
     {
         return $this->createdAt;
+    }
+
+    public function getImagePath(): ?string
+    {
+        return $this->imagePath;
     }
 }

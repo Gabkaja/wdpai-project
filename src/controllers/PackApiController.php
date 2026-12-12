@@ -240,6 +240,7 @@ final class PackApiController extends AppController
                     'id' => $card->getId(),
                     'name' => $card->getName(),
                     'icon' => $card->getIcon(),
+                    'image_url' => $this->cardImageUrl($card->getImagePath()),
                     'description' => $card->getDescription(),
                     'rarity_code' => $card->getRarityCode(),
                     'rarity_name' => $card->getRarityName(),

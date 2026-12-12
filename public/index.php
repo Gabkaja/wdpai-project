@@ -62,8 +62,12 @@ $routing->get('/verify-email/resend', EmailVerificationController::class, 'resen
 $routing->post('/verify-email/resend', EmailVerificationController::class, 'resend');
 $routing->get('/admin', AdminController::class, 'index');
 $routing->get('/admin/cards', AdminController::class, 'cards');
+$routing->get('/admin/cards/{id}/edit', AdminController::class, 'editCard');
 $routing->get('/admin/users', AdminController::class, 'users');
 $routing->get('/admin/logs', AdminController::class, 'logs');
+$routing->post('/admin/cards', AdminController::class, 'createCard');
+$routing->post('/admin/cards/{id}', AdminController::class, 'updateCard');
+$routing->post('/admin/cards/{id}/delete', AdminController::class, 'deleteCard');
 $routing->get('/overlay', OverlayController::class, 'index');
 $routing->get('/auth/kick/login', KickController::class, 'login');
 $routing->get('/profile/kick/connect', KickController::class, 'connect');

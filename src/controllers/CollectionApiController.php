@@ -132,6 +132,7 @@ final class CollectionApiController extends AppController
                 'name' => $item->getCard()->getName(),
                 'code' => $item->getCard()->getCode(),
                 'icon' => $item->getCard()->getIcon(),
+                'image_url' => $this->cardImageUrl($item->getCard()->getImagePath()),
                 'description' => $item->getCard()->getDescription(),
                 'rarity_code' => $item->getCard()->getRarityCode(),
                 'rarity_name' => $item->getCard()->getRarityName(),

@@ -29,7 +29,7 @@ final class CollectionRepository
         $where = $ownedOnly ? 'WHERE uc.quantity > 0' : '';
 
         $statement = $this->pdo->prepare('
-            SELECT c.id AS card_id, c.name AS card_name, c.code AS card_code, c.drop_chance AS card_drop_chance, c.icon AS card_icon, c.description AS card_description, c.created_at AS card_created_at,
+            SELECT c.id AS card_id, c.name AS card_name, c.code AS card_code, c.drop_chance AS card_drop_chance, c.icon AS card_icon, c.description AS card_description, c.image_path AS card_image_path, c.created_at AS card_created_at,
                    r.code AS rarity_code, r.name AS rarity_name, r.sort_order AS rarity_sort_order,
                    COALESCE(uc.quantity, 0) AS quantity, uc.acquired_at AS acquired_at
             FROM cards c
@@ -52,7 +52,8 @@ final class CollectionRepository
                 (float) $row['card_drop_chance'],
                 $row['card_icon'],
                 $row['card_description'],
-                $row['card_created_at']
+                $row['card_created_at'],
+                $row['card_image_path'] !== null ? (string) $row['card_image_path'] : null
             );
 
             $items[] = new CollectionItem(
@@ -91,7 +92,7 @@ final class CollectionRepository
         $params[':offset'] = $offset;
 
         $statement = $this->pdo->prepare(
-            'SELECT c.id AS card_id, c.name AS card_name, c.code AS card_code, c.drop_chance AS card_drop_chance, c.icon AS card_icon, c.description AS card_description, c.created_at AS card_created_at,
+            'SELECT c.id AS card_id, c.name AS card_name, c.code AS card_code, c.drop_chance AS card_drop_chance, c.icon AS card_icon, c.description AS card_description, c.image_path AS card_image_path, c.created_at AS card_created_at,
                    r.code AS rarity_code, r.name AS rarity_name, r.sort_order AS rarity_sort_order,
                    uc.quantity AS quantity, uc.acquired_at AS acquired_at
             FROM user_cards uc
@@ -120,7 +121,8 @@ final class CollectionRepository
                 (float) $row['card_drop_chance'],
                 $row['card_icon'],
                 $row['card_description'],
-                $row['card_created_at']
+                $row['card_created_at'],
+                $row['card_image_path'] !== null ? (string) $row['card_image_path'] : null
             );
 
             $items[] = new CollectionItem(

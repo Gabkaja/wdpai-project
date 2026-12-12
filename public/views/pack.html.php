@@ -36,13 +36,18 @@
                         <?php
                         $card = $openingCard->getCard();
                         $level = (int) ($rarityLevels[$card->getRarityCode()] ?? 1);
+                        $imageUrl = $this->cardImageUrl($card->getImagePath());
                         ?>
                         <li class="pack-result__item">
                             <article class="pack-card pack-card--static pack-card--revealed pack-card--level-<?= $level ?>">
                                 <div class="pack-card__inner">
                                     <div class="pack-card__face pack-card__face--back" aria-hidden="true"></div>
                                     <div class="pack-card__face pack-card__face--front">
-                                        <span class="pack-card__icon icon" aria-hidden="true"><?= htmlspecialchars($card->getIcon(), ENT_QUOTES, 'UTF-8') ?></span>
+                                        <?php if ($imageUrl !== null): ?>
+                                            <img class="pack-card__image" src="<?= htmlspecialchars($imageUrl, ENT_QUOTES, 'UTF-8') ?>" alt="<?= htmlspecialchars($card->getName(), ENT_QUOTES, 'UTF-8') ?>" width="600" height="840" loading="lazy" decoding="async">
+                                        <?php else: ?>
+                                            <span class="pack-card__icon icon" aria-hidden="true"><?= htmlspecialchars($card->getIcon(), ENT_QUOTES, 'UTF-8') ?></span>
+                                        <?php endif; ?>
                                         <h3 class="pack-card__title"><?= htmlspecialchars($card->getName(), ENT_QUOTES, 'UTF-8') ?></h3>
                                         <span class="pack-card__rarity"><?= htmlspecialchars($card->getRarityName(), ENT_QUOTES, 'UTF-8') ?></span>
                                         <p class="pack-card__desc"><?= htmlspecialchars($card->getDescription(), ENT_QUOTES, 'UTF-8') ?></p>

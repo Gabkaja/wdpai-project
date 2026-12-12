@@ -122,10 +122,23 @@ function createCard(openingIndex, cardIndex, entry) {
     const front = document.createElement('div');
     front.className = 'pack-card__face pack-card__face--front';
 
-    const icon = document.createElement('span');
-    icon.className = 'pack-card__icon icon';
-    icon.setAttribute('aria-hidden', 'true');
-    icon.textContent = card.icon;
+    let media;
+
+    if (card.image_url) {
+        media = document.createElement('img');
+        media.className = 'pack-card__image';
+        media.src = card.image_url;
+        media.alt = card.name;
+        media.width = 600;
+        media.height = 840;
+        media.loading = 'lazy';
+        media.decoding = 'async';
+    } else {
+        media = document.createElement('span');
+        media.className = 'pack-card__icon icon';
+        media.setAttribute('aria-hidden', 'true');
+        media.textContent = card.icon;
+    }
 
     const title = document.createElement('h3');
     title.className = 'pack-card__title';
@@ -139,7 +152,7 @@ function createCard(openingIndex, cardIndex, entry) {
     desc.className = 'pack-card__desc';
     desc.textContent = card.description;
 
-    front.appendChild(icon);
+    front.appendChild(media);
     front.appendChild(title);
     front.appendChild(rarity);
     front.appendChild(desc);

@@ -18,9 +18,16 @@ export function readRarityLevels(root = document) {
 export function createCollectionItem(template, item, rarityLevels) {
     const clone = document.importNode(template.content, true);
     const card = clone.querySelector('.collection__card');
+    const image = clone.querySelector('.collection__image');
     const chip = clone.querySelector('.collection__chip');
     const name = clone.querySelector('.collection__name');
     const quantity = clone.querySelector('.collection__quantity');
+
+    if (image && item.image_url) {
+        image.src = item.image_url;
+        image.alt = item.name;
+        image.hidden = false;
+    }
 
     chip.className = `collection__chip rarity-chip rarity-chip--level-${rarityLevels.get(item.rarity_code) ?? 1}`;
     chip.textContent = item.rarity_code.toUpperCase();
