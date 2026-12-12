@@ -16,7 +16,7 @@ live broadcast, and viewers build their collection and compete on the leaderboar
 | Pack opening result | Read-only opening view (`/packs/{id}`, owner only) with revealed cards, NEW markers, rarity glow and the opening date |
 | JSON API | `/api/packs/buy`, `/api/packs/open`, `/api/settings/packs`, `/api/settings/privacy`, `/api/settings/performance`, `/api/settings/password`, `/api/settings/avatar`, `/api/settings/avatar/delete`, `/api/settings/kick/disconnect`, `/api/packs/history`, `/api/collection` and `/api/users/{id}/collection` (JSON envelope, CSRF on POST; most routes require login, public collections are readable without one) |
 | Leaderboard | Podium and the full collector ranking with avatars, including packs opened per user |
-| Admin panel | Overview with live statistics and log cleanup status, card list with add/edit/delete, users and roles, system logs and Kick bot management (requires `admin` role) |
+| Admin panel | Overview with live statistics and log cleanup status, card list with add/edit/delete and artwork upload, users and roles, system logs and Kick bot management (requires `admin` role) |
 | Login / register | Login and registration with backend (POST `/login`, POST `/register`), CSRF-protected |
 | Email verification | Registration sends a confirmation link (PHPMailer over SMTP); login is blocked until the address is verified, with a rate-limited resend form |
 | Kick login | Log in with Kick (OAuth 2.1 + PKCE) and connect or disconnect Kick from account settings |
@@ -176,6 +176,7 @@ public/views/*.html.php       # views (content fragments inserted into the layou
 public/views/layout.html.php  # shared layout (header, content, footer)
 public/views/partials/*.php   # partials: header, footer, card-list
 public/uploads/avatars/       # avatar files (ignored by git except .gitkeep)
+public/uploads/cards/         # card artwork files (ignored by git except .gitkeep)
 public/img/flags/             # language flag SVGs (GB, PL)
 src/Routing.php               # route registration and dispatch
 src/controllers/              # controllers (App\Controller namespace)
@@ -190,6 +191,7 @@ src/Service/                  # external service clients
 src/Service/KickClient.php    # Kick OAuth 2.1 client (authorize URL, token exchange, current user)
 src/Service/MailService.php   # PHPMailer SMTP transport configured from MAIL_* environment variables
 src/Service/EmailVerificationService.php # verification token issuing, localized e-mail composition and sending
+src/Service/CardImageProcessor.php # card artwork validation, 600x840 crop, WebP encoding, storage and deletion
 src/Repository/               # data sources (App\Repository namespace)
 src/Repository/PackRepository.php           # pack buying/opening transactions, openings and history
 src/Repository/UserSettingsRepository.php   # per-user pack opening settings
@@ -229,6 +231,7 @@ database/16-point-transaction-reference-text.sql # point transaction reference i
 database/17-bot-public-url-and-notices.sql # public_url and unlinked notices
 database/18-bot-command-log-reason.sql # command log reason, delivery type and HTTP status
 database/19-email-verification.sql # users.email_verified_at and email_verification_tokens
+database/20-card-image.sql          # cards.image_path
 docker/cron/root              # crontab for the cron service
 docker/ngrok/ngrok.yml        # ngrok agent configuration
 docker/                       # nginx, php, db, cron and ngrok configuration
@@ -362,6 +365,8 @@ collection is public. POST routes also require the `X-CSRF-Token` header.
 `data.owner` (`id`, `username`). Access checks run in order: missing user `404`,
 private collection `403`, then filter validation `422`. Private collections are
 visible to the owner and admins; public collections need no session.
+Collection items and pack-opening cards include `image_url` (`null` when the card has
+no artwork).
 
 ## Project status
 
@@ -816,6 +821,7 @@ erDiagram
         varchar code UK
         numeric drop_chance
         varchar icon
+        varchar image_path
         text description
         timestamptz created_at
     }
@@ -942,6 +948,22 @@ On PowerShell:
 
 ```powershell
 Get-Content database\09-avatar.sql | docker compose exec -T db sh -c 'psql -U $POSTGRES_USER -d $POSTGRES_DB'
+```
+
+### Card artwork storage
+
+Admins can upload optional artwork while creating or editing a card on `/admin/cards`. The image is validated in `App\Service\CardImageProcessor` (JPG, PNG or WebP, max 2 MB, max 4000 px per side), center-cropped to 600x840, converted to WebP quality 85 and stored as `public/uploads/cards/{card_id}.webp`. The relative path lives in `cards.image_path` (nullable); the original `icon` stays as the fallback and is always required. The admin form can replace or remove the artwork, and deleting a card removes its file. Artwork appears in the catalog, card details, profile collections, admin tables, pack results and `/overlay`; files are ignored by git except `.gitkeep`.
+
+The `cards.image_path` column is added by `database/20-card-image.sql`. A fresh database volume applies it automatically; an existing database needs the migration run manually:
+
+```bash
+docker compose exec -T db sh -c 'psql -U $POSTGRES_USER -d $POSTGRES_DB' < database/20-card-image.sql
+```
+
+On PowerShell:
+
+```powershell
+Get-Content database\20-card-image.sql | docker compose exec -T db sh -c 'psql -U $POSTGRES_USER -d $POSTGRES_DB'
 ```
 
 ## Verification

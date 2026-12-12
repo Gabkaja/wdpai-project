@@ -79,6 +79,8 @@ public/views/admin/*.html.php # podstrony panelu admina (karty, użytkownicy, lo
 public/views/admin-bot.html.php # panel bota Kick
 public/views/partials/*.php   # partiale: header, footer, card-list, menu użytkownika
 public/views/partials/admin-layout.html.php # layout panelu admina z nawigacją sekcji
+public/uploads/avatars/       # awatary (poza .gitkeep ignorowane przez git)
+public/uploads/cards/         # grafiki kart (poza .gitkeep ignorowane przez git)
 src/Routing.php               # router (rejestracja + dispatch)
 src/controllers/              # kontrolery (namespace App\Controller)
 src/Model/                    # modele danych (namespace App\Model)
@@ -102,6 +104,8 @@ database/16-point-transaction-reference-text.sql # reference_id jako tekst
 database/17-bot-public-url-and-notices.sql # public_url i bot_unlinked_notices
 database/18-bot-command-log-reason.sql # reason, delivery_type i http_status w logu komend
 database/19-email-verification.sql # users.email_verified_at i email_verification_tokens
+database/20-card-image.sql # cards.image_path
+src/Service/CardImageProcessor.php # walidacja grafiki karty, crop 600x840, WebP, zapis i usuwanie
 src/Service/KickBotClient.php # OAuth bota, wysyłka czatu, subskrypcje zdarzeń
 src/Service/BotEventProcessor.php # punkty, komendy i status live z webhooka
 src/Service/BotCommandHandler.php # parsowanie komend, cooldowny, odpowiedzi
@@ -233,6 +237,15 @@ Przepływ: **nginx → `public/index.php` → `Routing::dispatch()` → kontrole
 - Collection visibility: `user_settings.collection_visibility` (`public` | `private`, default `public`); private hides the card list on `/users/{id}`, leaderboard stays public, admins see everything.
 - Password change requires the current password, new password min 8 chars and different from the old one, calls `session_regenerate_id(true)`, writes to `system_logs` without any password in the context, and does not log out other devices.
 - Avatar upload: JPG/PNG/WebP, max 2 MB, validated by MIME via `finfo`, cropped to a 256x256 square, saved as WebP (requires the `gd` extension in the php Dockerfile).
+
+## Grafiki kart
+
+- Grafika karty jest opcjonalna i zarządzana wyłącznie w panelu admina (`/admin/cards`); `cards.icon` pozostaje wymaganą ikoną zastępczą. Kolumna `cards.image_path` (nullable) powstaje w `database/20-card-image.sql`.
+- Walidacja i konwersja wyłącznie w `App\Service\CardImageProcessor`: JPG/PNG/WebP, max 2 MB, max 4000 px na bok, crop centralny do 600x840, WebP quality 85. Plik trafia do `public/uploads/cards/{card_id}.webp`, a w bazie zapis jest ścieżką względną `uploads/cards/{card_id}.webp`.
+- Formularz create/edit ma `enctype="multipart/form-data"`, pole `image`, checkbox `remove_image` i podgląd w `public/js/admin/cards.js`. Wybrany plik ma pierwszeństwo nad `remove_image`; podmiana zapisuje nowy plik, usunięcie czyści `image_path` i kasuje plik.
+- Błąd grafiki nie cofa zapisu tekstu karty: karta zostaje zapisana bez grafiki, błąd idzie do `system_logs`, a użytkownik widzi flash `admin.flash.card_image_failed`. Usunięcie karty kasuje plik dopiero po udanym `CardRepository::delete()`.
+- URL grafiki buduje `AppController::cardImageUrl()` z `?v=filemtime`; brak grafiki daje `null`. API kolekcji i otwarcia paczek zwraca pole `image_url` (`null` bez grafiki).
+- Widoki pokazują grafikę, gdy istnieje, a w przeciwnym razie dotychczasową ikonę. Styl obrazów nie może zmieniać układu kart; lite mode nie wyłącza samych obrazów.
 
 ## JSON API
 
