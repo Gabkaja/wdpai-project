@@ -16,6 +16,8 @@ final class AuthValidationService
 
     public const PASSWORD_MIN = 8;
 
+    public const PASSWORD_MAX = 72;
+
     public function validateRegistration(string $username, string $email, string $password, string $passwordRepeat): array
     {
         $errors = [];
@@ -27,14 +29,21 @@ final class AuthValidationService
             ];
         }
 
-        if (filter_var($email, FILTER_VALIDATE_EMAIL) === false || strlen($email) > self::EMAIL_MAX) {
+        if (filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
             $errors['email'] = ['key' => 'auth.error.email', 'params' => []];
+        } elseif (strlen($email) > self::EMAIL_MAX) {
+            $errors['email'] = ['key' => 'auth.error.email_max', 'params' => ['max' => self::EMAIL_MAX]];
         }
 
         if (strlen($password) < self::PASSWORD_MIN) {
             $errors['password'] = [
                 'key' => 'auth.error.password_min',
                 'params' => ['min' => self::PASSWORD_MIN],
+            ];
+        } elseif (strlen($password) > self::PASSWORD_MAX) {
+            $errors['password'] = [
+                'key' => 'auth.error.password_max',
+                'params' => ['max' => self::PASSWORD_MAX],
             ];
         }
 

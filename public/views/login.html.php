@@ -38,7 +38,7 @@
                         </div>
                         <div class="auth-form__input-wrap">
                             <span class="icon auth-form__input-icon" aria-hidden="true">alternate_email</span>
-                            <input class="auth-form__input" type="email" id="login-email" name="email" placeholder="<?= htmlspecialchars(t('auth.placeholder.email'), ENT_QUOTES, 'UTF-8') ?>" required autocomplete="email" value="<?= isset($old['email']) ? htmlspecialchars($old['email'], ENT_QUOTES, 'UTF-8') : '' ?>">
+                            <input class="auth-form__input" type="email" id="login-email" name="email" placeholder="<?= htmlspecialchars(t('auth.placeholder.email'), ENT_QUOTES, 'UTF-8') ?>" required maxlength="<?= (int) $emailMax ?>" autocomplete="email" value="<?= isset($old['email']) ? htmlspecialchars($old['email'], ENT_QUOTES, 'UTF-8') : '' ?>">
                         </div>
                     </div>
 
@@ -49,7 +49,7 @@
                         </div>
                         <div class="auth-form__input-wrap">
                             <span class="icon auth-form__input-icon" aria-hidden="true">key</span>
-                            <input class="auth-form__input auth-form__input--trailing" type="password" id="login-password" name="password" placeholder="<?= htmlspecialchars(t('auth.placeholder.password'), ENT_QUOTES, 'UTF-8') ?>" required autocomplete="current-password">
+                            <input class="auth-form__input auth-form__input--trailing" type="password" id="login-password" name="password" placeholder="<?= htmlspecialchars(t('auth.placeholder.password'), ENT_QUOTES, 'UTF-8') ?>" required maxlength="<?= (int) $passwordMax ?>" autocomplete="current-password">
                             <span class="icon auth-form__input-trailing" aria-hidden="true">visibility</span>
                         </div>
                     </div>

@@ -44,6 +44,8 @@ final class SecurityController extends AppController
         $this->noCache();
         $this->render('login', [
             'pageTitle' => t('page.login.title'),
+            'emailMax' => AuthValidationService::EMAIL_MAX,
+            'passwordMax' => AuthValidationService::PASSWORD_MAX,
         ]);
     }
 
@@ -61,6 +63,7 @@ final class SecurityController extends AppController
             'usernamePattern' => $this->validationService->usernamePattern(),
             'emailMax' => AuthValidationService::EMAIL_MAX,
             'passwordMin' => AuthValidationService::PASSWORD_MIN,
+            'passwordMax' => AuthValidationService::PASSWORD_MAX,
         ]);
     }
 
@@ -110,6 +113,7 @@ final class SecurityController extends AppController
                 'usernamePattern' => $this->validationService->usernamePattern(),
                 'emailMax' => AuthValidationService::EMAIL_MAX,
                 'passwordMin' => AuthValidationService::PASSWORD_MIN,
+                'passwordMax' => AuthValidationService::PASSWORD_MAX,
             ]);
         }
     }
@@ -120,6 +124,14 @@ final class SecurityController extends AppController
 
         $email = $_POST['email'] ?? '';
         $password = $_POST['password'] ?? '';
+
+        if (strlen($email) > AuthValidationService::EMAIL_MAX) {
+            $this->loginError(t('auth.error.email_max', ['max' => AuthValidationService::EMAIL_MAX]), $email);
+        }
+
+        if (strlen($password) > AuthValidationService::PASSWORD_MAX) {
+            $this->loginError(t('auth.error.password_max', ['max' => AuthValidationService::PASSWORD_MAX]), $email);
+        }
 
         $found = $this->userRepository->findByEmailWithHash($email);
 
@@ -147,6 +159,8 @@ final class SecurityController extends AppController
                 'error' => t('verify.error.login_unverified'),
                 'old' => ['email' => $email],
                 'resendEmail' => $email,
+                'emailMax' => AuthValidationService::EMAIL_MAX,
+                'passwordMax' => AuthValidationService::PASSWORD_MAX,
             ]);
             exit;
         }
@@ -170,6 +184,8 @@ final class SecurityController extends AppController
             'pageTitle' => t('page.login.title'),
             'error' => $message,
             'old' => ['email' => $email],
+            'emailMax' => AuthValidationService::EMAIL_MAX,
+            'passwordMax' => AuthValidationService::PASSWORD_MAX,
         ]);
         exit;
     }

@@ -8,6 +8,7 @@ use App\Container;
 use App\Repository\KickAccountRepository;
 use App\Repository\LogRepository;
 use App\Repository\UserSettingsRepository;
+use App\Service\AuthValidationService;
 use App\Service\AvatarProcessor;
 use App\Session;
 
@@ -35,6 +36,8 @@ final class AccountApiController extends AppController
             $fields['new_password'] = t('api.validation.new_password.required');
         } elseif (strlen($newPassword) < 8) {
             $fields['new_password'] = t('api.validation.new_password.min');
+        } elseif (strlen($newPassword) > AuthValidationService::PASSWORD_MAX) {
+            $fields['new_password'] = t('api.validation.new_password.max', ['max' => AuthValidationService::PASSWORD_MAX]);
         }
 
         if (!array_key_exists('new_password_confirm', $body) || !is_string($newPasswordConfirm) || $newPasswordConfirm === '') {
