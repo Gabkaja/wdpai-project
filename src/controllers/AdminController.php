@@ -570,6 +570,16 @@ final class AdminController extends AppController
         $total = $this->logRepository->count($filter);
         $pageCount = max(1, (int) ceil($total / $perPage));
         $page = LogFilterFactory::page($_GET['page'] ?? null, $pageCount);
+        $focusLogId = LogFilterFactory::logId($_GET['log'] ?? null);
+
+        if ($focusLogId !== null) {
+            $focusPage = $this->logRepository->pageForEntry($filter, $focusLogId, $perPage);
+
+            if ($focusPage !== null) {
+                $page = min($focusPage, $pageCount);
+            }
+        }
+
         $offset = ($page - 1) * $perPage;
 
         $levelCounts = $this->logRepository->levelCounts($filter);
@@ -594,6 +604,7 @@ final class AdminController extends AppController
             'levelCounts' => $levelCounts,
             'allCount' => array_sum($levelCounts),
             'selectedUser' => $selectedUser,
+            'focusLogId' => $focusLogId,
         ]);
     }
 

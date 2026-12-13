@@ -110,6 +110,30 @@ final class LogRepository
         return $counts;
     }
 
+    public function pageForEntry(LogFilter $filter, int $logId, int $perPage): ?int
+    {
+        [$conditions, $params] = $this->buildFilters($filter);
+        $sql = 'SELECT entry_position FROM (SELECT l.id, ROW_NUMBER() OVER (ORDER BY l.created_at DESC, l.id DESC) AS entry_position FROM system_logs l LEFT JOIN users u ON u.id = l.user_id';
+
+        if ($conditions !== []) {
+            $sql .= ' WHERE ' . implode(' AND ', $conditions);
+        }
+
+        $sql .= ') ranked WHERE ranked.id = :log_id';
+
+        $params[':log_id'] = $logId;
+
+        $statement = $this->pdo->prepare($sql);
+        $statement->execute($params);
+        $position = $statement->fetchColumn();
+
+        if ($position === false) {
+            return null;
+        }
+
+        return max(1, (int) ceil(((int) $position) / $perPage));
+    }
+
     public function countByLevelSince(string $level, DateTimeImmutable $since): int
     {
         $statement = $this->pdo->prepare('SELECT COUNT(*) FROM system_logs WHERE level = :level AND created_at >= :since');

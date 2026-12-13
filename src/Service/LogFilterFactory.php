@@ -28,6 +28,11 @@ final class LogFilterFactory
         return new LogFilter($user, $userId, $level, $search, $from, $to);
     }
 
+    public static function logId(mixed $value): ?int
+    {
+        return self::positiveInt($value);
+    }
+
     public static function page(mixed $value, int $pageCount): int
     {
         $page = filter_var($value, FILTER_VALIDATE_INT);

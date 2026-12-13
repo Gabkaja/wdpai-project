@@ -45,6 +45,10 @@ final class AdminLogsApiController extends AppController
                 'created_at' => $log->getCreatedAt()->format(DATE_ATOM),
                 'created_at_display' => format_datetime($log->getCreatedAt()),
                 'created_at_title' => format_datetime($log->getCreatedAt(), true),
+                'time_label' => $log->getCreatedAt()->format('H:i'),
+                'day' => $log->getCreatedAt()->format('Y-m-d'),
+                'day_label' => format_date($log->getCreatedAt()),
+                'context_json' => self::contextJson($log->getContext()),
             ],
             $logs
         );
@@ -60,5 +64,12 @@ final class AdminLogsApiController extends AppController
                 'next_page' => $page < $pageCount ? $page + 1 : null,
             ],
         ]);
+    }
+
+    private static function contextJson(?array $context): string
+    {
+        $encoded = json_encode($context, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+
+        return $encoded === false ? 'null' : $encoded;
     }
 }

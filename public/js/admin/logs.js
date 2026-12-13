@@ -1,19 +1,18 @@
 import { api } from '../api.js';
-import { t } from '../i18n.js';
+import { t, tn } from '../i18n.js';
 
-const rows = document.querySelector('[data-log-rows]');
-const template = document.querySelector('template[data-template="admin-log-row"]');
+const entryTemplate = document.querySelector('template[data-template="admin-log-entry"]');
+const groupTemplate = document.querySelector('template[data-template="admin-log-group"]');
 const status = document.querySelector('[data-log-status]');
 const announcer = document.querySelector('[data-log-announcer]');
-const seen = new Set();
+const focused = new WeakSet();
 let loading = false;
+let focusScheduled = false;
 
-if (rows) {
-    for (const row of rows.querySelectorAll('[data-log-id]')) {
-        if (row.dataset.logId) {
-            seen.add(row.dataset.logId);
-        }
-    }
+const LEVELS = ['info', 'warning', 'error'];
+
+function currentList() {
+    return document.querySelector('[data-log-results-list]');
 }
 
 function announce(text) {
@@ -37,39 +36,100 @@ function setStatus(text, isError = false) {
     status.hidden = text === '';
 }
 
-function buildRow(item) {
-    if (!template) {
+function appendHighlighted(parent, text, query) {
+    if (!parent) {
+        return;
+    }
+
+    if (!query) {
+        parent.textContent = text;
+
+        return;
+    }
+
+    const haystack = text.toLowerCase();
+    const needle = query.toLowerCase();
+
+    if (needle === '') {
+        parent.textContent = text;
+
+        return;
+    }
+
+    let offset = 0;
+    let found = haystack.indexOf(needle, offset);
+
+    while (found !== -1) {
+        if (found > offset) {
+            parent.appendChild(document.createTextNode(text.slice(offset, found)));
+        }
+
+        const mark = document.createElement('mark');
+        mark.textContent = text.slice(found, found + needle.length);
+        parent.appendChild(mark);
+        offset = found + needle.length;
+        found = haystack.indexOf(needle, offset);
+    }
+
+    if (offset < text.length) {
+        parent.appendChild(document.createTextNode(text.slice(offset)));
+    }
+}
+
+function buildLogLink(item, page) {
+    const url = new URL(window.location.href);
+    const params = new URLSearchParams(window.location.search);
+    params.delete('log');
+
+    if (page > 1) {
+        params.set('page', String(page));
+    } else {
+        params.delete('page');
+    }
+
+    params.set('log', String(item.id));
+
+    return `${url.pathname}?${params.toString()}#log-${item.id}`;
+}
+
+function buildEntry(item, query, page) {
+    if (!entryTemplate) {
         return null;
     }
 
-    const row = template.content.firstElementChild.cloneNode(true);
-    row.dataset.logId = String(item.id);
+    const node = entryTemplate.content.firstElementChild.cloneNode(true);
+    const level = LEVELS.includes(item.level) ? item.level : 'info';
 
-    const time = row.querySelector('[data-log-time]');
+    node.id = `log-${item.id}`;
+    node.dataset.logId = String(item.id);
+    node.dataset.logDate = item.day;
+    node.classList.add(`admin-log--${level}`);
+
+    const time = node.querySelector('[data-log-time]');
 
     if (time) {
         time.dateTime = item.created_at;
-        time.textContent = item.created_at_display;
+        time.textContent = item.time_label;
         time.title = item.created_at_title;
     }
 
-    const level = row.querySelector('[data-log-level]');
+    const levelNode = node.querySelector('[data-log-level]');
 
-    if (level) {
-        const value = ['info', 'warning', 'error'].includes(item.level) ? item.level : 'info';
-        level.textContent = item.level;
-        level.classList.add(`log-badge--${value}`);
+    if (levelNode) {
+        levelNode.textContent = item.level;
+        levelNode.classList.add(`log-badge--${level}`);
     }
 
-    const user = row.querySelector('[data-log-user]');
+    const user = node.querySelector('[data-log-user]');
 
     if (user) {
         user.replaceChildren();
 
         if (item.user_id !== null && item.user_id !== undefined && item.username) {
             const link = document.createElement('a');
-            link.className = 'admin-table__name admin-table__name--link';
+            link.className = 'admin-log__user-link';
             link.href = `/admin/logs?user_id=${encodeURIComponent(item.user_id)}`;
+            link.setAttribute('aria-label', t('admin.logs.user_link', { username: item.username }));
             link.textContent = item.username;
             user.appendChild(link);
         } else {
@@ -77,42 +137,121 @@ function buildRow(item) {
         }
     }
 
-    const message = row.querySelector('[data-log-message]');
+    appendHighlighted(node.querySelector('[data-log-preview]'), item.message, query);
+    appendHighlighted(node.querySelector('[data-log-full]'), item.message, query);
 
-    if (message) {
-        message.textContent = item.message;
+    const idValue = node.querySelector('[data-log-id-value]');
+
+    if (idValue) {
+        idValue.textContent = `#${item.id}`;
     }
 
-    return row;
+    const fullTime = node.querySelector('[data-log-full-time]');
+
+    if (fullTime) {
+        fullTime.dateTime = item.created_at;
+        fullTime.textContent = item.created_at_display;
+        fullTime.title = item.created_at_title;
+    }
+
+    const link = node.querySelector('[data-log-link]');
+
+    if (link) {
+        link.href = buildLogLink(item, page);
+        link.textContent = t('admin.logs.entry.link');
+    }
+
+    const context = node.querySelector('[data-log-context]');
+
+    if (context) {
+        context.textContent = item.context_json;
+    }
+
+    return node;
 }
 
-function appendRows(items) {
-    if (!rows || !Array.isArray(items)) {
+function updateGroupSummary(group) {
+    const summary = group.querySelector('[data-log-group-summary]');
+
+    if (!summary) {
+        return;
+    }
+
+    summary.textContent = t('admin.logs.day.summary', {
+        date: group.dataset.logGroupLabel || '',
+        entries: tn('admin.logs.day.entries', Number(group.dataset.logGroupCount || '0')),
+        errors: tn('admin.logs.day.errors', Number(group.dataset.logGroupErrors || '0')),
+    });
+}
+
+function findGroup(list, day) {
+    for (const group of list.querySelectorAll('[data-log-group]')) {
+        if (group.dataset.logGroupDate === day) {
+            return group;
+        }
+    }
+
+    return null;
+}
+
+function createGroup(list, item, active, today) {
+    if (!groupTemplate) {
+        return null;
+    }
+
+    const group = groupTemplate.content.firstElementChild.cloneNode(true);
+    group.dataset.logGroupDate = item.day;
+    group.dataset.logGroupLabel = item.day_label;
+    group.dataset.logGroupCount = '0';
+    group.dataset.logGroupErrors = '0';
+    group.open = active || item.day === today;
+    list.appendChild(group);
+
+    return group;
+}
+
+function appendItems(list, items, page) {
+    if (!list || !Array.isArray(items)) {
         return 0;
     }
 
-    const fragment = document.createDocumentFragment();
+    const query = list.dataset.logQuery || '';
+    const active = list.dataset.logFiltersActive === 'true';
+    const today = list.dataset.logToday || '';
     let added = 0;
 
     for (const item of items) {
-        const id = String(item.id);
-
-        if (seen.has(id)) {
+        if (!item || document.getElementById(`log-${item.id}`)) {
             continue;
         }
 
-        const row = buildRow(item);
+        let group = findGroup(list, item.day);
 
-        if (!row) {
+        if (!group) {
+            group = createGroup(list, item, active, today);
+        }
+
+        if (!group) {
             continue;
         }
 
-        seen.add(id);
-        fragment.appendChild(row);
+        const entries = group.querySelector('[data-log-group-entries]');
+        const entry = buildEntry(item, query, page);
+
+        if (!entries || !entry) {
+            continue;
+        }
+
+        entries.appendChild(entry);
+        group.dataset.logGroupCount = String(Number(group.dataset.logGroupCount || '0') + 1);
+
+        if (item.level === 'error') {
+            group.dataset.logGroupErrors = String(Number(group.dataset.logGroupErrors || '0') + 1);
+        }
+
+        updateGroupSummary(group);
         added++;
     }
-
-    rows.appendChild(fragment);
 
     return added;
 }
@@ -122,6 +261,7 @@ async function loadMore(link) {
         return;
     }
 
+    const list = currentList();
     const url = new URL(link.href, window.location.href);
     loading = true;
     link.setAttribute('aria-busy', 'true');
@@ -129,7 +269,12 @@ async function loadMore(link) {
 
     try {
         const data = await api.get(url.pathname + url.search);
-        appendRows(data.items);
+
+        if (!list || !list.isConnected) {
+            return;
+        }
+
+        appendItems(list, data.items, Number(data.page) || 1);
 
         if (data.has_more && data.next_page !== null) {
             url.searchParams.set('page', String(data.next_page));
@@ -151,6 +296,67 @@ async function loadMore(link) {
     }
 }
 
+async function copyContext(button) {
+    const entry = button.closest('[data-log-id]');
+    const context = entry ? entry.querySelector('[data-log-context]') : null;
+
+    if (!context) {
+        return;
+    }
+
+    try {
+        if (!navigator.clipboard || typeof navigator.clipboard.writeText !== 'function') {
+            throw new Error('clipboard_unavailable');
+        }
+
+        await navigator.clipboard.writeText(context.textContent || '');
+        announce(t('admin.logs.copy_success'));
+    } catch (error) {
+        announce(t('admin.logs.copy_error'));
+    }
+}
+
+function openAndScrollToFocus() {
+    const target = document.querySelector('[data-log-focus]');
+
+    if (!target || focused.has(target)) {
+        return;
+    }
+
+    focused.add(target);
+    target.open = true;
+
+    let parent = target.parentElement;
+
+    while (parent) {
+        if (parent.tagName === 'DETAILS') {
+            parent.open = true;
+        }
+
+        parent = parent.parentElement;
+    }
+
+    const summary = target.querySelector('summary');
+
+    if (summary) {
+        summary.focus({ preventScroll: true });
+    }
+
+    target.scrollIntoView({ block: 'center' });
+}
+
+function scheduleFocus() {
+    if (focusScheduled) {
+        return;
+    }
+
+    focusScheduled = true;
+    window.requestAnimationFrame(() => {
+        focusScheduled = false;
+        openAndScrollToFocus();
+    });
+}
+
 document.addEventListener('click', (event) => {
     if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
         return;
@@ -160,13 +366,55 @@ document.addEventListener('click', (event) => {
         return;
     }
 
-    const link = event.target.closest('[data-log-load-more]');
+    const loadMoreLink = event.target.closest('[data-log-load-more]');
 
-    if (!link) {
+    if (!loadMoreLink) {
         return;
     }
 
     event.preventDefault();
     event.stopPropagation();
-    loadMore(link);
+    loadMore(loadMoreLink);
 }, true);
+
+document.addEventListener('click', (event) => {
+    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+        return;
+    }
+
+    if (!(event.target instanceof Element)) {
+        return;
+    }
+
+    const copyButton = event.target.closest('[data-log-copy]');
+
+    if (copyButton) {
+        copyContext(copyButton);
+        return;
+    }
+
+    const expand = event.target.closest('[data-log-expand-all]');
+    const collapse = event.target.closest('[data-log-collapse-all]');
+
+    if (!expand && !collapse) {
+        return;
+    }
+
+    const list = event.target.closest('[data-log-results-list]') || currentList();
+
+    if (!list) {
+        return;
+    }
+
+    for (const details of list.querySelectorAll('details')) {
+        details.open = Boolean(expand);
+    }
+});
+
+const results = document.querySelector('[data-live-search-results="admin-log-results"]');
+
+if (results) {
+    new MutationObserver(scheduleFocus).observe(results, { childList: true, subtree: true });
+}
+
+scheduleFocus();
