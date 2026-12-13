@@ -143,7 +143,11 @@ Exposing the app publicly is paired with these safeguards:
 - Authorization to `/admin` is handled by application sessions and roles; no Basic Auth
   is added at the tunnel level.
 
-Before using Kick login, register a Kick app at https://kick.com/settings/developer and set the redirect URI to `http://localhost:8080/auth/kick/callback` (or your deployment URL). Copy the app's client ID, client secret and redirect URI into `.env` as `KICK_CLIENT_ID`, `KICK_CLIENT_SECRET` and `KICK_REDIRECT_URI`.
+Before using Kick login, register a Kick app at https://kick.com/settings/developer. Set its redirect URI to the exact callback used by the deployment: `http://localhost:8080/auth/kick/callback` locally or `https://<public-domain>/auth/kick/callback` when the app is exposed through ngrok; the value must match `KICK_REDIRECT_URI` in `.env` character for character. Copy the app's client ID and client secret into `.env` as `KICK_CLIENT_ID` and `KICK_CLIENT_SECRET`.
+
+For a public deployment, `BOT_KICK_REDIRECT_URI` must use the same public domain with `/admin/bot/callback`, and `BOT_PUBLIC_URL` must be the public HTTPS base URL. Register that bot callback in the bot's Kick app as well. A `localhost` callback only works in the browser running on the Docker host; it cannot complete the flow from another device.
+
+After changing any `*_REDIRECT_URI` or `*_PUBLIC_URL` value, recreate the affected containers with `docker compose up -d php cron`. `docker compose restart` does not reload environment variables from `.env`.
 
 After changing `composer.json` or the namespace structure:
 
