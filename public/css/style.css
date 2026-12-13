@@ -4803,6 +4803,353 @@ main {
   padding-top: var(--space-sm);
 }
 
+.admin-logs-controls {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.admin-logs-filters {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  margin: 0;
+  padding: var(--space-md);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-low);
+  box-shadow: var(--shadow-card);
+}
+
+.admin-logs-filters__grid {
+  gap: var(--space-sm) var(--space-md);
+}
+
+.admin-logs-filters__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.admin-logs-filters__actions .button {
+  gap: var(--space-2xs);
+}
+
+.admin-logs-filters__actions .icon {
+  font-size: var(--size-icon-base);
+}
+
+.admin-logs-filters__active {
+  color: var(--color-text-muted);
+  font-size: var(--fs-sm);
+}
+
+.admin-logs-levels {
+  flex-wrap: wrap;
+  padding: 0;
+  overflow: visible;
+}
+
+.admin-logs__chip {
+  gap: var(--space-sm);
+}
+
+.admin-logs__chip-count {
+  display: inline-flex;
+  justify-content: center;
+  min-width: 1.5rem;
+  padding-inline: var(--space-2xs);
+  border-radius: var(--radius-round);
+  color: var(--color-text-muted);
+  background: var(--color-surface-high);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+}
+
+.admin-logs__chip[aria-current="true"] .admin-logs__chip-count {
+  color: var(--color-on-brand);
+  background: color-mix(in srgb, var(--color-on-brand) 18%, transparent);
+}
+
+.admin-logs-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+.admin-logs-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-sm);
+}
+
+.admin-logs-toolbar__button {
+  gap: var(--space-2xs);
+  padding: var(--space-2xs) var(--space-sm);
+  font-size: var(--fs-sm);
+}
+
+.admin-logs-toolbar__button .icon {
+  font-size: var(--size-icon-base);
+}
+
+.admin-logs-list .admin-logs-group {
+  margin-bottom: 0;
+}
+
+.admin-logs-group > .admin-logs-group__summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  font-size: var(--fs-lg);
+  list-style: none;
+}
+
+.admin-logs-group__summary::-webkit-details-marker {
+  display: none;
+}
+
+.admin-logs-group__summary-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.admin-logs-group__chevron,
+.admin-log__chevron {
+  color: var(--color-text-muted);
+  transition: transform var(--transition);
+}
+
+.admin-logs-group[open] > .admin-logs-group__summary .admin-logs-group__chevron,
+.admin-log[open] > .admin-log__summary .admin-log__chevron {
+  transform: rotate(180deg);
+}
+
+.admin-logs-group__entries {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+  padding: 0 var(--space-md) var(--space-md);
+}
+
+.admin-log {
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-lowest);
+  overflow: hidden;
+}
+
+.admin-log--error {
+  border-left: 3px solid var(--color-error);
+}
+
+.admin-log__summary {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 10rem) minmax(0, 1fr) auto;
+  grid-template-areas: "time level user message chevron";
+  align-items: center;
+  gap: var(--space-sm);
+  padding: var(--space-sm) var(--space-md);
+  cursor: pointer;
+  list-style: none;
+}
+
+.admin-log__summary::-webkit-details-marker {
+  display: none;
+}
+
+.admin-log__summary:focus-visible {
+  outline: var(--focus-ring) solid var(--color-focus);
+  outline-offset: -3px;
+  border-radius: var(--radius-md);
+}
+
+.admin-log__time {
+  grid-area: time;
+  color: var(--color-text-muted);
+  font-family: var(--font-display);
+  font-size: var(--fs-sm);
+  white-space: nowrap;
+}
+
+.admin-log__level {
+  grid-area: level;
+}
+
+.admin-log__user {
+  grid-area: user;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--color-text-muted);
+  font-size: var(--fs-sm);
+}
+
+.admin-log__user-link {
+  color: var(--color-text);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.admin-log__user-link:hover {
+  color: var(--color-brand);
+  text-decoration: underline;
+}
+
+.admin-log__preview {
+  grid-area: message;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--color-text);
+}
+
+.admin-log__chevron {
+  grid-area: chevron;
+  justify-self: end;
+}
+
+.admin-log__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  padding: var(--space-md);
+  border-top: var(--border-width) solid var(--color-border);
+}
+
+.admin-log__message {
+  margin: 0;
+  line-height: var(--line-body);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.admin-log__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm) var(--space-md);
+  margin: 0;
+}
+
+.admin-log__meta-item {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2xs);
+  margin: 0;
+}
+
+.admin-log__meta dt {
+  color: var(--color-text-muted);
+  font-size: var(--fs-xs);
+  letter-spacing: var(--tracking-wide);
+  text-transform: uppercase;
+}
+
+.admin-log__meta dd {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--fs-sm);
+}
+
+.admin-log__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.admin-log__link {
+  color: var(--color-brand);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.admin-log__link:hover {
+  text-decoration: underline;
+}
+
+.admin-log__copy {
+  padding: var(--space-2xs) var(--space-sm);
+  font-size: var(--fs-sm);
+}
+
+.admin-log__context {
+  max-height: 20rem;
+  margin: 0;
+  padding: var(--space-sm);
+  overflow: auto;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-high);
+  color: var(--color-text-muted);
+  font-family: ui-monospace, "SFMono-Regular", "Menlo", "Consolas", monospace;
+  font-size: var(--fs-xs);
+  line-height: var(--line-normal);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.admin-log mark {
+  padding: 0 var(--space-3xs);
+  border-radius: var(--space-3xs);
+  color: var(--color-text);
+  background: color-mix(in srgb, var(--color-brand) 32%, transparent);
+}
+
+@media (max-width: 48rem) {
+  .admin-logs-toolbar {
+    justify-content: flex-start;
+  }
+
+  .admin-log__summary {
+    grid-template-columns: auto auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      "time level user chevron"
+      "message message message message";
+    row-gap: var(--space-2xs);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-logs-group__chevron,
+  .admin-log__chevron {
+    transition: none;
+  }
+}
+
+.admin-logs-pagination {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.admin-logs__more {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.admin-logs__more .button {
+  gap: var(--space-2xs);
+}
+
+.admin-logs__more .icon {
+  font-size: var(--size-icon-base);
+}
+
+.admin-logs-status {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--fs-sm);
+}
+
+.admin-logs-status--error {
+  color: var(--color-error);
+}
+
 .log-badge {
   display: inline-flex;
   padding: var(--space-3xs) var(--space-2xs);

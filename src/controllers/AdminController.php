@@ -17,6 +17,7 @@ use App\Repository\RarityRepository;
 use App\Repository\UserRepository;
 use App\Service\CardImageProcessor;
 use App\Service\Cron\CronRunner;
+use App\Service\LogFilterFactory;
 use App\Session;
 use DateTimeImmutable;
 
@@ -24,6 +25,8 @@ final class AdminController extends AppController
 {
     private const USERS_PER_PAGE = 25;
     private const USERS_PER_PAGE_LITE = 12;
+    private const LOGS_PER_PAGE = 50;
+    private const LOGS_PER_PAGE_LITE = 25;
 
     private CardRepository $cardRepository;
     private UserRepository $userRepository;
@@ -561,9 +564,47 @@ final class AdminController extends AppController
         $this->requireRole('admin');
         $this->noCache();
 
+        $filter = LogFilterFactory::fromQuery($_GET);
+
+        $perPage = $this->liteMode() ? self::LOGS_PER_PAGE_LITE : self::LOGS_PER_PAGE;
+        $total = $this->logRepository->count($filter);
+        $pageCount = max(1, (int) ceil($total / $perPage));
+        $page = LogFilterFactory::page($_GET['page'] ?? null, $pageCount);
+        $focusLogId = LogFilterFactory::logId($_GET['log'] ?? null);
+
+        if ($focusLogId !== null) {
+            $focusPage = $this->logRepository->pageForEntry($filter, $focusLogId, $perPage);
+
+            if ($focusPage !== null) {
+                $page = min($focusPage, $pageCount);
+            }
+        }
+
+        $offset = ($page - 1) * $perPage;
+
+        $levelCounts = $this->logRepository->levelCounts($filter);
+        $selectedUser = $filter->getUserId() !== null
+            ? $this->userRepository->findById($filter->getUserId())?->getUsername()
+            : null;
+
         $this->render('admin/logs', [
             'pageTitle' => t('page.admin_logs.title'),
-            'logs' => $this->logRepository->latest(50),
+            'logs' => $this->logRepository->search($filter, $perPage, $offset),
+            'filters' => [
+                'user' => $filter->getUser(),
+                'user_id' => $filter->getUserId(),
+                'level' => $filter->getLevel(),
+                'q' => $filter->getQuery(),
+                'from' => $filter->getFrom()?->format('Y-m-d'),
+                'to' => $filter->getTo()?->format('Y-m-d'),
+            ],
+            'total' => $total,
+            'page' => $page,
+            'pageCount' => $pageCount,
+            'levelCounts' => $levelCounts,
+            'allCount' => array_sum($levelCounts),
+            'selectedUser' => $selectedUser,
+            'focusLogId' => $focusLogId,
         ]);
     }
 

@@ -81,6 +81,7 @@ $pageUrl = static function (int $target) use ($query, $role): string {
                         <tr>
                             <th scope="col"><?= htmlspecialchars(t('common.id'), ENT_QUOTES, 'UTF-8') ?></th>
                             <th scope="col"><?= htmlspecialchars(t('common.username'), ENT_QUOTES, 'UTF-8') ?></th>
+                            <th scope="col"><?= htmlspecialchars(t('admin.users.logs'), ENT_QUOTES, 'UTF-8') ?></th>
                             <th scope="col"><?= htmlspecialchars(t('common.email'), ENT_QUOTES, 'UTF-8') ?></th>
                             <th scope="col"><?= htmlspecialchars(t('common.role'), ENT_QUOTES, 'UTF-8') ?></th>
                             <th scope="col"><?= htmlspecialchars(t('admin.users.registered'), ENT_QUOTES, 'UTF-8') ?></th>
@@ -101,6 +102,9 @@ $pageUrl = static function (int $target) use ($query, $role): string {
                                         ]); ?>
                                         <a class="admin-table__name admin-table__name--link" href="/users/<?= (int) $user->getId() ?>"><?= htmlspecialchars($user->getUsername(), ENT_QUOTES, 'UTF-8') ?></a>
                                     </div>
+                                </td>
+                                <td>
+                                    <a class="admin-table__action admin-table__action--edit" href="/admin/logs?user_id=<?= (int) $user->getId() ?>"><?= htmlspecialchars(t('admin.users.logs'), ENT_QUOTES, 'UTF-8') ?></a>
                                 </td>
                                 <td><span class="admin-table__muted"><?= htmlspecialchars($user->getEmail(), ENT_QUOTES, 'UTF-8') ?></span></td>
                                 <td>

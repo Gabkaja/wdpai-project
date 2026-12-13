@@ -144,7 +144,7 @@ abstract class AppController
             'unauthenticated' => t('api.error.unauthenticated'),
             'csrf_failed' => t('api.error.csrf_failed'),
             'not_found' => $context === 'user' ? t('api.error.not_found_user') : t('api.error.not_found'),
-            'forbidden' => t('api.error.forbidden'),
+            'forbidden' => $context === 'admin' ? t('api.error.forbidden_admin') : t('api.error.forbidden'),
             'insufficient_points' => t('api.error.insufficient_points'),
             'no_unopened_packs' => t('api.error.no_unopened_packs'),
             'kick_not_connected' => t('api.error.kick_not_connected'),
