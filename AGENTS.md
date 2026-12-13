@@ -73,6 +73,7 @@ public/js/api.js              # klient Fetch API (CSRF, timeout, koperta JSON)
 public/js/theme.js            # motyw jasny/ciemny i podgląd hasła
 public/js/sound.js            # hak Web Audio (obecnie placeholder: configure/play nic nie robią)
 public/js/packs/              # moduły strony paczek: index, state, buy, open, settings, history, stage, ui, messages
+public/js/admin/              # moduły panelu admina: grafiki kart, usuwanie karty, filtry i grupowanie logów
 public/views/*.html.php       # widoki (fragmenty treści wstawiane do layoutu)
 public/views/layout.html.php  # wspólny layout (header, content, footer)
 public/views/admin/*.html.php # podstrony panelu admina (karty, użytkownicy, logi)
@@ -257,6 +258,15 @@ Przepływ: **nginx → `public/index.php` → `Routing::dispatch()` → kontrole
 - Walidacja ścisła: typy (liczby całkowite w JSON, nie napisy), zakresy, nieznane pola odrzucane. Nigdy nie zwracaj haszy haseł, tokenów ani komunikatów PDO.
 - Nieobsłużony wyjątek na ścieżce zaczynającej się od `/api/` zwraca JSON 500 (`internal_error`) zamiast strony HTML; szczegóły trafiają do `system_logs`.
 - Reguła Post/Redirect/Get nie dotyczy tras `/api/`.
+
+## Logi systemowe
+
+- `/admin/logs` filtruje po `user`, `user_id`, `level` (`info`, `warning`, `error`), `q` (wiadomość, do 100 znaków), `from`, `to` (`YYYY-MM-DD`) oraz `page`. `log={id}` wskazuje wpis do otwarcia i przewinięcia.
+- Filtrowanie i stronicowanie żyją wyłącznie w `LogFilterFactory` i `LogRepository`; widok nie zna SQL. `pageForEntry()` wyznacza stronę zawierającą wskazany wpis pod aktywnymi filtrami.
+- Wpisy grupuje się po dniach. Domyślnie otwarta jest grupa dzisiejsza, starsze są zwinięte, a przy aktywnym filtrze wszystkie grupy są otwarte. Wpis rozwija pełną wiadomość, id, pełną datę i pretty-printed JSON kontekstu; dostępne są kopiowanie JSON i link do wpisu.
+- Pierwsza strona ma 50 wpisów (25 w lite mode). `Load more` pobiera kolejną stronę z `GET /api/admin/logs` i dopisuje wpisy bez przeładowania; API jest tylko dla admina (401/403) i zwraca m.in. `day`, `day_label`, `time_label`, `context_json`.
+- `q` jest podświetlane przez `<mark>`: serwer escapuje fragmenty i buduje znaczniki, a JS dla doładowanych wpisów używa text nodes i `<mark>`, nigdy `innerHTML`.
+- Linki logów przechodzą przez `live-search.js`; parametr `?log` zostaje w URL, a `MutationObserver` otwiera i przewija do wpisu po podmianie wyników.
 
 ## Frontend (CSS/JS)
 

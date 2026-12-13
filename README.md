@@ -16,7 +16,7 @@ live broadcast, and viewers build their collection and compete on the leaderboar
 | Pack opening result | Read-only opening view (`/packs/{id}`, owner only) with revealed cards, NEW markers, rarity glow and the opening date |
 | JSON API | `/api/packs/buy`, `/api/packs/open`, `/api/settings/packs`, `/api/settings/privacy`, `/api/settings/performance`, `/api/settings/password`, `/api/settings/avatar`, `/api/settings/avatar/delete`, `/api/settings/kick/disconnect`, `/api/packs/history`, `/api/collection` and `/api/users/{id}/collection` (JSON envelope, CSRF on POST; most routes require login, public collections are readable without one) |
 | Leaderboard | Podium and the full collector ranking with avatars, including packs opened per user |
-| Admin panel | Overview with live statistics and log cleanup status, card list with add/edit/delete and artwork upload, users and roles, system logs and Kick bot management (requires `admin` role) |
+| Admin panel | Overview with live statistics and log cleanup status, card list with add/edit/delete and artwork upload, users and roles, filterable system logs with collapsible day groups and entry details, and Kick bot management (requires `admin` role) |
 | Login / register | Login and registration with backend (POST `/login`, POST `/register`), CSRF-protected |
 | Email verification | Registration sends a confirmation link (PHPMailer over SMTP); login is blocked until the address is verified, with a rate-limited resend form |
 | Kick login | Log in with Kick (OAuth 2.1 + PKCE) and connect or disconnect Kick from account settings |
@@ -336,6 +336,14 @@ Catalog, profile and leaderboard filters are GET query parameters rendered on th
 - `/packs` and `/users/{id}` already filter their collections through `/api/collection` and `/api/users/{id}/collection` using `rarity`, `q`, `sort` and `offset`.
 - Catalog, profile and leaderboard filters refresh their results live through `public/js/ui/live-search.js` (debounced search, in-place replacement of `data-live-search-results` regions, `replaceState` for search and `pushState` for filters, `popstate` for back/forward, focus and `aria-busy` preserved).
 
+### Admin logs
+
+`/admin/logs` accepts `user`, `user_id`, `level` (`info`, `warning`, `error`), `q` (message, up to 100 characters), `from` and `to` (`YYYY-MM-DD`), plus `page` and `log` (entry id to focus). Filtering stays in `LogFilterFactory` and `LogRepository`; invalid values are ignored.
+
+Entries are grouped by day: today's group is open by default, older groups are collapsed, and an active filter opens every group. Each entry expands into the full message, id, full timestamp and pretty-printed context JSON, with copy and focus-link actions. `?log={id}` resolves the page containing the entry on the server and opens it after the page loads. `Expand all` / `Collapse all` are client-side only.
+
+Initial pages render 50 entries (25 in lite mode); `Load more` calls `GET /api/admin/logs` with the same filters and appends the next page without a full reload.
+
 ### JSON API
 
 Every `/api/...` route answers JSON only (`Cache-Control: no-store`,
@@ -360,6 +368,7 @@ collection is public. POST routes also require the `X-CSRF-Token` header.
 | `GET` | `/api/packs/history?offset=&limit=` | logged in | `PackApiController::history` | 200, 401 `unauthenticated`, 422 `validation_failed`, 500 `internal_error` |
 | `GET` | `/api/collection?rarity=&q=&sort=&offset=` | logged in | `CollectionApiController::collection` | 200, 401 `unauthenticated`, 422 `validation_failed`, 500 `internal_error` |
 | `GET` | `/api/users/{id}/collection?rarity=&q=&sort=&offset=` | public collection, or owner/admin when private | `CollectionApiController::userCollection` | 200, 403 `forbidden`, 404 `not_found`, 422 `validation_failed`, 500 `internal_error` |
+| `GET` | `/api/admin/logs?user=&user_id=&level=&q=&from=&to=&page=` | admin | `AdminLogsApiController::index` | 200, 401 `unauthenticated`, 403 `forbidden_admin`, 500 `internal_error` |
 
 `GET /api/users/{id}/collection` returns the same payload as `/api/collection` plus
 `data.owner` (`id`, `username`). Access checks run in order: missing user `404`,
@@ -367,6 +376,10 @@ private collection `403`, then filter validation `422`. Private collections are
 visible to the owner and admins; public collections need no session.
 Collection items and pack-opening cards include `image_url` (`null` when the card has
 no artwork).
+
+`GET /api/admin/logs` returns `data.items` with the entry fields plus `time_label`,
+`day`, `day_label` and `context_json` (pretty-printed JSON, `null` when the entry has
+no context), together with `total`, `page`, `page_count`, `has_more` and `next_page`.
 
 ## Project status
 
@@ -661,7 +674,7 @@ Settings are per user in `user_settings` (`user_id` primary key). `UserSettingsR
 | `sound_enabled` | boolean | `true` | Passed to the sound module |
 | `sound_volume` | `0..100` | `70` | Passed to the sound module |
 | `collection_visibility` | `public`, `private` | `public` | Controls whether other users can see the card list on `/users/{id}` and `/api/users/{id}/collection` |
-| `lite_mode` | boolean | `false` | Enables lite mode: disables glows, animations and transitions, and uses a page size of 12 instead of 24 |
+| `lite_mode` | boolean | `false` | Enables lite mode: disables glows, animations and transitions, and uses smaller page sizes (collections 12 instead of 24, admin logs 25 instead of 50) |
 
 The pack opening values are managed on the pack opening settings page (`/settings/packs`) and saved through `POST /api/settings/packs`; the opening flow reads them via `GET /api/settings/packs` at the start of `/packs`. The sound module (`public/js/sound.js`) is currently a placeholder whose `configure()` and `play()` functions do nothing, so no audio is synthesized yet even though the settings are stored. The `collection_visibility` value is managed on `/settings/privacy` through `GET` and `POST /api/settings/privacy`, and is enforced by `GET /api/users/{id}/collection`. The `lite_mode` value is managed on `/settings/performance` through `GET` and `POST /api/settings/performance`.
 
@@ -679,7 +692,7 @@ Get-Content database\10-privacy.sql | docker compose exec -T db sh -c 'psql -U $
 Get-Content database\11-lite-mode.sql | docker compose exec -T db sh -c 'psql -U $POSTGRES_USER -d $POSTGRES_DB'
 ```
 
-With `prefers-reduced-motion: reduce` or lite mode, the CSS disables the reveal/tear transitions and burst animations; in auto mode the stage reveals the remaining cards immediately instead of animating them. Lite mode adds the `is-lite` class to `<html>`, which turns off glows, blur, animations and transitions and replaces rarity glows with 2px rarity-coloured borders. It also shrinks server-side page sizes: collections return 12 items instead of 24 for the logged-in viewer, and the pack history uses 12 instead of 10 both on the initial render and on `Load more`.
+With `prefers-reduced-motion: reduce` or lite mode, the CSS disables the reveal/tear transitions and burst animations; in auto mode the stage reveals the remaining cards immediately instead of animating them. Lite mode adds the `is-lite` class to `<html>`, which turns off glows, blur, animations and transitions and replaces rarity glows with 2px rarity-coloured borders. It also shrinks server-side page sizes: collections return 12 items instead of 24 for the logged-in viewer, the pack history uses 12 instead of 10 both on the initial render and on `Load more`, and `/admin/logs` returns 25 entries instead of 50.
 
 ### Fetch API and JSON API
 
