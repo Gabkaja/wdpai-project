@@ -99,6 +99,13 @@ final class BotSettingsRepository
 
     private function mapRow(array $row): BotSettings
     {
+        $publicUrl = rtrim(trim((string) $row['public_url']), '/');
+        $envPublicUrl = rtrim(trim((string) (getenv('BOT_PUBLIC_URL') ?: '')), '/');
+
+        if ($envPublicUrl !== '' && ($publicUrl === '' || $publicUrl === 'http://localhost:8080')) {
+            $publicUrl = $envPublicUrl;
+        }
+
         return new BotSettings(
             (bool) $row['enabled'],
             (string) $row['command_prefix'],
@@ -120,7 +127,7 @@ final class BotSettingsRepository
             (int) $row['log_retention_days'],
             $row['public_key'] !== null ? (string) $row['public_key'] : null,
             $row['public_key_fetched_at'] !== null ? new DateTimeImmutable((string) $row['public_key_fetched_at']) : null,
-            (string) $row['public_url'],
+            $publicUrl,
             new DateTimeImmutable((string) $row['updated_at']),
         );
     }
