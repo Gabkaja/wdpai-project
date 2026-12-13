@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Service;
 
+use App\Container;
 use App\Model\BotSettings;
 use App\Repository\BotCommandLogRepository;
 use App\Repository\BotCommandRepository;
@@ -16,7 +17,6 @@ use App\Repository\LogRepository;
 use App\Repository\PackRepository;
 use App\Repository\PointTransactionRepository;
 use App\Repository\UnlinkedNoticeRepository;
-use App\Repository\UserRepository;
 use PDO;
 
 final class BotEventProcessor
@@ -188,7 +188,7 @@ final class BotEventProcessor
                 new BotCommandRepository($this->pdo),
                 new BotCommandLogRepository($this->pdo),
                 new UnlinkedNoticeRepository($this->pdo),
-                new UserRepository($this->pdo),
+                Container::userRepository(),
                 new PackRepository($this->pdo, $this->logRepository),
                 new LeaderboardRepository($this->pdo),
                 $this->client,

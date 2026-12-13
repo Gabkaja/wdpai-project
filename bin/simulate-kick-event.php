@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
+use App\Container;
 use App\Database;
 use App\Repository\KickAccountRepository;
-use App\Repository\UserRepository;
 use App\Service\BotEventProcessor;
 
 require dirname(__DIR__) . '/vendor/autoload.php';
@@ -74,7 +74,7 @@ try {
             usage();
         }
 
-        if ((new UserRepository($pdo))->findById((int) $userId) === null) {
+        if (Container::userRepository()->findById((int) $userId) === null) {
             fail('User not found: ' . $userId);
         }
 

@@ -4,10 +4,9 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
-use App\Database;
+use App\Container;
 use App\Repository\LeaderboardRepository;
 use App\Repository\RarityRepository;
-use App\Repository\UserRepository;
 use App\Repository\UserSettingsRepository;
 use App\Service\CollectionAccess;
 
@@ -15,8 +14,8 @@ final class UserProfileController extends AppController
 {
     public function show(int $id): void
     {
-        $pdo = (new Database())->connect();
-        $owner = (new UserRepository($pdo))->findById($id);
+        $pdo = Container::pdo();
+        $owner = Container::userRepository()->findById($id);
 
         if ($owner === null) {
             http_response_code(404);

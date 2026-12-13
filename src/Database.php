@@ -8,6 +8,8 @@ use PDO;
 
 final class Database
 {
+    private static ?PDO $connection = null;
+
     private string $host;
     private string $port;
     private string $dbname;
@@ -33,10 +35,14 @@ final class Database
 
     public function connect(): PDO
     {
+        if (self::$connection !== null) {
+            return self::$connection;
+        }
+
         $dsn = sprintf('pgsql:host=%s;port=%d;dbname=%s', $this->host, (int) $this->port, $this->dbname);
 
         try {
-            return new PDO(
+            self::$connection = new PDO(
                 $dsn,
                 $this->user,
                 $this->password,
@@ -46,6 +52,8 @@ final class Database
                     PDO::ATTR_EMULATE_PREPARES => false,
                 ]
             );
+
+            return self::$connection;
         } catch (\PDOException $exception) {
             error_log($exception->getMessage());
 

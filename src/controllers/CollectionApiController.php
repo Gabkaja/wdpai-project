@@ -4,12 +4,11 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
-use App\Database;
+use App\Container;
 use App\Model\CollectionItem;
 use App\Model\Rarity;
 use App\Repository\CollectionRepository;
 use App\Repository\RarityRepository;
-use App\Repository\UserRepository;
 use App\Repository\UserSettingsRepository;
 use App\Service\CollectionAccess;
 use PDO;
@@ -26,7 +25,7 @@ final class CollectionApiController extends AppController
     {
         $user = $this->requireLoginJson();
 
-        $pdo = (new Database())->connect();
+        $pdo = Container::pdo();
         $limit = $this->pageLimit($pdo, $user->getId());
         $data = $this->collectionData($pdo, $user->getId(), $limit);
 
@@ -38,8 +37,8 @@ final class CollectionApiController extends AppController
 
     public function userCollection(int $id): void
     {
-        $pdo = (new Database())->connect();
-        $owner = (new UserRepository($pdo))->findById($id);
+        $pdo = Container::pdo();
+        $owner = Container::userRepository()->findById($id);
 
         if ($owner === null) {
             $this->jsonError(404, 'not_found', [], 'user');

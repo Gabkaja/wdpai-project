@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
-use App\Database;
+use App\Container;
 use App\Repository\KickAccountRepository;
 use App\Repository\LogRepository;
 use App\Repository\UserRepository;
@@ -23,10 +23,10 @@ final class KickController extends AppController
 
     public function __construct()
     {
-        $pdo = (new Database())->connect();
+        $pdo = Container::pdo();
         $this->kickClient = new KickClient();
         $this->kickAccountRepository = new KickAccountRepository($pdo);
-        $this->userRepository = new UserRepository($pdo);
+        $this->userRepository = Container::userRepository();
         $this->logRepository = new LogRepository($pdo);
     }
 

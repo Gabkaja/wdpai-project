@@ -4,12 +4,11 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
-use App\Database;
+use App\Container;
 use App\Model\PackOpening;
 use App\Model\UserSettings;
 use App\Repository\LogRepository;
 use App\Repository\PackRepository;
-use App\Repository\UserRepository;
 use App\Repository\UserSettingsRepository;
 
 final class PackApiController extends AppController
@@ -36,7 +35,7 @@ final class PackApiController extends AppController
 
         $quantity = $body['quantity'];
 
-        $pdo = (new Database())->connect();
+        $pdo = Container::pdo();
         $repository = new PackRepository($pdo, new LogRepository($pdo));
 
         try {
@@ -81,7 +80,7 @@ final class PackApiController extends AppController
 
         $count = $body['count'];
 
-        $pdo = (new Database())->connect();
+        $pdo = Container::pdo();
         $repository = new PackRepository($pdo, new LogRepository($pdo));
 
         try {
@@ -91,7 +90,7 @@ final class PackApiController extends AppController
         }
 
         $openings = $repository->findOpeningsByIds($user->getId(), $openingIds);
-        $freshUser = (new UserRepository($pdo))->findById($user->getId());
+        $freshUser = Container::userRepository()->findById($user->getId());
 
         $this->json(200, [
             'ok' => true,
@@ -132,7 +131,7 @@ final class PackApiController extends AppController
             $this->jsonError(422, 'validation_failed', $fields);
         }
 
-        $pdo = (new Database())->connect();
+        $pdo = Container::pdo();
         $repository = new UserSettingsRepository($pdo);
         $current = $repository->find($user->getId());
 
@@ -162,7 +161,7 @@ final class PackApiController extends AppController
     {
         $user = $this->requireLoginJson();
 
-        $pdo = (new Database())->connect();
+        $pdo = Container::pdo();
         $settings = (new UserSettingsRepository($pdo))->find($user->getId());
 
         $this->json(200, [
@@ -211,7 +210,7 @@ final class PackApiController extends AppController
             $this->jsonError(422, 'validation_failed', $fields);
         }
 
-        $pdo = (new Database())->connect();
+        $pdo = Container::pdo();
         $repository = new PackRepository($pdo, new LogRepository($pdo));
         $history = $repository->historyByUser($user->getId(), $offset, $limit);
 

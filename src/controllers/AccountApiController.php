@@ -4,10 +4,9 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
-use App\Database;
+use App\Container;
 use App\Repository\KickAccountRepository;
 use App\Repository\LogRepository;
-use App\Repository\UserRepository;
 use App\Repository\UserSettingsRepository;
 use App\Service\AvatarProcessor;
 use App\Session;
@@ -48,8 +47,8 @@ final class AccountApiController extends AppController
             $this->jsonError(422, 'validation_failed', $fields);
         }
 
-        $pdo = (new Database())->connect();
-        $userRepository = new UserRepository($pdo);
+        $pdo = Container::pdo();
+        $userRepository = Container::userRepository();
         $logRepository = new LogRepository($pdo);
 
         $passwordHash = $userRepository->findPasswordHashById($user->getId());
@@ -90,7 +89,7 @@ final class AccountApiController extends AppController
     {
         $user = $this->requireLoginJson();
 
-        $pdo = (new Database())->connect();
+        $pdo = Container::pdo();
         $settings = (new UserSettingsRepository($pdo))->find($user->getId());
 
         $this->json(200, [
@@ -123,7 +122,7 @@ final class AccountApiController extends AppController
 
         $collectionVisibility = $body['collection_visibility'];
 
-        $pdo = (new Database())->connect();
+        $pdo = Container::pdo();
         $repository = new UserSettingsRepository($pdo);
         $current = $repository->find($user->getId());
 
@@ -147,7 +146,7 @@ final class AccountApiController extends AppController
     {
         $user = $this->requireLoginJson();
 
-        $pdo = (new Database())->connect();
+        $pdo = Container::pdo();
         $settings = (new UserSettingsRepository($pdo))->find($user->getId());
 
         $this->json(200, [
@@ -180,7 +179,7 @@ final class AccountApiController extends AppController
 
         $liteMode = $body['lite_mode'];
 
-        $pdo = (new Database())->connect();
+        $pdo = Container::pdo();
         $repository = new UserSettingsRepository($pdo);
         $current = $repository->find($user->getId());
 
@@ -205,9 +204,9 @@ final class AccountApiController extends AppController
         $user = $this->requireLoginJson();
         $this->verifyCsrfJson();
 
-        $pdo = (new Database())->connect();
+        $pdo = Container::pdo();
         $kickAccountRepository = new KickAccountRepository($pdo);
-        $userRepository = new UserRepository($pdo);
+        $userRepository = Container::userRepository();
         $logRepository = new LogRepository($pdo);
 
         if ($kickAccountRepository->findByUserId($user->getId()) === null) {
@@ -302,8 +301,8 @@ final class AccountApiController extends AppController
             }
         }
 
-        $pdo = (new Database())->connect();
-        (new UserRepository($pdo))->updateAvatarPath($user->getId(), 'uploads/avatars/' . $user->getId() . '.webp');
+        $pdo = Container::pdo();
+        (Container::userRepository())->updateAvatarPath($user->getId(), 'uploads/avatars/' . $user->getId() . '.webp');
         (new LogRepository($pdo))->add('info', 'Avatar updated', ['user_id' => $user->getId()], $user->getId());
 
         clearstatcache(true, $target);
@@ -332,8 +331,8 @@ final class AccountApiController extends AppController
             @unlink($target);
         }
 
-        $pdo = (new Database())->connect();
-        (new UserRepository($pdo))->updateAvatarPath($user->getId(), null);
+        $pdo = Container::pdo();
+        (Container::userRepository())->updateAvatarPath($user->getId(), null);
         (new LogRepository($pdo))->add('info', 'Avatar removed', ['user_id' => $user->getId()], $user->getId());
 
         $this->json(200, [
