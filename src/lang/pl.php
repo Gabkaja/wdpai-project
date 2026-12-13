@@ -760,6 +760,7 @@ return [
     'auth.error.password_repeat' => 'Hasła nie są zgodne.',
     'auth.error.registered' => 'Ta nazwa użytkownika lub adres e-mail są już zajęte.',
     'auth.error.invalid_credentials' => 'Nieprawidłowy e-mail lub hasło.',
+    'auth.error.too_many_attempts' => 'Zbyt wiele nieudanych prób logowania. Spróbuj ponownie za kilka minut.',
     'page.verify.title' => 'Potwierdź e-mail',
     'page.verify.resend_title' => 'Wyślij ponownie e-mail weryfikacyjny',
     'verify.success.title' => 'E-mail potwierdzony',

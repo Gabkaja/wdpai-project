@@ -6,10 +6,12 @@ namespace App\Controller;
 
 use App\Container;
 use App\Repository\EmailVerificationRepository;
+use App\Repository\LoginAttemptRepository;
 use App\Repository\LogRepository;
 use App\Repository\UserRepository;
 use App\Service\AuthValidationService;
 use App\Service\EmailVerificationService;
+use App\Service\LoginThrottleService;
 use App\Service\MailService;
 use App\Session;
 
@@ -23,16 +25,22 @@ final class SecurityController extends AppController
 
     private AuthValidationService $validationService;
 
+    private LogRepository $logRepository;
+
+    private LoginThrottleService $throttleService;
+
     public function __construct()
     {
         $pdo = Container::pdo();
         $this->userRepository = Container::userRepository();
+        $this->logRepository = new LogRepository($pdo);
         $this->verificationService = new EmailVerificationService(
             new EmailVerificationRepository($pdo),
             new MailService(),
-            new LogRepository($pdo),
+            $this->logRepository,
         );
         $this->validationService = new AuthValidationService();
+        $this->throttleService = new LoginThrottleService(new LoginAttemptRepository($pdo));
     }
 
     public function login(): void
@@ -124,6 +132,16 @@ final class SecurityController extends AppController
 
         $email = $_POST['email'] ?? '';
         $password = $_POST['password'] ?? '';
+        $ip = $this->clientIp();
+
+        if ($this->throttleService->isBlocked($email, $ip)) {
+            $this->loginError(
+                t('auth.error.too_many_attempts'),
+                $email,
+                429,
+                $this->throttleService->retryAfter()
+            );
+        }
 
         if (strlen($email) > AuthValidationService::EMAIL_MAX) {
             $this->loginError(t('auth.error.email_max', ['max' => AuthValidationService::EMAIL_MAX]), $email);
@@ -137,6 +155,7 @@ final class SecurityController extends AppController
 
         if ($found === null) {
             password_verify($password, self::DUMMY_HASH);
+            $this->registerFailedLogin($email, $ip);
             $this->loginError(t('auth.error.invalid_credentials'), $email);
         }
 
@@ -144,6 +163,7 @@ final class SecurityController extends AppController
         $passwordHash = $found['password_hash'];
 
         if (!password_verify($password, $passwordHash)) {
+            $this->registerFailedLogin($email, $ip);
             $this->loginError(t('auth.error.invalid_credentials'), $email);
         }
 
@@ -166,6 +186,7 @@ final class SecurityController extends AppController
         }
 
         Session::login($user->getId());
+        $this->throttleService->clear($email, $ip);
         $this->redirect('/profile');
     }
 
@@ -176,9 +197,14 @@ final class SecurityController extends AppController
         $this->redirect('/login');
     }
 
-    private function loginError(string $message, string $email): void
+    private function loginError(string $message, string $email, int $status = 422, ?int $retryAfter = null): void
     {
-        http_response_code(422);
+        http_response_code($status);
+
+        if ($retryAfter !== null) {
+            header('Retry-After: ' . $retryAfter);
+        }
+
         $this->noCache();
         $this->render('login', [
             'pageTitle' => t('page.login.title'),
@@ -188,5 +214,21 @@ final class SecurityController extends AppController
             'passwordMax' => AuthValidationService::PASSWORD_MAX,
         ]);
         exit;
+    }
+
+    private function registerFailedLogin(string $email, string $ip): void
+    {
+        $this->throttleService->recordFailure($email, $ip);
+        $this->logRepository->add('warning', 'Failed login attempt', [
+            'email' => $email,
+            'ip' => $ip,
+        ]);
+    }
+
+    private function clientIp(): string
+    {
+        $ip = $_SERVER['REMOTE_ADDR'] ?? '';
+
+        return is_string($ip) && $ip !== '' ? $ip : 'unknown';
     }
 }

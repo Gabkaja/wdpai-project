@@ -28,6 +28,7 @@ final class CronRunner
             new CheckSubscriptionsTask($pdo),
             new PurgeLogsTask($pdo),
             new PurgeEmailTokensTask($pdo),
+            new PurgeLoginAttemptsTask($pdo),
         ];
     }
 

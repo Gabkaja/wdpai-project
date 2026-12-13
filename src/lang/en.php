@@ -718,6 +718,7 @@ return [
     'auth.error.password_repeat' => 'Passwords do not match.',
     'auth.error.registered' => 'This username or e-mail is already registered.',
     'auth.error.invalid_credentials' => 'Invalid email or password.',
+    'auth.error.too_many_attempts' => 'Too many failed login attempts. Try again in a few minutes.',
     'page.verify.title' => 'Confirm your e-mail',
     'page.verify.resend_title' => 'Resend verification e-mail',
     'verify.success.title' => 'E-mail confirmed',
