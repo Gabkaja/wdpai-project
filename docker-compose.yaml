@@ -10,8 +10,6 @@ services:
       HTTPS_PORT: ${APP_PORT:-8080}
     volumes:
       - .:/app/
-    links:
-      - php
     networks:
       - pg-network
   
@@ -128,7 +126,7 @@ services:
       PGADMIN_DEFAULT_EMAIL: ${PGADMIN_DEFAULT_EMAIL}
       PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_DEFAULT_PASSWORD}
     ports:
-      - "${PGADMIN_PORT:-5050}:80"
+      - "127.0.0.1:${PGADMIN_PORT:-5050}:80"
     networks:
       - pg-network
   
@@ -154,4 +152,3 @@ networks:
 
 volumes:
   pg-data:
-  ollama_data:
