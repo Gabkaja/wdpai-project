@@ -10,3 +10,4 @@ public/uploads/avatars/*
 !public/uploads/avatars/.gitkeep
 public/uploads/cards/*
 !public/uploads/cards/.gitkeep
+docker/nginx/certs/*.key

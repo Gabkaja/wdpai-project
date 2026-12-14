@@ -45,6 +45,8 @@ final class SecurityController extends AppController
 
     public function login(): void
     {
+        $this->requireHttps();
+
         if ($this->currentUser() !== null) {
             $this->redirect('/profile');
         }
@@ -59,6 +61,8 @@ final class SecurityController extends AppController
 
     public function register(): void
     {
+        $this->requireHttps();
+
         if ($this->currentUser() !== null) {
             $this->redirect('/profile');
         }
@@ -77,6 +81,7 @@ final class SecurityController extends AppController
 
     public function registerSubmit(): void
     {
+        $this->requireHttps();
         $this->verifyCsrfOrAbort();
 
         $username = $_POST['username'] ?? '';
@@ -128,6 +133,7 @@ final class SecurityController extends AppController
 
     public function loginSubmit(): void
     {
+        $this->requireHttps();
         $this->verifyCsrfOrAbort();
 
         $email = $_POST['email'] ?? '';
@@ -195,6 +201,31 @@ final class SecurityController extends AppController
         $this->verifyCsrfOrAbort();
         Session::logout();
         $this->redirect('/login');
+    }
+
+    private function requireHttps(): void
+    {
+        if (Session::isHttps()) {
+            return;
+        }
+
+        $base = getenv('APP_URL');
+
+        if (!is_string($base) || $base === '') {
+            $host = $_SERVER['HTTP_HOST'] ?? 'localhost';
+            $base = 'https://' . (is_string($host) && $host !== '' ? $host : 'localhost');
+        }
+
+        $base = rtrim($base, '/');
+
+        if (!str_starts_with($base, 'https://')) {
+            $base = (string) preg_replace('/^http:\/\//i', 'https://', $base);
+        }
+
+        $uri = $_SERVER['REQUEST_URI'] ?? '/';
+        $uri = is_string($uri) && $uri !== '' ? $uri : '/';
+
+        $this->redirect($base . $uri);
     }
 
     private function loginError(string $message, string $email, int $status = 422, ?int $retryAfter = null): void

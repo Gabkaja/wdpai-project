@@ -12,21 +12,11 @@ final class Session
             return;
         }
 
-        $secure = false;
-
-        if (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') {
-            $secure = true;
-        }
-
-        if (!empty($_SERVER['HTTP_X_FORWARDED_PROTO']) && strtolower($_SERVER['HTTP_X_FORWARDED_PROTO']) === 'https') {
-            $secure = true;
-        }
-
         session_set_cookie_params([
             'lifetime' => 0,
             'path' => '/',
             'domain' => '',
-            'secure' => $secure,
+            'secure' => true,
             'httponly' => true,
             'samesite' => 'Lax',
         ]);
@@ -35,6 +25,19 @@ final class Session
         ini_set('session.use_only_cookies', '1');
 
         session_start();
+    }
+
+    public static function isHttps(): bool
+    {
+        if (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') {
+            return true;
+        }
+
+        if (!empty($_SERVER['HTTP_X_FORWARDED_PROTO']) && strtolower((string) $_SERVER['HTTP_X_FORWARDED_PROTO']) === 'https') {
+            return true;
+        }
+
+        return false;
     }
 
     public static function userId(): ?int

@@ -4,7 +4,10 @@ services:
       context: .
       dockerfile: docker/nginx/Dockerfile
     ports:
-      - "${APP_PORT:-8080}:80"
+      - "${APP_PORT:-8080}:443"
+      - "${APP_HTTP_PORT:-8081}:80"
+    environment:
+      HTTPS_PORT: ${APP_PORT:-8080}
     volumes:
       - .:/app/
     links:
@@ -63,7 +66,7 @@ services:
       BOT_KICK_BROADCASTER_ID: ${BOT_KICK_BROADCASTER_ID}
       BOT_TOKEN_ENCRYPTION_KEY: ${BOT_TOKEN_ENCRYPTION_KEY}
       BOT_PUBLIC_URL: ${BOT_PUBLIC_URL}
-      APP_URL: ${APP_URL:-http://localhost:8080}
+      APP_URL: ${APP_URL:-https://localhost:8080}
       MAIL_HOST: ${MAIL_HOST:-mailpit}
       MAIL_PORT: ${MAIL_PORT:-1025}
       MAIL_USERNAME: ${MAIL_USERNAME:-}
@@ -136,7 +139,7 @@ services:
       - "http"
       - "--config=/etc/ngrok/ngrok.yml"
       - "--url=${NGROK_DOMAIN}"
-      - "server:80"
+      - "server:443"
     ports:
       - "127.0.0.1:4040:4040"
     environment:
