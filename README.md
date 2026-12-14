@@ -1019,15 +1019,15 @@ Get-Content database\20-card-image.sql | docker compose exec -T db sh -c 'psql -
 | 4 | ✅ Login throttling: 5 failures in 15 minutes block for 15 minutes and return 429 with `Retry-After` (`LoginThrottleService`, `LoginAttemptRepository`). | ✅ Password policy enforced server-side: minimum 8 and maximum 72 characters (`AuthValidationService`). | ✅ Registration rejects an existing e-mail or username before insert (`SecurityController::registerSubmit`, `UserRepository`). | ✅ Output escaped with `htmlspecialchars()` in views such as `login.html.php` and `layout.html.php`. | ✅ Uncaught exceptions render a generic 500 page; details go to `system_logs` (`public/index.php`, `LogRepository`). |
 | 5 | ✅ Correct HTTP statuses: 422 validation, 429 throttle, 403/404/500 (`SecurityController`, `public/index.php`). | ✅ Passwords stay in local controller variables; they are never passed to views, echoed, or `var_dump`ed. | ✅ User queries select explicit columns and map to models without password hashes (`UserRepository::mapRowToUserWithoutPassword`). | ✅ Logout is POST with CSRF, clears `$_SESSION`, calls `session_destroy()` and expires the cookie (`Session::logout`). | ✅ Failed logins are logged to `system_logs` with e-mail and IP but without passwords (`SecurityController::registerFailedLogin`). |
 
-### Weryfikacja
+### Security bingo verification
 
-- `docker compose down -v && docker compose up --build -d` po dodaniu `database/22-login-attempts.sql`; tabela `login_attempts` istnieje, a `docker compose exec -T db psql -U streamrip -d streamrip -c "SELECT count(*) FROM login_attempts;"` zwraca liczbę prób.
-- Pięć nieudanych logowań daje 422, szóste zwraca 429 z `Retry-After: 900`; `login_attempts` rośnie do 5, a `system_logs` zawiera `warning` z kontekstem `{"ip": "...", "email": "..."}` bez hasła.
-- Poprawne logowanie zwraca 302 na `/profile` i czyści licznik prób dla danego e-maila/IP.
-- `curl -I http://localhost:8081/login` zwraca 301 na `https://localhost:8080/login`; `curl -k -s -o /dev/null -w "%{http_code}" https://localhost:8080/login` zwraca 200, a `curl -k -I https://localhost:8080/login` pokazuje nagłówek HSTS i cookie `Secure; HttpOnly; SameSite=Lax`.
-- `curl -s -o /dev/null -w "%{http_code}" https://localhost:8080/login` zwraca 200; ten sam adres przez domenę ngrok również odpowiada (darmowy plan pokazuje stronę ostrzegawczą).
-- `docker compose exec -T php sh -c 'for f in $(find src bin public/views -name "*.php"); do php -l "$f" >/dev/null || exit 1; done; echo LINT_OK'` kończy się `LINT_OK`, a `docker compose exec -T php php bin/check-lang.php` raportuje `OK`.
-- Klucz `docker/nginx/certs/server.key` pozostaje poza repozytorium; commitowany jest tylko publiczny `server.crt` i skrypt `generate.sh`.
+- `docker compose down -v && docker compose up --build -d` after adding `database/22-login-attempts.sql`; the `login_attempts` table exists and `docker compose exec -T db psql -U streamrip -d streamrip -c "SELECT count(*) FROM login_attempts;"` returns the number of attempts.
+- Five failed logins return 422, the sixth returns 429 with `Retry-After: 900`; `login_attempts` grows to 5 and `system_logs` contains a `warning` with context `{"ip": "...", "email": "..."}` and no password.
+- A successful login returns 302 to `/profile` and clears the attempt counter for that e-mail/IP.
+- `curl -I http://localhost:8081/login` returns 301 to `https://localhost:8080/login`; `curl -k -s -o /dev/null -w "%{http_code}" https://localhost:8080/login` returns 200, and `curl -k -I https://localhost:8080/login` shows the HSTS header and a `Secure; HttpOnly; SameSite=Lax` cookie.
+- `curl -s -o /dev/null -w "%{http_code}" https://localhost:8080/login` returns 200; the same address through the ngrok domain also responds (the free plan shows an interstitial).
+- `docker compose exec -T php sh -c 'for f in $(find src bin public/views -name "*.php"); do php -l "$f" >/dev/null || exit 1; done; echo LINT_OK'` ends with `LINT_OK`, and `docker compose exec -T php php bin/check-lang.php` reports `OK`.
+- The `docker/nginx/certs/server.key` key stays outside the repository; only the public `server.crt` and the `generate.sh` script are committed.
 
 ## Verification
 
