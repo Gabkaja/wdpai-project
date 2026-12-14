@@ -4,9 +4,8 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
-use App\Database;
+use App\Container;
 use App\Model\User;
-use App\Repository\UserRepository;
 use App\Repository\UserSettingsRepository;
 use App\Service\AvatarProcessor;
 use App\Session;
@@ -23,9 +22,7 @@ abstract class AppController
             return null;
         }
 
-        $pdo = (new Database())->connect();
-        $userRepository = new UserRepository($pdo);
-        $user = $userRepository->findById($userId);
+        $user = Container::userRepository()->findById($userId);
 
         if ($user === null) {
             Session::logout();
@@ -219,7 +216,7 @@ abstract class AppController
         }
 
         try {
-            $pdo = (new Database())->connect();
+            $pdo = Container::pdo();
             self::$resolvedLiteMode = (new UserSettingsRepository($pdo))->find($userId)->isLiteMode();
         } catch (\Throwable) {
             self::$resolvedLiteMode = false;

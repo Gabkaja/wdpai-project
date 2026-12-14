@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
-use App\Database;
+use App\Container;
 use App\Model\Card;
 use App\Model\Rarity;
 use App\Model\User;
@@ -38,9 +38,9 @@ final class AdminController extends AppController
 
     public function __construct()
     {
-        $pdo = (new Database())->connect();
+        $pdo = Container::pdo();
         $this->cardRepository = new CardRepository($pdo);
-        $this->userRepository = new UserRepository($pdo);
+        $this->userRepository = Container::userRepository();
         $this->logRepository = new LogRepository($pdo);
         $this->rarityRepository = new RarityRepository($pdo);
         $this->packRepository = new PackRepository($pdo, $this->logRepository);

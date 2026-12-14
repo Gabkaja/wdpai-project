@@ -66,7 +66,7 @@
                         </div>
                         <div class="auth-form__input-wrap">
                             <span class="icon auth-form__input-icon" aria-hidden="true">key</span>
-                            <input class="auth-form__input auth-form__input--trailing" type="password" id="reg-password" name="password" placeholder="<?= htmlspecialchars(t('auth.placeholder.password'), ENT_QUOTES, 'UTF-8') ?>" required minlength="<?= $passwordMin ?>" autocomplete="new-password" aria-describedby="reg-password-hint<?= isset($errors['password']) ? ' reg-password-error' : '' ?>"<?= isset($errors['password']) ? ' aria-invalid="true"' : '' ?>>
+                            <input class="auth-form__input auth-form__input--trailing" type="password" id="reg-password" name="password" placeholder="<?= htmlspecialchars(t('auth.placeholder.password'), ENT_QUOTES, 'UTF-8') ?>" required minlength="<?= $passwordMin ?>" maxlength="<?= (int) $passwordMax ?>" autocomplete="new-password" aria-describedby="reg-password-hint<?= isset($errors['password']) ? ' reg-password-error' : '' ?>"<?= isset($errors['password']) ? ' aria-invalid="true"' : '' ?>>
                             <span class="icon auth-form__input-trailing" aria-hidden="true">visibility</span>
                         </div>
                         <?php if (isset($errors['password'])): ?>
@@ -81,7 +81,7 @@
                         </div>
                         <div class="auth-form__input-wrap">
                             <span class="icon auth-form__input-icon" aria-hidden="true">key</span>
-                            <input class="auth-form__input auth-form__input--trailing" type="password" id="reg-password-repeat" name="password_repeat" placeholder="<?= htmlspecialchars(t('auth.placeholder.password'), ENT_QUOTES, 'UTF-8') ?>" required minlength="<?= $passwordMin ?>" autocomplete="new-password" aria-describedby="reg-password-repeat-hint<?= isset($errors['password_repeat']) ? ' reg-password-repeat-error' : '' ?>"<?= isset($errors['password_repeat']) ? ' aria-invalid="true"' : '' ?>>
+                            <input class="auth-form__input auth-form__input--trailing" type="password" id="reg-password-repeat" name="password_repeat" placeholder="<?= htmlspecialchars(t('auth.placeholder.password'), ENT_QUOTES, 'UTF-8') ?>" required minlength="<?= $passwordMin ?>" maxlength="<?= (int) $passwordMax ?>" autocomplete="new-password" aria-describedby="reg-password-repeat-hint<?= isset($errors['password_repeat']) ? ' reg-password-repeat-error' : '' ?>"<?= isset($errors['password_repeat']) ? ' aria-invalid="true"' : '' ?>>
                             <span class="icon auth-form__input-trailing" aria-hidden="true">visibility</span>
                         </div>
                         <?php if (isset($errors['password_repeat'])): ?>

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
-use App\Database;
+use App\Container;
 use App\Repository\EmailVerificationRepository;
 use App\Repository\LogRepository;
 use App\Repository\UserRepository;
@@ -22,8 +22,8 @@ final class EmailVerificationController extends AppController
 
     public function __construct()
     {
-        $pdo = (new Database())->connect();
-        $this->userRepository = new UserRepository($pdo);
+        $pdo = Container::pdo();
+        $this->userRepository = Container::userRepository();
         $this->verificationRepository = new EmailVerificationRepository($pdo);
         $this->verificationService = new EmailVerificationService(
             $this->verificationRepository,
