@@ -20,11 +20,26 @@ bez frameworka: własny router, kontrolery i widoki `.html.php`.
 
 ## Uruchomienie
 
+Przed pierwszym buildem wygeneruj lokalny certyfikat (klucz `docker/nginx/certs/server.key` jest poza repozytorium):
+
+```bash
+sh docker/nginx/certs/generate.sh
+```
+
+Jeśli host nie ma `openssl`, użyj kontenera:
+
+```bash
+docker run --rm -v "$PWD/docker/nginx/certs:/certs" alpine:3.20 sh -c "apk add --no-cache openssl >/dev/null && sh /certs/generate.sh"
+```
+
+Następnie:
+
 ```bash
 docker compose up --build -d
 ```
 
-Aplikacja: http://localhost:8080 (port nadpisuje `APP_PORT`).
+Aplikacja: https://localhost:8080 (HTTPS na porcie `APP_PORT`). HTTP na
+http://localhost:8081 (`APP_HTTP_PORT`) przekierowuje na HTTPS.
 
 Jednorazowa usługa `composer` instaluje zależności do `vendor/` przed startem
 `php` i `cron`, więc świeży klon nie wymaga lokalnego Composera ani
@@ -47,11 +62,8 @@ potrzebne tylko po zmianach autoload/namespace.
 
 ## Ngrok i wystawienie publiczne
 
-- Usługa `ngrok` w `docker-compose.yaml` tuneluje `server:80` na statyczną domenę z
-  `NGROK_DOMAIN`. Uruchamia się ją przez `docker compose up -d ngrok`.
-- Polecenie agenta to `["http", "--url=${NGROK_DOMAIN}", "server:80"]`; `--domain`
-  jest przestarzałe. `NGROK_AUTHTOKEN` i `NGROK_DOMAIN` czyta wyłącznie usługa
-  `ngrok`, nie kontener `php`.
+- Usługa `ngrok` w `docker-compose.yaml` tuneluje `server:443` (HTTPS) na statyczną domenę z `NGROK_DOMAIN`. Uruchamia się ją przez `docker compose up -d ngrok`.
+- Polecenie agenta to `["http", "--url=${NGROK_DOMAIN}", "server:443"]`; ngrok sam używa HTTPS dla portu 443 i nie weryfikuje self-signed certyfikatu upstream. `--domain` jest przestarzałe. `NGROK_AUTHTOKEN` i `NGROK_DOMAIN` czyta wyłącznie usługa `ngrok`, nie kontener `php`.
 - Token i domena żyją tylko w `.env`. Token nieprawidłowy/obcięty powoduje pętlę
   restartów (`ERR_NGROK_105`); domena musi być zarezerwowana na koncie ngrok
   (**Domains**), inaczej tunel nie wstanie. Darmowy plan pokazuje przeglądarce
@@ -90,10 +102,14 @@ src/Repository/PackRepository.php           # kupno i otwieranie paczek, histori
 src/Repository/UserSettingsRepository.php   # ustawienia otwierania per użytkownik
 src/Repository/RarityRepository.php         # rzadkości i szanse (LEFT JOIN cards)
 src/Repository/EmailVerificationRepository.php # tokeny weryfikacji e-mail (hash SHA-256, TTL, jednorazowość, cooldown)
+src/Repository/LoginAttemptRepository.php # nieudane logowania do throttlingu
+src/Service/AuthValidationService.php # walidacja rejestracji i limitów wejścia
+src/Service/LoginThrottleService.php  # progi blokady logowania (5/900 s)
 src/Service/MailService.php   # transport SMTP PHPMailera konfigurowany z MAIL_*
 src/Service/EmailVerificationService.php # wystawianie tokenów, lokalizowany e-mail weryfikacyjny
 src/controllers/EmailVerificationController.php # strona weryfikacji i ponownego wysłania
-src/Database.php              # fabryka połączenia PDO
+src/Container.php             # współdzielone PDO i UserRepository
+src/Database.php              # fabryka połączenia PDO (statyczny cache)
 database/                     # numerowane skrypty SQL (schemat, widoki, dane startowe)
 database/07-pack-stock-and-settings.sql # users.unopened_packs, pack_purchases, user_settings, is_new
 database/08-pack-purchase-limit.sql     # pack_settings.max_purchase_packs
@@ -106,6 +122,7 @@ database/17-bot-public-url-and-notices.sql # public_url i bot_unlinked_notices
 database/18-bot-command-log-reason.sql # reason, delivery_type i http_status w logu komend
 database/19-email-verification.sql # users.email_verified_at i email_verification_tokens
 database/20-card-image.sql # cards.image_path
+database/22-login-attempts.sql # login_attempts (throttling logowania)
 src/Service/CardImageProcessor.php # walidacja grafiki karty, crop 600x840, WebP, zapis i usuwanie
 src/Service/KickBotClient.php # OAuth bota, wysyłka czatu, subskrypcje zdarzeń
 src/Service/BotEventProcessor.php # punkty, komendy i status live z webhooka
@@ -121,6 +138,7 @@ src/Service/Cron/             # zadania cron (purge, refresh token, subskrypcje)
 bin/cron.php                  # punkt wejścia crona
 bin/simulate-kick-event.php   # lokalna symulacja zdarzeń Kick
 docker/cron/                  # crontab dla usługi cron
+docker/nginx/certs/           # self-signed certyfikat (server.key poza repo)
 docker/ngrok/ngrok.yml        # konfiguracja agenta ngrok
 docker/                       # konfiguracja nginx, php, db
 ```
@@ -159,7 +177,7 @@ Przepływ: **nginx → `public/index.php` → `Routing::dispatch()` → kontrole
 - SQL wolno pisać tylko w `src/Repository/`. Kontrolery i widoki nie znają PDO ani SQL.
 - Każde zapytanie z wartością spoza kodu: `prepare()` + `execute()` z nazwanymi parametrami. Zakaz konkatenacji i interpolacji. `query()` tylko dla stałych zapytań bez parametrów.
 - Modele w `src/Model/` (`App\Model`): `final`, bez PDO i SQL, typy jawne. Repozytorium mapuje wiersz na model w prywatnej metodzie `mapRowTo<Model>`. Nie twórz katalogów `src/models` ani `src/repositories`.
-- Repozytoria dostają `PDO` przez konstruktor. Kontroler tworzy połączenie raz (`(new Database())->connect()`) i przekazuje je repozytoriom.
+- Repozytoria dostają `PDO` przez konstruktor. `App\Database::connect()` cache'uje połączenie, a kontrolery pobierają wspólne `PDO` i `UserRepository` przez `App\Container` (`pdo()`, `userRepository()`), zamiast tworzyć nowe instancje.
 - Schemat i dane startowe: `database/NN-nazwa.sql`, montowane do `/docker-entrypoint-initdb.d`. Wykonują się tylko przy pustym wolumenie (`docker compose down -v`, potem `docker compose up --build -d`). Zmianę schematu po scommitowaniu zapisuj w nowym pliku z kolejnym numerem.
 - Konwencje SQL: słowa kluczowe wielkimi literami, nazwy w `snake_case`, tabele w liczbie mnogiej, klucze główne `GENERATED ALWAYS AS IDENTITY`, `TIMESTAMPTZ` dla dat, każdy klucz obcy z jawnym `ON DELETE`, nazwane ograniczenia (`<tabela>_<kolumna>_check`).
 - Transakcje (`beginTransaction()`, `commit()`, `rollBack()`) tylko w repozytoriach; przy wyjątku `rollBack()` i ponowny `throw`.
@@ -170,14 +188,25 @@ Przepływ: **nginx → `public/index.php` → `Routing::dispatch()` → kontrole
 ## Sesje i uwierzytelnianie
 
 - Sesje natywne PHP, uruchamiane wyłącznie przez klasę `App\Session` (`src/Session.php`). Nie wołaj `session_start()` nigdzie indziej.
-- Ustawienia cookie sesji: `HttpOnly`, `SameSite=Lax`, `Secure` gdy żądanie idzie przez HTTPS, `session.use_strict_mode=1`, `session.use_only_cookies=1`.
-- W sesji przechowuj wyłącznie `user_id` (int) i token CSRF. Rola i dane użytkownika są za każdym razem odczytywane z bazy przez `UserRepository`. Nigdy nie ufaj roli ani id pochodzącym z POST, GET, cookie ani nagłówków.
-- Po udanym logowaniu: `session_regenerate_id(true)`. Wylogowanie: wyczyszczenie `$_SESSION`, `session_destroy()` i wygaszenie cookie sesji.
+- Ustawienia cookie sesji: `HttpOnly`, `SameSite=Lax`, `Secure`, `session.use_strict_mode=1`, `session.use_only_cookies=1`.
+- HTTPS wymusza Nginx (port 80 → 301 na 443) oraz `SecurityController::requireHttps()` na trasach logowania i rejestracji. `Session::isHttps()` rozpoznaje `HTTPS` i `X-Forwarded-Proto`.
+- W sesji przechowuj wyłącznie `user_id` (int) i token CSRF. Rola i dane użytkownika są za każdym razem odczytywane z bazy przez `UserRepository` pobierany z `App\Container`. Nigdy nie ufaj roli ani id pochodzącym z POST, GET, cookie ani nagłówków.
+- Po udanym logowaniu: `session_regenerate_id(true)`. Wylogowanie jest trasą POST z CSRF: wyczyszczenie `$_SESSION`, `session_destroy()` i wygaszenie cookie sesji.
+- Walidacja wejścia żyje w `App\Service\AuthValidationService`: e-mail max 255 znaków, hasło 8-72 znaki, nazwa użytkownika 3-50 znaków. Limity są egzekwowane po stronie serwera i odzwierciedlone w `maxlength` formularzy.
+- Throttling logowania: `App\Service\LoginThrottleService` i `App\Repository\LoginAttemptRepository` (`login_attempts`) blokują parę IP/e-mail na 15 minut po 5 nieudanych próbach w 15 minut (HTTP 429 z `Retry-After: 900`); udane logowanie czyści licznik. Nieudane próby trafiają do `system_logs` jako `warning` z e-mailem i IP, nigdy z hasłem.
+- Wpisy `login_attempts` starsze niż 30 dni usuwa `PurgeLoginAttemptsTask` (cron `15 4 * * *`).
 - Hasła wyłącznie przez `password_hash(..., PASSWORD_DEFAULT)` i `password_verify(...)`. Błędne logowanie zwraca ten sam ogólny komunikat niezależnie od tego, czy e-mail istnieje.
 - Każda trasa POST wymaga ważnego tokenu CSRF (pole ukryte `csrf_token`, porównanie przez `hash_equals`). Wylogowanie jest trasą POST.
 - Ochrona tras: `AppController::requireLogin()` i `AppController::requireRole(string $role)`. Niezalogowany → przekierowanie na `/login`; zalogowany bez wymaganej roli → 403. Strony chronione wysyłają `Cache-Control: no-store`.
 - Po udanym POST zawsze przekierowanie (Post/Redirect/Get). Przy błędach walidacji: ponowne wyrenderowanie formularza ze statusem 422.
 - Trasy POST rejestruje się tak jak GET, w `public/index.php`.
+
+## HTTPS
+
+- Nginx nasłuchuje na 443 z certyfikatem `docker/nginx/certs/server.crt` i kluczem `server.key`; klucz jest ignorowany przez git, commitowane są certyfikat i `generate.sh`.
+- Port 80 (`APP_HTTP_PORT`) zwraca 301 na `https://$host:APP_PORT` (`HTTPS_PORT` w kontenerze).
+- Nginx ustawia HSTS, `fastcgi_param HTTPS on` i `X-Forwarded-Proto https`; trasy logowania i rejestracji dodatkowo wymuszają HTTPS przez `SecurityController::requireHttps()`.
+- Cookie sesji ma zawsze `Secure`; lokalny self-signed certyfikat wymaga jednorazowej akceptacji w przeglądarce.
 
 ## Weryfikacja e-mail
 
@@ -337,9 +366,11 @@ analizy. Przed uznaniem zadania za gotowe:
 
 1. Sprawdź składnię zmienionych plików: `php -l <plik>` (lokalnie lub w kontenerze).
 2. Jeśli zmieniałeś autoload/namespace: `docker compose exec -T php composer dump-autoload`.
-3. Przetestuj ręcznie dotknięte trasy pod http://localhost:8080.
-4. Po zmianie `database/*.sql`: `docker compose down -v && docker compose up --build -d`, potem sprawdź strukturę przez `docker compose exec db psql`.
+3. Przetestuj ręcznie dotknięte trasy pod https://localhost:8080; HTTP na http://localhost:8081 musi zwracać 301.
+4. Po zmianie `database/*.sql`: `docker compose down -v && docker compose up --build -d`, potem sprawdź strukturę przez `docker compose exec -T db psql`.
 5. Uruchom `docker compose exec -T php php bin/check-lang.php` po zmianach tekstów.
+6. Po zmianach auth sprawdź, że 5 nieudanych logowań daje 429 z `Retry-After: 900`, `login_attempts` rośnie, a `system_logs` nie zawiera hasła.
+7. Po zmianach HTTPS sprawdź certyfikat, cookie `Secure; HttpOnly; SameSite=Lax` i nagłówek HSTS przez `curl -k -I https://localhost:8080/login`; `docker/nginx/certs/server.key` nie może trafić do repo.
 
 Jeśli dodasz narzędzia (PHPUnit, PHPStan, linter) — zaktualizuj tę sekcję.
 

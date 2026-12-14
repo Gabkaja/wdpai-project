@@ -42,6 +42,7 @@ Docker with Docker Compose is required. Create a `.env` file in the project root
 
 ```dotenv
 APP_PORT=8080
+APP_HTTP_PORT=8081
 APP_ENV=production
 APP_DEBUG=false
 POSTGRES_PORT=5433
@@ -55,14 +56,14 @@ PGADMIN_DEFAULT_EMAIL=admin@example.com
 PGADMIN_DEFAULT_PASSWORD=change-me
 KICK_CLIENT_ID=your-kick-client-id
 KICK_CLIENT_SECRET=your-kick-client-secret
-KICK_REDIRECT_URI=http://localhost:8080/auth/kick/callback
+KICK_REDIRECT_URI=https://localhost:8080/auth/kick/callback
 BOT_KICK_CLIENT_ID=your-bot-client-id
 BOT_KICK_CLIENT_SECRET=your-bot-client-secret
-BOT_KICK_REDIRECT_URI=http://localhost:8080/admin/bot/callback
+BOT_KICK_REDIRECT_URI=https://localhost:8080/admin/bot/callback
 BOT_KICK_BROADCASTER_ID=
 BOT_TOKEN_ENCRYPTION_KEY=generate-a-long-random-string
-BOT_PUBLIC_URL=http://localhost:8080
-APP_URL=http://localhost:8080
+BOT_PUBLIC_URL=https://localhost:8080
+APP_URL=https://localhost:8080
 MAIL_HOST=mailpit
 MAIL_PORT=1025
 MAIL_USERNAME=
@@ -92,13 +93,29 @@ MAIL_FROM_NAME=StreamRip
 (SMTPS, usually port 465). Leave `MAIL_USERNAME` and `MAIL_PASSWORD` empty to
 disable SMTP authentication (as with Mailpit).
 
+Nginx needs a certificate before the first build. Generate a self-signed pair for
+local development (the private key is ignored by git and never committed):
+
+```bash
+sh docker/nginx/certs/generate.sh
+```
+
+If `openssl` is not installed on the host, run the same script through a container:
+
+```bash
+docker run --rm -v "$PWD/docker/nginx/certs:/certs" alpine:3.20 sh -c "apk add --no-cache openssl >/dev/null && sh /certs/generate.sh"
+```
+
 Then:
 
 ```bash
 docker compose up --build -d
 ```
 
-Application: http://localhost:8080 (port follows `APP_PORT`).
+Application: https://localhost:8080 (port follows `APP_PORT`). Plain HTTP on
+http://localhost:8081 (`APP_HTTP_PORT`) redirects to HTTPS. The browser warns about
+the self-signed certificate until you accept it; production deployments terminate
+TLS with a trusted certificate on the same ports.
 
 The one-shot `composer` service installs dependencies into `vendor/` before
 `php` and `cron` start, so a fresh clone does not need a local `composer` or a
@@ -113,7 +130,7 @@ When the tunnel runs, the ngrok web inspector is available at http://localhost:4
 
 ### Public access via ngrok
 
-The `ngrok` service in `docker-compose.yaml` tunnels `server:80` to a static
+The `ngrok` service in `docker-compose.yaml` tunnels `server:443` (HTTPS) to a static
 ngrok domain, so the app can be reached from the internet. Set `NGROK_AUTHTOKEN`
 and `NGROK_DOMAIN` in `.env`, then start it with:
 
@@ -143,7 +160,7 @@ Exposing the app publicly is paired with these safeguards:
 - Authorization to `/admin` is handled by application sessions and roles; no Basic Auth
   is added at the tunnel level.
 
-Before using Kick login, register a Kick app at https://kick.com/settings/developer. Set its redirect URI to the exact callback used by the deployment: `http://localhost:8080/auth/kick/callback` locally or `https://<public-domain>/auth/kick/callback` when the app is exposed through ngrok; the value must match `KICK_REDIRECT_URI` in `.env` character for character. Copy the app's client ID and client secret into `.env` as `KICK_CLIENT_ID` and `KICK_CLIENT_SECRET`.
+Before using Kick login, register a Kick app at https://kick.com/settings/developer. Set its redirect URI to the exact callback used by the deployment: `https://localhost:8080/auth/kick/callback` locally or `https://<public-domain>/auth/kick/callback` when the app is exposed through ngrok; the value must match `KICK_REDIRECT_URI` in `.env` character for character. Copy the app's client ID and client secret into `.env` as `KICK_CLIENT_ID` and `KICK_CLIENT_SECRET`.
 
 For a public deployment, `BOT_KICK_REDIRECT_URI` must use the same public domain with `/admin/bot/callback`, and `BOT_PUBLIC_URL` must be the public HTTPS base URL. Register that bot callback in the bot's Kick app as well. A `localhost` callback only works in the browser running on the Docker host; it cannot complete the flow from another device.
 
@@ -185,7 +202,8 @@ public/img/flags/             # language flag SVGs (GB, PL)
 src/Routing.php               # route registration and dispatch
 src/controllers/              # controllers (App\Controller namespace)
 src/Model/                    # data models (App\Model namespace)
-src/Database.php              # PDO connection factory
+src/Database.php              # PDO connection factory with a static cache
+src/Container.php             # shared PDO and UserRepository accessors
 src/Session.php               # native PHP session management (start, login, logout, CSRF, Kick OAuth state)
 src/Translator.php            # translation lookup, plural rules and JS catalog
 src/Formatter.php             # localized date, datetime, number and percent formatting
@@ -193,6 +211,8 @@ src/i18n.php                  # global t(), tn(), format_* and current_lang() he
 src/lang/                     # language catalogs (en, pl)
 src/Service/                  # external service clients
 src/Service/KickClient.php    # Kick OAuth 2.1 client (authorize URL, token exchange, current user)
+src/Service/AuthValidationService.php # shared login/registration validation and input limits
+src/Service/LoginThrottleService.php  # failed-login thresholds and block duration
 src/Service/MailService.php   # PHPMailer SMTP transport configured from MAIL_* environment variables
 src/Service/EmailVerificationService.php # verification token issuing, localized e-mail composition and sending
 src/Service/CardImageProcessor.php # card artwork validation, 600x840 crop, WebP encoding, storage and deletion
@@ -202,10 +222,11 @@ src/Repository/UserSettingsRepository.php   # per-user pack opening settings
 src/Repository/RarityRepository.php         # rarities and drop odds (LEFT JOIN cards)
 src/Repository/KickAccountRepository.php    # kick_accounts table access
 src/Repository/EmailVerificationRepository.php # verification tokens (SHA-256 hash, TTL, single use, resend cooldown)
+src/Repository/LoginAttemptRepository.php # failed login attempts for throttling
 src/controllers/EmailVerificationController.php # verify link and rate-limited resend pages
 bin/check-lang.php            # language catalog checks (keys, placeholders, plurals, unused keys)
 bin/check-format.php          # localized date/number/percent formatter checks
-bin/cron.php                  # cron entry point (purge-events, refresh-token, check-subscriptions, purge-logs, purge-email-tokens)
+bin/cron.php                  # cron entry point (purge-events, refresh-token, check-subscriptions, purge-logs, purge-email-tokens, purge-login-attempts)
 bin/simulate-kick-event.php   # local Kick event simulation (chat, live, link, unlink)
 src/Service/KickBotClient.php # Kick bot OAuth, chat sending and event subscriptions
 src/Service/BotEventProcessor.php # chat points, commands and live status from webhook payloads
@@ -236,7 +257,9 @@ database/17-bot-public-url-and-notices.sql # public_url and unlinked notices
 database/18-bot-command-log-reason.sql # command log reason, delivery type and HTTP status
 database/19-email-verification.sql # users.email_verified_at and email_verification_tokens
 database/20-card-image.sql          # cards.image_path
+database/22-login-attempts.sql      # login_attempts for login throttling
 docker/cron/root              # crontab for the cron service
+docker/nginx/certs/           # self-signed certificate; server.key stays outside git
 docker/ngrok/ngrok.yml        # ngrok agent configuration
 docker/                       # nginx, php, db, cron and ngrok configuration
 ```
@@ -405,10 +428,13 @@ The project is under active development. Known placeholders:
 ### Sessions
 
 - Sessions are native PHP, started exclusively through `App\Session` (`src/Session.php`). `session_start()` is not called anywhere else.
-- Session cookie settings: `HttpOnly`, `SameSite=Lax`, `Secure` when the request goes over HTTPS, `session.use_strict_mode=1`, `session.use_only_cookies=1`.
-- The session stores only `user_id` (int) and the CSRF token. The user's role and other data are read from the database on every request through `App\Repository\UserRepository`. Role or id coming from POST, GET, cookie, or headers are never trusted.
-- After successful login: `session_regenerate_id(true)`. Logout: clears `$_SESSION`, calls `session_destroy()`, and expires the session cookie.
+- Session cookie settings: `HttpOnly`, `SameSite=Lax`, `Secure`, `session.use_strict_mode=1`, `session.use_only_cookies=1`. Plain HTTP is redirected to HTTPS by Nginx, and login/registration additionally enforce HTTPS in `SecurityController::requireHttps()`.
+- The session stores only `user_id` (int) and the CSRF token. The user's role and other data are read from the database on every request through `App\Repository\UserRepository` obtained from `App\Container`. Role or id coming from POST, GET, cookie, or headers are never trusted.
+- After successful login: `session_regenerate_id(true)`. Logout is a POST with CSRF and clears `$_SESSION`, calls `session_destroy()`, and expires the session cookie.
 - Protected pages send `Cache-Control: no-store`.
+- Login is throttled: five failed attempts within 15 minutes block the IP/e-mail pair for 15 minutes with HTTP 429 and `Retry-After`. Attempts are stored in `login_attempts` and purged after 30 days by the `purge-login-attempts` cron task.
+- Failed logins are written to `system_logs` with the e-mail and IP only; the password is never logged, echoed, or passed to a view.
+- Input lengths are enforced server-side by `App\Service\AuthValidationService` (e-mail max 255, password 8-72 characters) and mirrored with `maxlength` in the forms.
 
 ### Passwords
 
@@ -983,13 +1009,35 @@ On PowerShell:
 Get-Content database\20-card-image.sql | docker compose exec -T db sh -c 'psql -U $POSTGRES_USER -d $POSTGRES_DB'
 ```
 
+## Security Bingo
+
+| | A | B | C | D | E |
+|---|---|---|---|---|---|
+| 1 | ✅ SQL injection: every query in `src/Repository` uses `prepare()`/`execute()` with bound parameters (`UserRepository::findById`). | ✅ No account enumeration: unknown e-mail and wrong password share `auth.error.invalid_credentials` (`SecurityController::loginSubmit`). | ✅ Server-side e-mail format validation with `FILTER_VALIDATE_EMAIL` and max 255 characters (`AuthValidationService::validateRegistration`). | ✅ Repository dependency injection: one shared `PDO` and `UserRepository` through `App\Container::userRepository()`. | ✅ Login and registration are HTTPS-only: Nginx redirects port 80 to 443 and `SecurityController::requireHttps()` rejects plain HTTP. |
+| 2 | ✅ Login and registration use POST for state changes; GET only renders the form (`public/index.php`, `SecurityController`). | ✅ Login form carries a hidden `csrf_token`, verified by `AppController::verifyCsrfOrAbort()`. | ✅ Registration form carries a hidden `csrf_token`, verified by `AppController::verifyCsrfOrAbort()`. | ✅ Input max lengths: `EMAIL_MAX`/`PASSWORD_MAX` in `AuthValidationService`, controller checks and `maxlength` in `login.html.php`/`register.html.php`. | ✅ Passwords hashed with `password_hash()` and checked with `password_verify()` (`SecurityController`, `AccountApiController`). |
+| 3 | ✅ Failed-login audit stores only e-mail and IP, never the password (`SecurityController::registerFailedLogin`). | ✅ Session id regenerated after login with `session_regenerate_id(true)` (`Session::login`). | ✅ Session cookie is `HttpOnly` (`Session::start`). | ✅ Session cookie is `Secure` (`Session::start`). | ✅ Session cookie uses `SameSite=Lax` (`Session::start`). |
+| 4 | ✅ Login throttling: 5 failures in 15 minutes block for 15 minutes and return 429 with `Retry-After` (`LoginThrottleService`, `LoginAttemptRepository`). | ✅ Password policy enforced server-side: minimum 8 and maximum 72 characters (`AuthValidationService`). | ✅ Registration rejects an existing e-mail or username before insert (`SecurityController::registerSubmit`, `UserRepository`). | ✅ Output escaped with `htmlspecialchars()` in views such as `login.html.php` and `layout.html.php`. | ✅ Uncaught exceptions render a generic 500 page; details go to `system_logs` (`public/index.php`, `LogRepository`). |
+| 5 | ✅ Correct HTTP statuses: 422 validation, 429 throttle, 403/404/500 (`SecurityController`, `public/index.php`). | ✅ Passwords stay in local controller variables; they are never passed to views, echoed, or `var_dump`ed. | ✅ User queries select explicit columns and map to models without password hashes (`UserRepository::mapRowToUserWithoutPassword`). | ✅ Logout is POST with CSRF, clears `$_SESSION`, calls `session_destroy()` and expires the cookie (`Session::logout`). | ✅ Failed logins are logged to `system_logs` with e-mail and IP but without passwords (`SecurityController::registerFailedLogin`). |
+
+### Weryfikacja
+
+- `docker compose down -v && docker compose up --build -d` po dodaniu `database/22-login-attempts.sql`; tabela `login_attempts` istnieje, a `docker compose exec -T db psql -U streamrip -d streamrip -c "SELECT count(*) FROM login_attempts;"` zwraca liczbę prób.
+- Pięć nieudanych logowań daje 422, szóste zwraca 429 z `Retry-After: 900`; `login_attempts` rośnie do 5, a `system_logs` zawiera `warning` z kontekstem `{"ip": "...", "email": "..."}` bez hasła.
+- Poprawne logowanie zwraca 302 na `/profile` i czyści licznik prób dla danego e-maila/IP.
+- `curl -I http://localhost:8081/login` zwraca 301 na `https://localhost:8080/login`; `curl -k -s -o /dev/null -w "%{http_code}" https://localhost:8080/login` zwraca 200, a `curl -k -I https://localhost:8080/login` pokazuje nagłówek HSTS i cookie `Secure; HttpOnly; SameSite=Lax`.
+- `curl -s -o /dev/null -w "%{http_code}" https://localhost:8080/login` zwraca 200; ten sam adres przez domenę ngrok również odpowiada (darmowy plan pokazuje stronę ostrzegawczą).
+- `docker compose exec -T php sh -c 'for f in $(find src bin public/views -name "*.php"); do php -l "$f" >/dev/null || exit 1; done; echo LINT_OK'` kończy się `LINT_OK`, a `docker compose exec -T php php bin/check-lang.php` raportuje `OK`.
+- Klucz `docker/nginx/certs/server.key` pozostaje poza repozytorium; commitowany jest tylko publiczny `server.crt` i skrypt `generate.sh`.
+
 ## Verification
 
 There is no test framework or configured linter. Before committing:
 
 1. Run `php -l <file>` on changed files (locally or inside the container).
-2. Run `docker compose exec php composer dump-autoload` after autoload/namespace changes.
-3. Manually test the touched routes at http://localhost:8080.
+2. Run `docker compose exec -T php composer dump-autoload` after autoload/namespace changes.
+3. Run `docker compose exec -T php php bin/check-lang.php` after changing visible texts.
+4. After a schema change run `docker compose down -v && docker compose up --build -d` and inspect the structure with `docker compose exec db psql`.
+5. Manually test the touched routes at https://localhost:8080 (plain HTTP on http://localhost:8081 redirects).
 
 ## Development guidelines
 
