@@ -1,4 +1,4 @@
-    <main>
+    <div>
         <h1><?= htmlspecialchars(t('cards.heading'), ENT_QUOTES, 'UTF-8') ?></h1>
 
         <section aria-labelledby="cards-heading">
@@ -58,4 +58,4 @@
             </div>
             <p class="visually-hidden" role="status" aria-live="polite" aria-atomic="true" data-live-search-announcer></p>
         </section>
-    </main>
+    </div>

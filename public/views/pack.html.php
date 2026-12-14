@@ -1,4 +1,4 @@
-    <main class="pack-page">
+    <div class="pack-page">
         <?php $flash = $flash ?? null; ?>
         <?php if ($flash !== null): ?>
             <div class="auth-alert<?= $flash['type'] === 'error' ? ' auth-alert--error' : '' ?>" role="alert">
@@ -62,4 +62,4 @@
                 </ul>
             </div>
         </section>
-    </main>
+    </div>

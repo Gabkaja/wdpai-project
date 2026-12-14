@@ -1,4 +1,4 @@
-    <main class="auth">
+    <div class="auth">
         <section class="auth__panel" aria-labelledby="auth-title">
             <div class="auth__body">
                 <span class="auth__logo">
@@ -104,4 +104,4 @@
             </div>
             <span class="auth-drop__badge"><?= htmlspecialchars(t('auth.drop.pull'), ENT_QUOTES, 'UTF-8') ?></span>
         </aside>
-    </main>
+    </div>

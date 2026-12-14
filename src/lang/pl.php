@@ -39,6 +39,7 @@ return [
     'nav.admin' => 'Administrator',
     'nav.toggle_label' => 'Przełącz nawigację',
     'nav.main_label' => 'Nawigacja główna',
+    'a11y.skip_to_content' => 'Przejdź do treści',
     'theme.switch_to_dark' => 'Przełącz na ciemny motyw',
     'theme.switch_to_light' => 'Przełącz na jasny motyw',
     'footer.nav_label' => 'Nawigacja w stopce',

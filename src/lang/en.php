@@ -37,6 +37,7 @@ return [
     'nav.admin' => 'Admin',
     'nav.toggle_label' => 'Toggle navigation',
     'nav.main_label' => 'Main navigation',
+    'a11y.skip_to_content' => 'Skip to main content',
     'theme.switch_to_dark' => 'Switch to dark theme',
     'theme.switch_to_light' => 'Switch to light theme',
     'footer.nav_label' => 'Footer navigation',

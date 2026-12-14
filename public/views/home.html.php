@@ -1,4 +1,4 @@
-    <main class="stack">
+    <div class="stack">
         <h1 class="visually-hidden"><?= htmlspecialchars(t('home.heading'), ENT_QUOTES, 'UTF-8') ?></h1>
 
         <section class="stream-banner" aria-labelledby="stream-title">
@@ -112,4 +112,4 @@
             </div>
             <p class="visually-hidden" role="status" aria-live="polite" aria-atomic="true" data-live-search-announcer></p>
         </section>
-    </main>
+    </div>

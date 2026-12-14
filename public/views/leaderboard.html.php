@@ -1,4 +1,4 @@
-    <main class="leaderboard">
+    <div class="leaderboard">
         <section class="stream-banner leaderboard-hero" aria-labelledby="leaderboard-title">
             <div class="stream-banner__inner">
                 <div class="stream-banner__info">
@@ -213,4 +213,4 @@
             </div>
         </section>
         <p class="visually-hidden" role="status" aria-live="polite" aria-atomic="true" data-live-search-announcer></p>
-    </main>
+    </div>

@@ -1,4 +1,4 @@
-    <main class="auth">
+    <div class="auth">
         <section class="auth__panel" aria-labelledby="verify-resend-title">
             <div class="auth__body">
                 <span class="auth__logo">
@@ -39,4 +39,4 @@
                 <p class="auth__switch"><?= htmlspecialchars(t('verify.resend.login'), ENT_QUOTES, 'UTF-8') ?> <a href="/login"><?= htmlspecialchars(t('verify.resend.login_link'), ENT_QUOTES, 'UTF-8') ?></a>.</p>
             </div>
         </section>
-    </main>
+    </div>

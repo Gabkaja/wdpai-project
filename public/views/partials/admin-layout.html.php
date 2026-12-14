@@ -1,4 +1,4 @@
-<main class="admin-layout">
+<div class="admin-layout">
     <aside class="admin-layout__sidebar">
         <nav class="admin-layout__nav" aria-label="<?= htmlspecialchars(t('admin.nav.label'), ENT_QUOTES, 'UTF-8') ?>">
             <ul class="admin-layout__list" role="list">
@@ -25,4 +25,4 @@
     <div class="admin-layout__content">
         <?= $content ?>
     </div>
-</main>
+</div>

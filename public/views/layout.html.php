@@ -33,9 +33,12 @@
     <script type="module" src="/js/ui/index.js"></script>
 </head>
 <body>
+    <a class="skip-link" href="#main-content"><?= htmlspecialchars(t('a11y.skip_to_content'), ENT_QUOTES, 'UTF-8') ?></a>
     <?php $this->partial('header', ['currentUser' => $currentUser ?? null]); ?>
 
-    <?= $content ?>
+    <main id="main-content" class="site-main" tabindex="-1">
+        <?= $content ?>
+    </main>
 
     <?php $this->partial('footer'); ?>
 </body>

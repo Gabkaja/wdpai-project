@@ -1,4 +1,4 @@
-<main class="packs" data-packs-root
+<div class="packs" data-packs-root
     data-cost="<?= (int) $packSettings['cost_points'] ?>"
     data-max-bulk="<?= (int) $packSettings['max_bulk_packs'] ?>"
     data-max-purchase="<?= (int) $packSettings['max_purchase_packs'] ?>"
@@ -303,5 +303,5 @@
             <div class="packs__reveal"></div>
         </div>
     </section>
-</main>
+</div>
 <script type="module" src="/js/packs/index.js"></script>

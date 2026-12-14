@@ -1,4 +1,4 @@
-    <main class="card-detail">
+    <div class="card-detail">
         <nav class="breadcrumb" aria-label="<?= htmlspecialchars(t('card.breadcrumb_label'), ENT_QUOTES, 'UTF-8') ?>">
             <ol>
                 <li><a href="/"><?= htmlspecialchars(t('nav.catalog'), ENT_QUOTES, 'UTF-8') ?></a></li>
@@ -96,4 +96,4 @@
                 </li>
             </ul>
         </section>
-    </main>
+    </div>

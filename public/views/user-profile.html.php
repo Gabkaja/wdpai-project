@@ -1,4 +1,4 @@
-    <main class="profile">
+    <div class="profile">
         <?php $roleLabel = $role === 'admin' ? t('role.admin') : t('role.viewer'); ?>
         <section class="player-card" aria-labelledby="player-title">
             <header class="player-card__header">
@@ -134,4 +134,4 @@
                 <p class="user-collection__private"><?= htmlspecialchars(t('user_profile.collection.private'), ENT_QUOTES, 'UTF-8') ?></p>
             </section>
         <?php endif; ?>
-    </main>
+    </div>

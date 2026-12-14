@@ -1,4 +1,4 @@
-    <main class="stack">
+    <div class="stack">
         <section class="stream-banner" aria-labelledby="about-title">
             <div class="stream-banner__inner">
                 <div class="stream-banner__info">
@@ -77,4 +77,4 @@
                 <a class="button button--primary" href="/"><?= htmlspecialchars(t('about.cta'), ENT_QUOTES, 'UTF-8') ?></a>
             </p>
         </section>
-    </main>
+    </div>

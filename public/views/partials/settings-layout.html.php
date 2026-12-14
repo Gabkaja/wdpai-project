@@ -1,4 +1,4 @@
-<main class="settings">
+<div class="settings">
     <aside class="settings__sidebar">
         <nav class="settings__nav" aria-label="<?= htmlspecialchars(t('settings.nav.label'), ENT_QUOTES, 'UTF-8') ?>">
             <ul class="settings__list" role="list">
@@ -21,4 +21,4 @@
     <div class="settings__content">
         <?= $content ?>
     </div>
-</main>
+</div>

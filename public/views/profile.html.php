@@ -1,4 +1,4 @@
-    <main class="profile">
+    <div class="profile">
         <?php $flash = $flash ?? null; ?>
         <?php $avatarPath = $avatarPath ?? null; ?>
         <?php $avatarUrl = $avatarUrl ?? null; ?>
@@ -197,4 +197,4 @@
             </section>
 
         </div>
-    </main>
+    </div>

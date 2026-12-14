@@ -1,4 +1,4 @@
-    <main class="auth">
+    <div class="auth">
         <section class="auth__panel" aria-labelledby="verify-title">
             <div class="auth__body">
                 <span class="auth__logo">
@@ -22,4 +22,4 @@
                 <?php endif; ?>
             </div>
         </section>
-    </main>
+    </div>
