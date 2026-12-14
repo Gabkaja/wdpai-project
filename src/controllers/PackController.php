@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
-use App\Database;
+use App\Container;
 use App\Repository\LogRepository;
 use App\Repository\PackRepository;
 use App\Repository\RarityRepository;
@@ -17,7 +17,7 @@ final class PackController extends AppController
         $user = $this->requireLogin();
         $this->noCache();
 
-        $pdo = (new Database())->connect();
+        $pdo = Container::pdo();
         $packRepository = new PackRepository($pdo, new LogRepository($pdo));
         $rarityRepository = new RarityRepository($pdo);
         $userSettingsRepository = new UserSettingsRepository($pdo);
@@ -50,7 +50,7 @@ final class PackController extends AppController
 
         $openingId = (int) $id;
 
-        $pdo = (new Database())->connect();
+        $pdo = Container::pdo();
         $packRepository = new PackRepository($pdo, new LogRepository($pdo));
 
         $opening = $packRepository->findOpening($openingId);

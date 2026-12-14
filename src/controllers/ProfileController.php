@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
-use App\Database;
+use App\Container;
 use App\Repository\CollectionRepository;
 use App\Repository\LeaderboardRepository;
 
@@ -21,7 +21,7 @@ final class ProfileController extends AppController
         $filter = $_GET['filter'] ?? 'all';
         $filter = is_string($filter) && in_array($filter, ['all', 'owned'], true) ? $filter : 'all';
 
-        $pdo = (new Database())->connect();
+        $pdo = Container::pdo();
         $collectionRepository = new CollectionRepository($pdo);
         $summary = $collectionRepository->collectionSummary($user->getId());
         $collection = $collectionRepository->forUser($user->getId(), $sort, $filter === 'owned');

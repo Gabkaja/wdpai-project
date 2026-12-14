@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
-use App\Database;
+use App\Container;
 use App\Repository\LeaderboardRepository;
 
 final class LeaderboardController extends AppController
@@ -13,7 +13,7 @@ final class LeaderboardController extends AppController
 
     public function __construct()
     {
-        $this->leaderboardRepository = new LeaderboardRepository((new Database())->connect());
+        $this->leaderboardRepository = new LeaderboardRepository(Container::pdo());
     }
 
     public function index(): void

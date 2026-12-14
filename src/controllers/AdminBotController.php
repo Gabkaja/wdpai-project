@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
-use App\Database;
+use App\Container;
 use App\Model\BotSettings;
 use App\Repository\BotCommandLogRepository;
 use App\Repository\BotCommandRepository;
@@ -33,7 +33,7 @@ final class AdminBotController extends AppController
 
     public function __construct()
     {
-        $this->pdo = (new Database())->connect();
+        $this->pdo = Container::pdo();
         $this->settingsRepository = new BotSettingsRepository($this->pdo);
         $this->credentialsRepository = new BotCredentialsRepository($this->pdo);
         $this->commandRepository = new BotCommandRepository($this->pdo);

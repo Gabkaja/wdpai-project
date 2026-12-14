@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
-use App\Database;
+use App\Container;
 use App\Repository\KickAccountRepository;
 use App\Repository\UserSettingsRepository;
 
@@ -19,7 +19,7 @@ final class SettingsController extends AppController
     public function account(): void
     {
         $user = $this->requireLogin();
-        $pdo = (new Database())->connect();
+        $pdo = Container::pdo();
         $kickAccount = (new KickAccountRepository($pdo))->findByUserId($user->getId());
 
         $this->render('settings/account', [
@@ -33,7 +33,7 @@ final class SettingsController extends AppController
     public function packs(): void
     {
         $user = $this->requireLogin();
-        $pdo = (new Database())->connect();
+        $pdo = Container::pdo();
         $userSettings = (new UserSettingsRepository($pdo))->find($user->getId());
 
         $this->render('settings/packs', [
@@ -46,7 +46,7 @@ final class SettingsController extends AppController
     public function privacy(): void
     {
         $user = $this->requireLogin();
-        $pdo = (new Database())->connect();
+        $pdo = Container::pdo();
         $userSettings = (new UserSettingsRepository($pdo))->find($user->getId());
 
         $this->render('settings/privacy', [
@@ -60,7 +60,7 @@ final class SettingsController extends AppController
     public function performance(): void
     {
         $user = $this->requireLogin();
-        $pdo = (new Database())->connect();
+        $pdo = Container::pdo();
         $userSettings = (new UserSettingsRepository($pdo))->find($user->getId());
 
         $this->render('settings/performance', [

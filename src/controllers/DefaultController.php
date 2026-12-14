@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
-use App\Database;
+use App\Container;
 use App\Repository\CardRepository;
 use App\Repository\RarityRepository;
 use App\Service\KickClient;
@@ -13,7 +13,7 @@ final class DefaultController extends AppController
 {
     public function index(): void
     {
-        $pdo = (new Database())->connect();
+        $pdo = Container::pdo();
         $cardRepository = new CardRepository($pdo);
         $rarityRepository = new RarityRepository($pdo);
 

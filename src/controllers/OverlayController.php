@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
-use App\Database;
+use App\Container;
 use App\Repository\CardRepository;
 
 final class OverlayController extends AppController
 {
     public function index(): void
     {
-        $pdo = (new Database())->connect();
+        $pdo = Container::pdo();
         $repository = new CardRepository($pdo);
 
         $dropSeeds = [

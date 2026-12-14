@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
-use App\Database;
+use App\Container;
 use App\Repository\CardRepository;
 use App\Repository\RarityRepository;
 
@@ -16,7 +16,7 @@ final class CardController extends AppController
 
     public function __construct()
     {
-        $pdo = (new Database())->connect();
+        $pdo = Container::pdo();
         $this->cardRepository = new CardRepository($pdo);
         $this->rarityRepository = new RarityRepository($pdo);
     }

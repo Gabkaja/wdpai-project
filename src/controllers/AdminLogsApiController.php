@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
-use App\Database;
+use App\Container;
 use App\Model\LogEntry;
 use App\Repository\LogRepository;
 use App\Service\LogFilterFactory;
@@ -25,7 +25,7 @@ final class AdminLogsApiController extends AppController
 
         $filter = LogFilterFactory::fromQuery($_GET);
 
-        $pdo = (new Database())->connect();
+        $pdo = Container::pdo();
         $repository = new LogRepository($pdo);
 
         $perPage = $this->liteMode() ? self::PER_PAGE_LITE : self::PER_PAGE;

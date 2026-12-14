@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
-use App\Database;
+use App\Container;
 use App\Repository\BotSettingsRepository;
 use App\Repository\LogRepository;
 use App\Service\BotEventProcessor;
@@ -44,7 +44,7 @@ final class KickWebhookController extends AppController
             $this->json(400, ['ok' => false, 'error' => ['code' => 'invalid_json']]);
         }
 
-        $pdo = (new Database())->connect();
+        $pdo = Container::pdo();
 
         try {
             $verifier = new KickWebhookVerifier(new BotSettingsRepository($pdo), new KickBotClient());
@@ -84,7 +84,7 @@ final class KickWebhookController extends AppController
     private function logRejection(?string $eventType, string $reason, ?PDO $pdo = null): void
     {
         try {
-            $pdo ??= (new Database())->connect();
+            $pdo ??= Container::pdo();
             (new LogRepository($pdo))->add('warning', 'Kick webhook rejected', [
                 'reason' => $reason,
                 'event_type' => $eventType,
