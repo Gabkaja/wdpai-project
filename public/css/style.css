@@ -7760,3 +7760,198 @@ main {
     text-shadow: none;
   }
 }
+
+/* 20. Card preview dialog
+   -------------------------------------------------------------------------- */
+.card-preview {
+  width: min(56rem, calc(100vw - 2rem));
+  max-width: none;
+  max-height: calc(100dvh - 2rem);
+  margin: auto;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-low);
+  color: var(--color-text);
+  box-shadow: var(--shadow-banner);
+}
+
+.card-preview::backdrop {
+  background: rgb(0 0 0 / 0.68);
+  backdrop-filter: blur(4px);
+}
+
+body.card-preview-open {
+  overflow: hidden;
+}
+
+.card-preview__panel {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-lg);
+  max-height: calc(100dvh - 2rem);
+  padding: var(--space-lg);
+  overflow-y: auto;
+}
+
+.card-preview__close {
+  position: absolute;
+  top: var(--space-sm);
+  right: var(--space-sm);
+  z-index: 3;
+}
+
+.card-preview__stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-sm);
+  min-width: 0;
+}
+
+.card-preview__card {
+  position: relative;
+  width: min(100%, 21rem);
+  aspect-ratio: 5 / 7;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--rarity) 45%, transparent);
+  border-radius: var(--radius-lg);
+  background: var(--rarity-media);
+  box-shadow: var(--rarity-card-shadow, var(--shadow-card));
+}
+
+.card-preview__card > .card-art {
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  border-radius: 0;
+  object-fit: cover;
+}
+
+.card-preview__card:focus-visible {
+  outline: var(--focus-ring) solid var(--color-focus);
+  outline-offset: 4px;
+}
+
+.card-preview__hint {
+  max-width: 22rem;
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--fs-xs);
+  line-height: var(--line-normal);
+  text-align: center;
+}
+
+.card-preview__hint[hidden] {
+  display: none;
+}
+
+.card-preview__info {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-md);
+  min-width: 0;
+  padding-right: var(--space-xl);
+}
+
+.card-preview__rarity {
+  align-self: flex-start;
+}
+
+.card-preview__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--fs-3xl);
+  font-weight: 800;
+  line-height: var(--line-heading);
+  letter-spacing: var(--tracking-tight);
+}
+
+.card-preview__description {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--fs-lg);
+  line-height: var(--line-body);
+}
+
+.card-preview__description[hidden] {
+  display: none;
+}
+
+.card-preview__facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-sm);
+  width: 100%;
+  margin: 0;
+}
+
+.card-preview__fact {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3xs);
+  padding: var(--space-sm);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-container);
+}
+
+.card-preview__fact[hidden] {
+  display: none;
+}
+
+.card-preview__fact dt {
+  color: var(--color-text-muted);
+  font-family: var(--font-display);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  letter-spacing: var(--tracking-wide);
+  text-transform: uppercase;
+}
+
+.card-preview__fact dd {
+  margin: 0;
+  font-size: var(--fs-md);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.card-preview__details {
+  align-self: flex-start;
+  text-decoration: none;
+}
+
+@media (min-width: 48rem) {
+  .card-preview__panel {
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+    align-items: center;
+    gap: var(--space-xl);
+    padding: var(--space-xl);
+  }
+
+  .card-preview__card {
+    width: min(100%, 23rem);
+  }
+}
+
+@media (max-width: 40rem) {
+  .card-preview__panel {
+    padding: var(--space-md);
+  }
+
+  .card-preview__info {
+    padding-right: 0;
+  }
+}
+
+.is-lite .card-preview::backdrop {
+  backdrop-filter: none;
+}
+
+.is-lite .card-preview__card {
+  border: 2px solid var(--rarity);
+  box-shadow: none;
+}
