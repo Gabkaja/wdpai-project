@@ -100,8 +100,6 @@ return [
     'profile.collection.filters_label' => 'Collection filters',
     'profile.collection.filter_all' => 'All {count}',
     'profile.collection.filter_owned' => 'Owned {count}',
-    'profile.collection.quantity' => '{count}x owned',
-    'profile.collection.rarity_value' => 'Rarity: {name}',
     'profile.collection.acquired' => 'Acquired: {date}',
     'profile.collection.not_owned' => 'Not owned yet',
     'profile.collection.empty' => 'No cards yet. Open a pack to start your collection.',
@@ -908,4 +906,6 @@ return [
     'js.collection.empty_private' => 'This collection is private.',
     'js.collection.load_more' => 'Load more',
     'js.collection.quantity' => '×{count}',
+    'js.collection.acquired' => 'Acquired: {date}',
+    'js.collection.not_owned' => 'Not owned yet',
 ];

@@ -1,6 +1,6 @@
 import { api } from '../api.js';
 import { t } from '../i18n.js';
-import { createCollectionItem, readRarityLevels } from '../shared/collection-item.js';
+import { createCardTile } from '../shared/card-tile.js';
 import { messageFor } from '../packs/messages.js';
 
 (() => {
@@ -11,7 +11,6 @@ import { messageFor } from '../packs/messages.js';
 
     const userId = section.getAttribute('data-user-id');
     const list = section.querySelector('[data-collection-list]');
-    const template = section.querySelector('template[data-template="collection-item"]');
     const raritySelect = section.querySelector('#user-collection-rarity');
     const sortSelect = section.querySelector('#user-collection-sort');
     const searchInput = section.querySelector('#user-collection-search');
@@ -23,8 +22,6 @@ import { messageFor } from '../packs/messages.js';
     const errorMessage = section.querySelector('.collection__error-message');
     const retryBtn = section.querySelector('.collection__retry');
     const live = section.querySelector('[data-user-collection-live]');
-
-    const rarityLevels = readRarityLevels(document);
 
     if (loadingEl) {
         loadingEl.textContent = t('js.collection.loading');
@@ -100,7 +97,7 @@ import { messageFor } from '../packs/messages.js';
     function renderItems(items) {
         const fragment = document.createDocumentFragment();
         for (const item of items) {
-            fragment.appendChild(createCollectionItem(template, item, rarityLevels));
+            fragment.appendChild(createCardTile(item));
         }
         list.appendChild(fragment);
     }
@@ -175,7 +172,7 @@ import { messageFor } from '../packs/messages.js';
         }
     }
 
-    if (list && template && raritySelect && sortSelect && searchInput && loadMore) {
+    if (list && raritySelect && sortSelect && searchInput && loadMore) {
         let debounceTimer = null;
 
         raritySelect.addEventListener('change', () => {

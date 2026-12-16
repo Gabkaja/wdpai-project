@@ -2,6 +2,7 @@ import { play } from '../sound.js';
 import { t, tn } from '../i18n.js';
 import { announce } from './ui.js';
 import { prefersReducedEffects } from '../ui/lite.js';
+import { createCardArt } from '../shared/card-art.js';
 
 const TIME = {
     tear: 700,
@@ -106,7 +107,7 @@ function createCard(openingIndex, cardIndex, entry) {
     const level = cardLevel(card);
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = `pack-card pack-card--level-${level}`;
+    btn.className = `pack-card pack-card--level-${level} rarity-${card.rarity_code}`;
     const total = openings[openingIndex].cards.length;
     btn.setAttribute('aria-label', t('js.stage.reveal_card', { position: cardIndex + 1, total }));
     btn.dataset.opening = String(openingIndex);
@@ -122,23 +123,9 @@ function createCard(openingIndex, cardIndex, entry) {
     const front = document.createElement('div');
     front.className = 'pack-card__face pack-card__face--front';
 
-    let media;
-
-    if (card.image_url) {
-        media = document.createElement('img');
-        media.className = 'pack-card__image';
-        media.src = card.image_url;
-        media.alt = card.name;
-        media.width = 600;
-        media.height = 840;
-        media.loading = 'lazy';
-        media.decoding = 'async';
-    } else {
-        media = document.createElement('span');
-        media.className = 'pack-card__icon icon';
-        media.setAttribute('aria-hidden', 'true');
-        media.textContent = card.icon;
-    }
+    const media = document.createElement('span');
+    media.className = 'pack-card__art';
+    media.appendChild(createCardArt(card));
 
     const title = document.createElement('h3');
     title.className = 'pack-card__title';

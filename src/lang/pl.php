@@ -102,8 +102,6 @@ return [
     'profile.collection.filters_label' => 'Filtry kolekcji',
     'profile.collection.filter_all' => 'Wszystkie {count}',
     'profile.collection.filter_owned' => 'Posiadane {count}',
-    'profile.collection.quantity' => '{count} szt.',
-    'profile.collection.rarity_value' => 'Rzadkość: {name}',
     'profile.collection.acquired' => 'Pozyskano: {date}',
     'profile.collection.not_owned' => 'Jeszcze nie posiadasz',
     'profile.collection.empty' => 'Nie masz jeszcze kart. Otwórz paczkę, aby zacząć kolekcję.',
@@ -962,4 +960,6 @@ return [
     'js.collection.empty_private' => 'Ta kolekcja jest prywatna.',
     'js.collection.load_more' => 'Pokaż więcej',
     'js.collection.quantity' => '×{count}',
+    'js.collection.acquired' => 'Pozyskano: {date}',
+    'js.collection.not_owned' => 'Jeszcze nie posiadasz',
 ];

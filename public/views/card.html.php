@@ -7,18 +7,11 @@
             </ol>
         </nav>
 
-        <?php $imageUrl = $this->cardImageUrl($card->getImagePath()); ?>
-        <article class="card-detail__panel rarity-<?= htmlspecialchars($card->getRarityCode()) ?>">
+        <article class="card-detail__panel rarity-<?= htmlspecialchars($card->getRarityCode(), ENT_QUOTES, 'UTF-8') ?>">
             <div class="card-detail__media">
                 <span class="card-detail__code">#<?= htmlspecialchars($card->getCode()) ?></span>
                 <span class="card-detail__rarity"><?= htmlspecialchars($card->getRarityName()) ?></span>
-                <?php if ($imageUrl !== null): ?>
-                    <img class="card-detail__image" src="<?= htmlspecialchars($imageUrl, ENT_QUOTES, 'UTF-8') ?>" alt="<?= htmlspecialchars($card->getName(), ENT_QUOTES, 'UTF-8') ?>" width="600" height="840" decoding="async">
-                <?php else: ?>
-                    <span class="card-detail__icon">
-                        <span class="icon" aria-hidden="true"><?= htmlspecialchars($card->getIcon()) ?></span>
-                    </span>
-                <?php endif; ?>
+                <?php $this->partial('card-art', ['card' => $card, 'loading' => 'eager']); ?>
             </div>
 
             <div class="card-detail__body">
