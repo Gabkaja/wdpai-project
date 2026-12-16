@@ -93,7 +93,13 @@ function schedulePose(pose) {
 }
 
 function restPose() {
-    schedulePose({ rx: 0, ry: 0, shineX: 50, shineY: 50, shineOpacity: 0 });
+    schedulePose({
+        rx: 0,
+        ry: 0,
+        shineX: targetPose.shineX,
+        shineY: targetPose.shineY,
+        shineOpacity: 0,
+    });
 }
 
 function shineBase() {
