@@ -1,6 +1,6 @@
 import { api } from '../api.js';
 import { t } from '../i18n.js';
-import { createCollectionItem, readRarityLevels } from '../shared/collection-item.js';
+import { createCardTile } from '../shared/card-tile.js';
 import { messageFor } from './messages.js';
 import { announce } from './ui.js';
 
@@ -15,10 +15,7 @@ import { announce } from './ui.js';
         return;
     }
 
-    const rarityMap = readRarityLevels();
-
     const list = section.querySelector('[data-collection-list]');
-    const template = section.querySelector('template[data-template="collection-item"]');
     const raritySelect = section.querySelector('#collection-rarity');
     const sortSelect = section.querySelector('#collection-sort');
     const searchInput = section.querySelector('#collection-search');
@@ -117,7 +114,7 @@ import { announce } from './ui.js';
     function renderItems(items) {
         const fragment = document.createDocumentFragment();
         for (const item of items) {
-            fragment.appendChild(createCollectionItem(template, item, rarityMap));
+            fragment.appendChild(createCardTile(item));
         }
         list.appendChild(fragment);
     }
@@ -182,7 +179,7 @@ import { announce } from './ui.js';
         }
     }
 
-    if (list && template && raritySelect && sortSelect && searchInput) {
+    if (list && raritySelect && sortSelect && searchInput) {
         let debounceTimer = null;
 
         raritySelect.addEventListener('change', () => {

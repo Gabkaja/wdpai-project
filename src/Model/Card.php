@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Model;
 
+use App\Service\CardArtwork;
+
 final class Card
 {
     private readonly int $id;
@@ -16,6 +18,7 @@ final class Card
     private readonly string $description;
     private readonly string $createdAt;
     private readonly ?string $imagePath;
+    private readonly ?string $imageUrl;
 
     public function __construct(
         int $id,
@@ -39,6 +42,7 @@ final class Card
         $this->description = $description;
         $this->createdAt = $createdAt;
         $this->imagePath = $imagePath;
+        $this->imageUrl = CardArtwork::url($code, $imagePath);
     }
 
     public function getId(): int
@@ -89,5 +93,10 @@ final class Card
     public function getImagePath(): ?string
     {
         return $this->imagePath;
+    }
+
+    public function getImageUrl(): ?string
+    {
+        return $this->imageUrl;
     }
 }

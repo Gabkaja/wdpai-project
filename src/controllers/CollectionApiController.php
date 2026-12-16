@@ -131,11 +131,13 @@ final class CollectionApiController extends AppController
                 'name' => $item->getCard()->getName(),
                 'code' => $item->getCard()->getCode(),
                 'icon' => $item->getCard()->getIcon(),
-                'image_url' => $this->cardImageUrl($item->getCard()->getImagePath()),
+                'image_url' => $item->getCard()->getImageUrl(),
                 'description' => $item->getCard()->getDescription(),
                 'rarity_code' => $item->getCard()->getRarityCode(),
                 'rarity_name' => $item->getCard()->getRarityName(),
                 'quantity' => $item->getQuantity(),
+                'acquired_at' => $item->getAcquiredAt()?->format(DATE_ATOM),
+                'acquired_at_label' => $item->getAcquiredAt() !== null ? format_date($item->getAcquiredAt(), 'short') : null,
             ],
             $rows
         );

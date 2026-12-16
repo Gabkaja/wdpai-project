@@ -50,19 +50,6 @@
 
         <?php if ($canViewCollection): ?>
             <section class="profile-panel user-collection" aria-labelledby="user-collection-heading" data-user-collection data-user-id="<?= (int) $userId ?>">
-                <?php
-                $rarityJson = [];
-
-                foreach ($rarities as $rarity) {
-                    $rarityJson[] = [
-                        'code' => $rarity->getCode(),
-                        'name' => $rarity->getName(),
-                        'level' => $rarity->getLevel(),
-                    ];
-                }
-                ?>
-                <script type="application/json" data-rarities><?= json_encode($rarityJson, JSON_HEX_TAG | JSON_HEX_AMP | JSON_THROW_ON_ERROR) ?></script>
-
                 <div class="profile-panel__head">
                     <div>
                         <h2 class="profile-panel__title" id="user-collection-heading">
@@ -111,15 +98,6 @@
                     <p class="collection__error-message"></p>
                     <button class="button button--primary collection__retry" type="button"><?= htmlspecialchars(t('user_profile.collection.retry'), ENT_QUOTES, 'UTF-8') ?></button>
                 </div>
-
-                <template data-template="collection-item">
-                    <li class="collection__card">
-                        <img class="collection__image" alt="" width="600" height="840" loading="lazy" decoding="async" hidden>
-                        <span class="collection__chip rarity-chip" aria-hidden="true"></span>
-                        <span class="collection__name"></span>
-                        <span class="collection__quantity">&times;1</span>
-                    </li>
-                </template>
             </section>
 
             <script type="module" src="/js/users/collection.js"></script>

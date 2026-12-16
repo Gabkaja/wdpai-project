@@ -68,6 +68,7 @@ live broadcast, and viewers build their collection and compete on the leaderboar
 | Account settings | Change password, upload or remove an avatar and manage the Kick connection from `/settings/account` (login, JSON envelope, CSRF on POST) |
 | Packs | Buy packs and open them from stock (`/packs`, requires login). Buying and opening are separate transactions; results are stored per user |
 | Pack opening result | Read-only opening view (`/packs/{id}`, owner only) with revealed cards, NEW markers, rarity glow and the opening date |
+| Card tiles and preview | Shared card tiles show artwork or a rarity-aware placeholder, code, quantity and acquired date; clicking a card opens an accessible preview with rarity glow, shine, drag/keyboard tilt, and a static fallback in lite mode or reduced motion |
 | JSON API | `/api/packs/buy`, `/api/packs/open`, `/api/settings/packs`, `/api/settings/privacy`, `/api/settings/performance`, `/api/settings/password`, `/api/settings/avatar`, `/api/settings/avatar/delete`, `/api/settings/kick/disconnect`, `/api/packs/history`, `/api/collection` and `/api/users/{id}/collection` (JSON envelope, CSRF on POST; most routes require login, public collections are readable without one) |
 | Leaderboard | Podium and the full collector ranking with avatars, including packs opened per user |
 | Admin panel | Overview with live statistics and log cleanup status, card list with add/edit/delete and artwork upload, users and roles, filterable system logs with collapsible day groups and entry details, and Kick bot management (requires `admin` role) |
@@ -246,12 +247,15 @@ public/js/packs/              # packs page modules: index, state, buy, open, set
 public/js/settings/           # settings page modules: account, packs, privacy, performance, password, avatar, kick
 public/js/ui/                 # shared UI helpers: index, dropdown, nav-toggle, responsive-details, live search, lite mode detection
 public/js/users/              # public user profile modules: collection
+public/js/shared/             # shared card art and card tile DOM components
+public/js/cards/              # card preview dialog and rarity/drag interactions
 public/js/admin/              # admin panel modules: card icon preview and delete confirmation
 public/views/*.html.php       # views (content fragments inserted into the layout)
-public/views/layout.html.php  # shared layout (header, content, footer)
-public/views/partials/*.php   # partials: header, footer, card-list
+public/views/layout.html.php  # shared layout (header, content, footer, card preview dialog)
+public/views/partials/*.php   # partials: header, footer, card-list, card-art, card-tile, card-preview-dialog
 public/uploads/avatars/       # avatar files (ignored by git except .gitkeep)
-public/uploads/cards/         # card artwork files (ignored by git except .gitkeep)
+public/uploads/cards/         # uploaded card artwork files (ignored by git except .gitkeep)
+public/img/cards/             # full-card artwork by code: {code}.webp (ignored by git except .gitkeep)
 public/img/flags/             # language flag SVGs (GB, PL)
 src/Routing.php               # route registration and dispatch
 src/controllers/              # controllers (App\Controller namespace)
@@ -270,6 +274,7 @@ src/Service/LoginThrottleService.php  # failed-login thresholds and block durati
 src/Service/MailService.php   # PHPMailer SMTP transport configured from MAIL_* environment variables
 src/Service/EmailVerificationService.php # verification token issuing, localized e-mail composition and sending
 src/Service/CardImageProcessor.php # card artwork validation, 600x840 crop, WebP encoding, storage and deletion
+src/Service/CardArtwork.php   # card artwork URL resolution by code with legacy upload fallback and cache busting
 src/Repository/               # data sources (App\Repository namespace)
 src/Repository/PackRepository.php           # pack buying/opening transactions, openings and history
 src/Repository/UserSettingsRepository.php   # per-user pack opening settings
@@ -456,7 +461,8 @@ collection is public. POST routes also require the `X-CSRF-Token` header.
 private collection `403`, then filter validation `422`. Private collections are
 visible to the owner and admins; public collections need no session.
 Collection items and pack-opening cards include `image_url` (`null` when the card has
-no artwork).
+no artwork). Collection items also include `acquired_at` (ISO 8601 timestamp) and
+`acquired_at_label` (localized short date).
 
 `GET /api/admin/logs` returns `data.items` with the entry fields plus `time_label`,
 `day`, `day_label` and `context_json` (pretty-printed JSON, `null` when the entry has
@@ -1049,7 +1055,11 @@ Get-Content database\09-avatar.sql | docker compose exec -T db sh -c 'psql -U $P
 
 ### Card artwork storage
 
-Admins can upload optional artwork while creating or editing a card on `/admin/cards`. The image is validated in `App\Service\CardImageProcessor` (JPG, PNG or WebP, max 2 MB, max 4000 px per side), center-cropped to 600x840, converted to WebP quality 85 and stored as `public/uploads/cards/{card_id}.webp`. The relative path lives in `cards.image_path` (nullable); the original `icon` stays as the fallback and is always required. The admin form can replace or remove the artwork, and deleting a card removes its file. Artwork appears in the catalog, card details, profile collections, admin tables, pack results and `/overlay`; files are ignored by git except `.gitkeep`.
+Admins can upload optional artwork while creating or editing a card on `/admin/cards`. The image is validated in `App\Service\CardImageProcessor` (JPG, PNG or WebP, max 2 MB, max 4000 px per side), center-cropped to 600x840, converted to WebP quality 85 and stored as `public/uploads/cards/{card_id}.webp`. The relative path lives in `cards.image_path` (nullable); the original `icon` stays as the fallback and is always required. The admin form can replace or remove the artwork, and deleting a card removes its file.
+
+`App\Service\CardArtwork` resolves the display URL for every card: a full-card file at `public/img/cards/{code}.webp` (with a `?v=filemtime` cache buster) takes priority, falling back to the uploaded `cards.image_path` artwork. Both directories are ignored by git except `.gitkeep`. When a card has no image, the shared `card-art` partial/module renders a decorative rarity-aware placeholder with pattern, frame, icon and rarity bar. The shared `card-tile` partial/module renders artwork, code badge, quantity, name, rarity, acquired date or `Not owned` state across the catalog, home, profiles, packs, overlays and admin tables.
+
+Clicking a card tile opens a single native `<dialog>` preview (`card-preview-dialog` partial, `public/js/cards/preview.js`) with the large card art, rarity, name, description, quantity, acquired date, code and a details link. The dialog traps focus, closes on Escape/backdrop/close button and restores focus to the trigger. For rare, epic and legendary cards the preview adds a rarity-based glow, shine and legendary idle effect; interactive cards can be tilted by dragging with a pointer or with the arrow keys, resetting on release. In lite mode or with `prefers-reduced-motion: reduce`, the preview stays static with a 2px rarity border and no shine, glow, tilt or animations.
 
 The `cards.image_path` column is added by `database/20-card-image.sql`. A fresh database volume applies it automatically; an existing database needs the migration run manually:
 
@@ -1088,10 +1098,11 @@ Get-Content database\20-card-image.sql | docker compose exec -T db sh -c 'psql -
 There is no test framework or configured linter. Before committing:
 
 1. Run `php -l <file>` on changed files (locally or inside the container).
-2. Run `docker compose exec -T php composer dump-autoload` after autoload/namespace changes.
-3. Run `docker compose exec -T php php bin/check-lang.php` after changing visible texts.
-4. After a schema change run `docker compose down -v && docker compose up --build -d` and inspect the structure with `docker compose exec db psql`.
-5. Manually test the touched routes at https://localhost:8080 (plain HTTP on http://localhost:8081 redirects).
+2. Run `node --check <file>` on changed JavaScript modules.
+3. Run `docker compose exec -T php composer dump-autoload` after autoload/namespace changes.
+4. Run `docker compose exec -T php php bin/check-lang.php` after changing visible texts.
+5. After a schema change run `docker compose down -v && docker compose up --build -d` and inspect the structure with `docker compose exec db psql`.
+6. Manually test the touched routes at https://localhost:8080 (plain HTTP on http://localhost:8081 redirects).
 
 ## Development guidelines
 

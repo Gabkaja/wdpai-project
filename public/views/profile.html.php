@@ -144,44 +144,13 @@
                 <ul class="collection-grid" role="list">
                     <?php foreach ($collection as $item): ?>
                         <?php
-                        $card = $item->getCard();
-                        $owned = $item->getQuantity() > 0;
-                        $acquiredAt = $item->getAcquiredAt();
-                        $imageUrl = $this->cardImageUrl($card->getImagePath());
+                        $this->partial('card-tile', [
+                            'card' => $item->getCard(),
+                            'quantity' => $item->getQuantity(),
+                            'acquiredAt' => $item->getAcquiredAt(),
+                            'locked' => $item->getQuantity() <= 0,
+                        ]);
                         ?>
-                        <li>
-                            <article class="collection-card rarity-<?= htmlspecialchars($card->getRarityCode()) ?><?= $owned ? '' : ' collection-card--locked' ?>">
-                                <div class="collection-card__media">
-                                    <span class="collection-card__code">#<?= htmlspecialchars($card->getCode()) ?></span>
-                                    <?php if ($owned): ?>
-                                        <span class="collection-card__owned"><?= htmlspecialchars(t('profile.collection.quantity', ['count' => format_number($item->getQuantity())]), ENT_QUOTES, 'UTF-8') ?></span>
-                                        <?php if ($imageUrl !== null): ?>
-                                            <img class="collection-card__image" src="<?= htmlspecialchars($imageUrl, ENT_QUOTES, 'UTF-8') ?>" alt="<?= htmlspecialchars($card->getName(), ENT_QUOTES, 'UTF-8') ?>" width="600" height="840" loading="lazy" decoding="async">
-                                        <?php else: ?>
-                                            <span class="collection-card__icon">
-                                                <span class="icon" aria-hidden="true"><?= htmlspecialchars($card->getIcon()) ?></span>
-                                            </span>
-                                        <?php endif; ?>
-                                    <?php else: ?>
-                                        <span class="icon" aria-hidden="true">lock</span>
-                                    <?php endif; ?>
-                                </div>
-                                <div class="collection-card__body">
-                                    <span class="collection-card__rarity"><?= htmlspecialchars(ucfirst($card->getRarityCode())) ?></span>
-                                    <h3 class="collection-card__name">
-                                        <a href="/cards/<?= (int) $card->getId() ?>"><?= htmlspecialchars($card->getName()) ?></a>
-                                    </h3>
-                                    <div class="collection-card__footer">
-                                        <span><?= htmlspecialchars(t('profile.collection.rarity_value', ['name' => ucfirst($card->getRarityCode())]), ENT_QUOTES, 'UTF-8') ?></span>
-                                        <?php if ($owned && $acquiredAt !== null): ?>
-                                            <span><?= htmlspecialchars(t('profile.collection.acquired', ['date' => format_date($acquiredAt, 'short')]), ENT_QUOTES, 'UTF-8') ?></span>
-                                        <?php else: ?>
-                                            <span class="collection-card__locked"><?= htmlspecialchars(t('profile.collection.not_owned'), ENT_QUOTES, 'UTF-8') ?></span>
-                                        <?php endif; ?>
-                                    </div>
-                                </div>
-                            </article>
-                        </li>
                     <?php endforeach; ?>
                 </ul>
 

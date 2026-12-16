@@ -62,17 +62,12 @@ $formatAgo = static function (int $seconds): string {
 
                 <ol class="drops__list" role="list">
                     <?php foreach ($recentDrops as $index => $drop): ?>
-                        <?php $imageUrl = $this->cardImageUrl($drop['card']->getImagePath()); ?>
-                        <li class="drop rarity-<?= htmlspecialchars($drop['card']->getRarityCode()) ?>">
+                        <li class="drop rarity-<?= htmlspecialchars($drop['card']->getRarityCode(), ENT_QUOTES, 'UTF-8') ?>">
                             <span class="drop__rank" aria-hidden="true"><?= str_pad((string) ($index + 1), 2, '0', STR_PAD_LEFT) ?></span>
 
-                            <?php if ($imageUrl !== null): ?>
-                                <img class="drop__image" src="<?= htmlspecialchars($imageUrl, ENT_QUOTES, 'UTF-8') ?>" alt="<?= htmlspecialchars($drop['card']->getName(), ENT_QUOTES, 'UTF-8') ?>" width="600" height="840" loading="lazy" decoding="async">
-                            <?php else: ?>
-                                <span class="drop__icon" aria-hidden="true">
-                                    <span class="icon"><?= htmlspecialchars($drop['card']->getIcon()) ?></span>
-                                </span>
-                            <?php endif; ?>
+                            <span class="drop__art">
+                                <?php $this->partial('card-art', ['card' => $drop['card']]); ?>
+                            </span>
 
                             <div class="drop__body">
                                 <div class="drop__title-row">

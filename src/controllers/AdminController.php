@@ -365,7 +365,7 @@ final class AdminController extends AppController
             'rarities' => $this->rarityRepository->all(),
             'errors' => $errors,
             'old' => $old,
-            'imageUrl' => $this->cardImageUrl($card->getImagePath()),
+            'imageUrl' => $card->getImageUrl(),
         ]);
     }
 

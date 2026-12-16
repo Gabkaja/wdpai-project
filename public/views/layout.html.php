@@ -40,6 +40,7 @@
         <?= $content ?>
     </main>
 
+    <?php $this->partial('card-preview-dialog'); ?>
     <?php $this->partial('footer'); ?>
 </body>
 </html>
