@@ -904,6 +904,7 @@ return [
     'js.stage.reveal_all' => 'Reveal all',
     'js.stage.next_pack' => 'Next pack',
     'js.card_preview.card_label' => 'Card preview: {name}',
+    'js.card_preview.drag_hint' => 'Hold and drag the card or use the arrow keys to tilt it.',
     'js.collection.loading' => 'Loading…',
     'js.collection.loading_live' => 'Loading collection…',
     'js.collection.loading_more' => 'Loading more cards…',

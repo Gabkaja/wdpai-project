@@ -958,6 +958,7 @@ return [
     'js.stage.reveal_all' => 'Odkryj wszystkie',
     'js.stage.next_pack' => 'Następna paczka',
     'js.card_preview.card_label' => 'Podgląd karty: {name}',
+    'js.card_preview.drag_hint' => 'Przytrzymaj i przeciągnij kartę lub użyj strzałek, aby ją obrócić.',
     'js.collection.loading' => 'Wczytywanie…',
     'js.collection.loading_live' => 'Wczytywanie kolekcji…',
     'js.collection.loading_more' => 'Wczytywanie kolejnych kart…',

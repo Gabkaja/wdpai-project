@@ -7955,3 +7955,119 @@ body.card-preview-open {
   border: 2px solid var(--rarity);
   box-shadow: none;
 }
+
+.card-preview__stage {
+  perspective: 1200px;
+}
+
+.card-preview__card {
+  transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition: transform 160ms ease, box-shadow 220ms ease;
+  transform-style: preserve-3d;
+  isolation: isolate;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.card-preview__card--interactive {
+  cursor: grab;
+  touch-action: none;
+  will-change: transform;
+}
+
+.card-preview__card--interactive.rarity-rare {
+  box-shadow: 0 0 16px color-mix(in srgb, var(--rarity) 16%, transparent), var(--shadow-card);
+}
+
+.card-preview__card--interactive.rarity-epic {
+  box-shadow: 0 0 22px color-mix(in srgb, var(--rarity) 28%, transparent), var(--shadow-card);
+}
+
+.card-preview__card--interactive.rarity-legendary {
+  box-shadow: 0 0 32px color-mix(in srgb, var(--rarity) 44%, transparent), 0 0 68px color-mix(in srgb, var(--rarity) 22%, transparent), var(--shadow-card);
+}
+
+.card-preview__card--interactive.card-preview__card--dragging {
+  cursor: grabbing;
+  transition: none;
+}
+
+.card-preview__card.rarity-legendary::before {
+  content: '';
+  position: absolute;
+  inset: -50%;
+  z-index: 2;
+  border-radius: inherit;
+  background: linear-gradient(115deg, transparent 36%, rgb(255 255 255 / 0.65) 46%, transparent 56%);
+  mix-blend-mode: screen;
+  opacity: 0.55;
+  pointer-events: none;
+  animation: card-preview-idle-shine 5s ease-in-out infinite;
+}
+
+.card-preview__card.rarity-rare::after,
+.card-preview__card.rarity-epic::after,
+.card-preview__card.rarity-legendary::after {
+  content: '';
+  position: absolute;
+  inset: -50%;
+  z-index: 3;
+  pointer-events: none;
+  background: linear-gradient(115deg, transparent 34%, rgb(255 255 255 / 0.78) 48%, transparent 62%);
+  transform: translate(calc((var(--shine-x, 50) - 50) * 0.5%), calc((var(--shine-y, 50) - 50) * 0.5%));
+  opacity: var(--shine-opacity, 0);
+  transition: opacity 180ms ease;
+}
+
+.card-preview__card.rarity-legendary::after {
+  background: linear-gradient(115deg, transparent 20%, rgb(255 89 120 / 0.78) 34%, rgb(255 216 92 / 0.85) 46%, rgb(106 255 170 / 0.78) 57%, rgb(114 145 255 / 0.8) 68%, transparent 82%);
+  mix-blend-mode: screen;
+}
+
+@keyframes card-preview-idle-shine {
+  0%,
+  100% {
+    transform: translate(-45%, -10%);
+  }
+
+  50% {
+    transform: translate(45%, 10%);
+  }
+}
+
+.card-preview__card--static,
+.is-lite .card-preview__card {
+  border: 2px solid var(--rarity);
+  box-shadow: none;
+  transform: none;
+  transition: none;
+  cursor: default;
+  touch-action: auto;
+}
+
+.card-preview__card--static::before,
+.card-preview__card--static::after,
+.is-lite .card-preview__card::before,
+.is-lite .card-preview__card::after {
+  display: none;
+  animation: none;
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card-preview__card {
+    border: 2px solid var(--rarity);
+    box-shadow: none;
+    transform: none;
+    transition: none;
+    cursor: default;
+    touch-action: auto;
+  }
+
+  .card-preview__card::before,
+  .card-preview__card::after {
+    display: none;
+    animation: none;
+    transition: none;
+  }
+}
