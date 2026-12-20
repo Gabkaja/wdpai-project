@@ -206,7 +206,14 @@ foreach ($literals as $key) {
     }
 }
 
-$dynamicKeyPrefixes = ['format.month.', 'format.datetime.'];
+$dynamicKeyPrefixes = [
+    'format.month.',
+    'format.datetime.',
+    'auth.error.',
+    'api.validation.current_password.',
+    'api.validation.new_password.',
+    'api.validation.new_password_confirm.',
+];
 $usedKeys = array_fill_keys($literals, true);
 $unusedKeys = [];
 
