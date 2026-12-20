@@ -8,7 +8,7 @@ use App\Model\BotSettings;
 use DateTimeImmutable;
 use PDO;
 
-final class BotSettingsRepository
+final class BotSettingsRepository implements BotSettingsStore
 {
     private PDO $pdo;
 

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Service;
 
-final class KickBotClient
+final class KickBotClient implements KickPublicKeyFetcher
 {
     private const OAUTH_URL = 'https://id.kick.com/oauth';
     private const API_URL = 'https://api.kick.com/public/v1';
