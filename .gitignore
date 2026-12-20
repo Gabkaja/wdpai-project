@@ -13,3 +13,4 @@ public/uploads/cards/*
 docker/nginx/certs/*.key
 docker/nginx/certs/*.crt
 .phpunit.cache/
+.phpunit.result.cache
