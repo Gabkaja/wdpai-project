@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace App\Service;
 
-use App\Repository\BotSettingsRepository;
+use App\Repository\BotSettingsStore;
 
 final class KickWebhookVerifier
 {
-    private BotSettingsRepository $settingsRepository;
-    private KickBotClient $client;
+    private BotSettingsStore $settingsRepository;
+    private KickPublicKeyFetcher $client;
 
-    public function __construct(BotSettingsRepository $settingsRepository, KickBotClient $client)
+    public function __construct(BotSettingsStore $settingsRepository, KickPublicKeyFetcher $client)
     {
         $this->settingsRepository = $settingsRepository;
         $this->client = $client;

@@ -132,7 +132,13 @@ src/Service/BotMessageRenderer.php # lokalizowane odpowiedzi bota
 src/Service/BotPointsService.php   # naliczanie punktów z czatu i cooldowny
 src/Service/BotTokenCipher.php     # szyfrowanie tokenów AES-256-GCM
 src/Service/KickWebhookVerifier.php # weryfikacja podpisu webhooka
+src/Repository/BotSettingsStore.php # interfejs odczytu ustawień bota i cache klucza publicznego
+src/Service/KickPublicKeyFetcher.php # interfejs pobierania klucza publicznego Kicka
 src/Repository/PointTransactionRepository.php # ledger punktów i idempotencja
+tests/                        # testy jednostkowe PHPUnit (namespace App\Tests)
+tests/Support/                # pomocnicze klasy testowe (np. kontroler do testów routera)
+tests/Service/                # testy serwisów (szyfrowanie tokenów, webhook, walidacja, bot)
+phpunit.xml.dist              # konfiguracja PHPUnit (bootstrap, cache, strict warnings/risky)
 src/controllers/KickWebhookController.php # podpisany endpoint webhooka Kick
 src/Service/Cron/             # zadania cron (purge, refresh token, subskrypcje)
 bin/cron.php                  # punkt wejścia crona
@@ -359,20 +365,31 @@ Nie traktuj poniższych jako błędów do „naprawienia” bez polecenia:
   dzięki osobnemu mapowaniu w `composer.json`. Zmiana nazwy jest planowana, ale
   niskopriorytetowa — nie wykonuj jej przy okazji innych zadań.
 
+## Testy jednostkowe
+
+- Testy piszemy w PHPUnit 12 (`phpunit/phpunit` w `require-dev`, konfiguracja w `phpunit.xml.dist`), wyłącznie w `tests/` z namespace `App\Tests\` (`autoload-dev`). Uruchomienie: `docker compose exec -T php composer test` (alias `vendor/bin/phpunit`).
+- Testy są odizolowane od bazy, sieci i zegara: mocki i stuby PHPUnit (`createMock`, `createStub`) dla interfejsów zamiast finalnych klas z PDO; czas przez stałe `DateTimeImmutable`; klucze RSA generowane w `setUpBeforeClass`; `getenv()`/`$_COOKIE`/`Translator::setCurrent()` przywracane w `tearDown`.
+- Zakaz komentarzy i docblocków w testach — adnotacje PHPUnit (`#[DataProvider]`, `#[CoversClass]`, `#[Test]`) i opisowe nazwy metod `test...`.
+- Każda klasa testowa jest `final`, ma `declare(strict_types=1);` i nie zależy od kolejności uruchomienia (`--order-by=random` musi przechodzić).
+- Nowa logika backendu (serwisy, router, tłumaczenia, formatery, walidacja, renderowanie wiadomości) wymaga testów pozytywnych i negatywnych w tym samym commicie/PR.
+- Gdy test wymaga mocka, a zależność jest finalną klasą, wydziel interfejs w `src/` i wstrzykuj go przez konstruktor zamiast sięgać po PDO/statyczne wywołania.
+- Celowo nietestowane jednostkowo: repozytoria i logika wymieszana z SQL/PDO (`EmailVerificationRepository`, losowanie w `PackRepository`, `CardArtwork` z produkcyjnymi ścieżkami, `BotCommandHandler`/`BotPointsService` z finalnymi repozytoriami), kontrolery HTTP i frontend — te weryfikuje się ręcznie.
+
 ## Weryfikacja
 
-W projekcie nie ma frameworka testowego ani skonfigurowanego lintera/statycznej
-analizy. Przed uznaniem zadania za gotowe:
+W projekcie nie ma skonfigurowanego lintera ani statycznej analizy; testy jednostkowe
+działają przez PHPUnit. Przed uznaniem zadania za gotowe:
 
 1. Sprawdź składnię zmienionych plików: `php -l <plik>` (lokalnie lub w kontenerze).
-2. Jeśli zmieniałeś autoload/namespace: `docker compose exec -T php composer dump-autoload`.
-3. Przetestuj ręcznie dotknięte trasy pod https://localhost:8080; HTTP na http://localhost:8081 musi zwracać 301.
-4. Po zmianie `database/*.sql`: `docker compose down -v && docker compose up --build -d`, potem sprawdź strukturę przez `docker compose exec -T db psql`.
-5. Uruchom `docker compose exec -T php php bin/check-lang.php` po zmianach tekstów.
-6. Po zmianach auth sprawdź, że 5 nieudanych logowań daje 429 z `Retry-After: 900`, `login_attempts` rośnie, a `system_logs` nie zawiera hasła.
-7. Po zmianach HTTPS sprawdź certyfikat, cookie `Secure; HttpOnly; SameSite=Lax` i nagłówek HSTS przez `curl -k -I https://localhost:8080/login`; `docker/nginx/certs/server.key` nie może trafić do repo.
+2. Uruchom `docker compose exec -T php composer test` (musi przechodzić także z `--order-by=random`; nie może wymagać działającej bazy).
+3. Jeśli zmieniałeś autoload/namespace: `docker compose exec -T php composer dump-autoload`.
+4. Przetestuj ręcznie dotknięte trasy pod https://localhost:8080; HTTP na http://localhost:8081 musi zwracać 301.
+5. Po zmianie `database/*.sql`: `docker compose down -v && docker compose up --build -d`, potem sprawdź strukturę przez `docker compose exec -T db psql`.
+6. Uruchom `docker compose exec -T php php bin/check-lang.php` po zmianach tekstów.
+7. Po zmianach auth sprawdź, że 5 nieudanych logowań daje 429 z `Retry-After: 900`, `login_attempts` rośnie, a `system_logs` nie zawiera hasła.
+8. Po zmianach HTTPS sprawdź certyfikat, cookie `Secure; HttpOnly; SameSite=Lax` i nagłówek HSTS przez `curl -k -I https://localhost:8080/login`; `docker/nginx/certs/server.key` nie może trafić do repo.
 
-Jeśli dodasz narzędzia (PHPUnit, PHPStan, linter) — zaktualizuj tę sekcję.
+Jeśli dodasz kolejne narzędzia (PHPStan, linter) — zaktualizuj tę sekcję.
 
 ## Git
 

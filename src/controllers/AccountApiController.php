@@ -27,28 +27,21 @@ final class AccountApiController extends AppController
         $currentPassword = $body['current_password'] ?? null;
         $newPassword = $body['new_password'] ?? null;
         $newPasswordConfirm = $body['new_password_confirm'] ?? null;
+        $currentPassword = is_string($currentPassword) ? $currentPassword : null;
+        $newPassword = is_string($newPassword) ? $newPassword : null;
+        $newPasswordConfirm = is_string($newPasswordConfirm) ? $newPasswordConfirm : null;
+        $validationService = new AuthValidationService();
 
-        if (!array_key_exists('current_password', $body) || !is_string($currentPassword) || $currentPassword === '') {
-            $fields['current_password'] = t('api.validation.current_password.required');
-        }
-
-        if (!array_key_exists('new_password', $body) || !is_string($newPassword) || $newPassword === '') {
-            $fields['new_password'] = t('api.validation.new_password.required');
-        } elseif (strlen($newPassword) < 8) {
-            $fields['new_password'] = t('api.validation.new_password.min');
-        } elseif (strlen($newPassword) > AuthValidationService::PASSWORD_MAX) {
-            $fields['new_password'] = t('api.validation.new_password.max', ['max' => AuthValidationService::PASSWORD_MAX]);
-        }
-
-        if (!array_key_exists('new_password_confirm', $body) || !is_string($newPasswordConfirm) || $newPasswordConfirm === '') {
-            $fields['new_password_confirm'] = t('api.validation.new_password_confirm.required');
-        } elseif (is_string($newPassword) && $newPassword !== $newPasswordConfirm) {
-            $fields['new_password_confirm'] = t('api.validation.new_password_confirm.mismatch');
+        foreach ($validationService->validatePasswordChange($currentPassword, $newPassword, $newPasswordConfirm) as $field => $error) {
+            $fields[$field] = t($error['key'], $error['params']);
         }
 
         if ($fields !== []) {
             $this->jsonError(422, 'validation_failed', $fields);
         }
+
+        $currentPassword ??= '';
+        $newPassword ??= '';
 
         $pdo = Container::pdo();
         $userRepository = Container::userRepository();
@@ -62,7 +55,7 @@ final class AccountApiController extends AppController
             ]);
         }
 
-        if (!password_verify($currentPassword, $passwordHash)) {
+        if (!$validationService->passwordMatches($currentPassword, $passwordHash)) {
             $logRepository->add('warning', 'Password change failed', ['user_id' => $user->getId()], $user->getId());
 
             $this->jsonError(422, 'validation_failed', [
@@ -70,7 +63,7 @@ final class AccountApiController extends AppController
             ]);
         }
 
-        if (password_verify($newPassword, $passwordHash)) {
+        if ($validationService->passwordMatches($newPassword, $passwordHash)) {
             $this->jsonError(422, 'validation_failed', [
                 'new_password' => t('api.validation.new_password.same'),
             ]);

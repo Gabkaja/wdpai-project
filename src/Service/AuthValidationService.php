@@ -54,6 +54,54 @@ final class AuthValidationService
         return $errors;
     }
 
+    public function validatePasswordChange(?string $currentPassword, ?string $newPassword, ?string $newPasswordConfirm): array
+    {
+        $errors = [];
+
+        if ($currentPassword === null || $currentPassword === '') {
+            $errors['current_password'] = [
+                'key' => 'api.validation.current_password.required',
+                'params' => [],
+            ];
+        }
+
+        if ($newPassword === null || $newPassword === '') {
+            $errors['new_password'] = [
+                'key' => 'api.validation.new_password.required',
+                'params' => [],
+            ];
+        } elseif (strlen($newPassword) < self::PASSWORD_MIN) {
+            $errors['new_password'] = [
+                'key' => 'api.validation.new_password.min',
+                'params' => [],
+            ];
+        } elseif (strlen($newPassword) > self::PASSWORD_MAX) {
+            $errors['new_password'] = [
+                'key' => 'api.validation.new_password.max',
+                'params' => ['max' => self::PASSWORD_MAX],
+            ];
+        }
+
+        if ($newPasswordConfirm === null || $newPasswordConfirm === '') {
+            $errors['new_password_confirm'] = [
+                'key' => 'api.validation.new_password_confirm.required',
+                'params' => [],
+            ];
+        } elseif ($newPassword !== null && $newPassword !== $newPasswordConfirm) {
+            $errors['new_password_confirm'] = [
+                'key' => 'api.validation.new_password_confirm.mismatch',
+                'params' => [],
+            ];
+        }
+
+        return $errors;
+    }
+
+    public function passwordMatches(string $password, string $passwordHash): bool
+    {
+        return password_verify($password, $passwordHash);
+    }
+
     public function usernamePattern(): string
     {
         return '[' . self::USERNAME_CHARACTERS . ']{' . self::USERNAME_MIN . ',' . self::USERNAME_MAX . '}';

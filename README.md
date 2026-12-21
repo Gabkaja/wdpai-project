@@ -53,6 +53,7 @@ live broadcast, and viewers build their collection and compete on the leaderboar
   - [Card artwork storage](#card-artwork-storage)
 - [Security Bingo](#security-bingo)
   - [Security bingo verification](#security-bingo-verification)
+- [Tests](#tests)
 - [Verification](#verification)
 - [Development guidelines](#development-guidelines)
 - [Authors](#authors)
@@ -297,7 +298,13 @@ src/Service/BotTokenCipher.php     # AES-256-GCM encryption for bot tokens
 src/Service/KickWebhookVerifier.php # Kick webhook signature verification
 src/controllers/KickWebhookController.php # signed Kick webhook endpoint
 src/Repository/PointTransactionRepository.php # points ledger and idempotent awards
+src/Repository/BotSettingsStore.php # interface for bot settings access and public key cache
+src/Service/KickPublicKeyFetcher.php # interface for fetching Kick's public key
 src/Service/Cron/             # scheduled maintenance tasks
+tests/                        # PHPUnit unit tests (App\Tests namespace)
+tests/Support/                # test helpers (e.g. controller fixture for router tests)
+tests/Service/                # service tests (token cipher, webhook verifier, validation, bot renderer)
+phpunit.xml.dist              # PHPUnit configuration (bootstrap, cache, strict warnings/risky)
 database/                     # numbered SQL scripts (schema, views, seed data)
 database/04-kick-accounts.sql # kick_accounts table
 database/05-packs.sql         # pack_settings, pack_openings, pack_opening_cards and rarity drop weights
@@ -1093,20 +1100,47 @@ Get-Content database\20-card-image.sql | docker compose exec -T db sh -c 'psql -
 - `docker compose exec -T php sh -c 'for f in $(find src bin public/views -name "*.php"); do php -l "$f" >/dev/null || exit 1; done; echo LINT_OK'` ends with `LINT_OK`, and `docker compose exec -T php php bin/check-lang.php` reports `OK`.
 - The `docker/nginx/certs/server.key` key stays outside the repository; only the public `server.crt` and the `generate.sh` script are committed.
 
+## Tests
+
+Backend unit tests use PHPUnit 12 (`phpunit/phpunit` in `require-dev`, configured in `phpunit.xml.dist`). Sources live in `tests/` under the `App\Tests\` namespace (`autoload-dev`).
+
+```bash
+docker compose exec -T php composer test
+docker compose exec -T php vendor/bin/phpunit --order-by=random
+```
+
+The suite has 135 tests (223 assertions) in 7 test classes:
+
+| Test class | Unit under test |
+|---|---|
+| `tests/Service/BotTokenCipherTest.php` | `BotTokenCipher` — AES-256-GCM round-trip, random IV, tampering, key validation and `BOT_TOKEN_ENCRYPTION_KEY` |
+| `tests/Service/KickWebhookVerifierTest.php` | `KickWebhookVerifier` — RSA-SHA256 signature over `{messageId}.{timestamp}.{rawBody}`, cached/fetched public key, malformed input |
+| `tests/Service/AuthValidationServiceTest.php` | `AuthValidationService` — registration field rules and password change validation / matching |
+| `tests/Service/BotMessageRendererTest.php` | `BotMessageRenderer` — localized built-in replies, custom templates, unlinked notice, message limit |
+| `tests/TranslatorTest.php` | `Translator` — key lookup, placeholders, English fallback, CLDR plural categories (`en`, `pl`), `lang` cookie |
+| `tests/FormatterTest.php` | `Formatter` — localized dates, datetimes, numbers and percentages |
+| `tests/RoutingTest.php` | `Routing` — static/numeric routes, methods, query strings, invalid paths and controller validation |
+
+Tests are isolated: they need no database, network or real clock. `PDO`-backed repositories and HTTP calls are replaced with PHPUnit mocks/stubs of the `BotSettingsStore` and `KickPublicKeyFetcher` interfaces; RSA keys are generated in `setUpBeforeClass`, and `getenv()`, `$_COOKIE` and the current translator are restored in `tearDown`. PHPUnit runs with strict warnings/risky checks enabled and must pass with `--order-by=random`. There are no code comments or docblocks in tests — PHPUnit attributes (`#[DataProvider]`, `#[CoversClass]`, `#[Test]`) are used instead.
+
+Intentionally not covered by unit tests (verified manually or by their own helper scripts): repositories and SQL-mixed logic (`EmailVerificationRepository`, pack card draw in `PackRepository`), `CardArtwork` with its fixed production paths, `BotCommandHandler`/`BotPointsService` (depend on final repositories), controllers and frontend.
+
 ## Verification
 
-There is no test framework or configured linter. Before committing:
+There is no configured linter or static analysis. Before committing:
 
 1. Run `php -l <file>` on changed files (locally or inside the container).
-2. Run `node --check <file>` on changed JavaScript modules.
-3. Run `docker compose exec -T php composer dump-autoload` after autoload/namespace changes.
-4. Run `docker compose exec -T php php bin/check-lang.php` after changing visible texts.
-5. After a schema change run `docker compose down -v && docker compose up --build -d` and inspect the structure with `docker compose exec db psql`.
-6. Manually test the touched routes at https://localhost:8080 (plain HTTP on http://localhost:8081 redirects).
+2. Run `docker compose exec -T php composer test` (also with `--order-by=random`); it must not require a running database.
+3. Run `node --check <file>` on changed JavaScript modules.
+4. Run `docker compose exec -T php composer dump-autoload` after autoload/namespace changes.
+5. Run `docker compose exec -T php php bin/check-lang.php` after changing visible texts.
+6. After a schema change run `docker compose down -v && docker compose up --build -d` and inspect the structure with `docker compose exec db psql`.
+7. Manually test the touched routes at https://localhost:8080 (plain HTTP on http://localhost:8081 redirects).
 
 ## Development guidelines
 
 - One branch per feature; small, logical commits (Conventional Commits).
+- New backend logic (services, router, translations, formatters, validation, message rendering) needs positive and negative unit tests in the same commit.
 - Never commit secrets — configuration lives only in `.env`.
 - `.env` and `.git` are excluded from the Docker build context by `.dockerignore`; the one-shot `composer` service receives no application secrets.
 - AI agent rules and code conventions: [`AGENTS.md`](AGENTS.md).
