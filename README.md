@@ -1143,6 +1143,7 @@ There is no configured linter or static analysis. Before committing:
 - New backend logic (services, router, translations, formatters, validation, message rendering) needs positive and negative unit tests in the same commit.
 - Never commit secrets — configuration lives only in `.env`.
 - `.env` and `.git` are excluded from the Docker build context by `.dockerignore`; the one-shot `composer` service receives no application secrets.
+- Layout is mobile-first with `rem` breakpoints at `40rem`, `45rem`, `48rem` and `64rem`; pages must not scroll horizontally from `320px`, wide tables scroll inside their wrapper, touch targets are at least `44px`, and edge-sticky elements respect `env(safe-area-inset-*)`.
 - AI agent rules and code conventions: [`AGENTS.md`](AGENTS.md).
 
 ## Authors

@@ -43,5 +43,11 @@
         close();
       }
     });
+
+    panel.addEventListener('click', function (event) {
+      if (event.target instanceof Element && event.target.closest('a, button')) {
+        close();
+      }
+    });
   });
 })();
