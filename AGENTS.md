@@ -314,6 +314,10 @@ Przepływ: **nginx → `public/index.php` → `Routing::dispatch()` → kontrole
 - CSS w BEM, korzystaj z tokenów z `public/css/style.css`.
 - Filtry katalogu, profilu i rankingu to parametry GET renderowane po stronie serwera; linki filtrów zachowują pozostałe parametry, a SQL pozostaje w repozytoriach.
 - Filtry katalogu, profilu i rankingu odświeżają wyniki na żywo przez `public/js/ui/live-search.js` (debounce wyszukiwania, podmiana regionów `data-live-search-results`, `replaceState` dla wyszukiwania i `pushState` dla filtrów, `popstate` dla wstecz/dalej, zachowany fokus i `aria-busy`); formularz oznaczaj `data-live-search`, a wynikowe fragmenty `data-live-search-results`. Kolekcje w paczkach i profilu publicznym korzystają z debounced API.
+- Responsywność jest mobile-first, breakpointy w `rem`: `40rem` (etykiety przycisków gościa, padding przycisków), `45rem` (nawigacja mobilna zmienia się w poziomą, układ ustawień i panelu admina), `48rem` (dwukolumnowe układy, podium, formularz admina, podgląd karty, sidebar paczek 20rem), `64rem` (nagłówek w jednym wierszu, sidebar paczek 26rem, profil w dwóch kolumnach).
+- Strona nie może przewijać się poziomo przy szerokości od `320px`; szerokie tabele i listy przewijają się wewnątrz własnych kontenerów `overflow-x: auto`, a siatki używają `minmax(0, 1fr)`, `min-width: 0` i `overflow-wrap: anywhere` zamiast `white-space: nowrap` na tekstach.
+- Interaktywne elementy mają co najmniej `44px` wysokości lub boku (`--size-control-md`); mniejsze chipy rzadkości korzystają z `--size-control-sm`. Pola formularzy mają `font-size: 1rem` (brak zoomu na iOS). Elementy przy krawędziach ekranu i dialogi uwzględniają `env(safe-area-inset-*)` oraz `viewport-fit=cover`.
+- Menu rozwijane (język, konto) muszą mieścić się w viewport (`max-width: calc(100vw - 2rem)`), zamykać się po wyborze pozycji, kliknięciu poza menu i klawiszem Escape; menu mobilne nawigacji zamyka się Escape i przy zmianie breakpointu.
 
 ## Konwencje kodu
 
