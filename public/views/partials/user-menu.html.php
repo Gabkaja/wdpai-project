@@ -25,12 +25,12 @@ if (isset($currentUser) && $currentUser !== null): ?>
         </ul>
     </div>
 <?php else: ?>
-    <a class="button button--primary header-tools__login" href="/login">
+    <a class="button button--primary header-tools__login" href="/login" aria-label="<?= htmlspecialchars(t('user_menu.login'), ENT_QUOTES, 'UTF-8') ?>">
         <span class="icon" aria-hidden="true">login</span>
-        <?= htmlspecialchars(t('user_menu.login'), ENT_QUOTES, 'UTF-8') ?>
+        <span class="button__extra"><?= htmlspecialchars(t('user_menu.login'), ENT_QUOTES, 'UTF-8') ?></span>
     </a>
-    <a class="button button--primary header-tools__register" href="/register">
+    <a class="button button--primary header-tools__register" href="/register" aria-label="<?= htmlspecialchars(t('user_menu.register'), ENT_QUOTES, 'UTF-8') ?>">
         <span class="icon" aria-hidden="true">person_add</span>
-        <?= htmlspecialchars(t('user_menu.register'), ENT_QUOTES, 'UTF-8') ?>
+        <span class="button__extra"><?= htmlspecialchars(t('user_menu.register'), ENT_QUOTES, 'UTF-8') ?></span>
     </a>
 <?php endif; ?>
