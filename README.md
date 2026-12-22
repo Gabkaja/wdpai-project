@@ -325,7 +325,7 @@ database/19-email-verification.sql # users.email_verified_at and email_verificat
 database/20-card-image.sql          # cards.image_path
 database/22-login-attempts.sql      # login_attempts for login throttling
 docker/cron/root              # crontab for the cron service
-docker/nginx/certs/           # self-signed certificate; server.key stays outside git
+docker/nginx/certs/           # certificate generation script; generated cert and key stay outside git
 docker/ngrok/ngrok.yml        # ngrok agent configuration
 docker/                       # nginx, php, db, cron and ngrok configuration
 ```
@@ -395,6 +395,7 @@ Flow: **nginx → `public/index.php` → `Routing::dispatch()` → controller �
 | GET | `/admin/users` | admin | `AdminController::users` |
 | GET | `/admin/logs` | admin | `AdminController::logs` |
 | POST | `/admin/users/{id}/points` | admin | `AdminController::grantPoints` |
+| POST | `/admin/users/{id}/role` | admin + CSRF | `AdminController::changeRole` |
 | GET | `/admin/bot` | admin | `AdminBotController::index` |
 | GET | `/admin/bot/connect` | admin | `AdminBotController::connect` |
 | GET | `/admin/bot/callback` | admin | `AdminBotController::callback` |
@@ -450,6 +451,7 @@ collection is public. POST routes also require the `X-CSRF-Token` header.
 | `POST` | `/api/packs/buy` | logged in + CSRF | `PackApiController::buy` | 200, 400 `invalid_json`, 401 `unauthenticated`, 403 `csrf_failed`, 409 `insufficient_points`, 422 `validation_failed` / `invalid_quantity`, 500 `internal_error` |
 | `POST` | `/api/packs/open` | logged in + CSRF | `PackApiController::open` | 200, 400 `invalid_json`, 401 `unauthenticated`, 403 `csrf_failed`, 409 `no_unopened_packs`, 422 `validation_failed` / `invalid_quantity`, 500 `internal_error` |
 | `POST` | `/api/settings/packs` | logged in + CSRF | `PackApiController::saveSettings` | 200, 400 `invalid_json`, 401 `unauthenticated`, 403 `csrf_failed`, 422 `validation_failed`, 500 `internal_error` |
+| `GET` | `/api/settings/packs` | logged in | `PackApiController::getSettings` | 200, 401 `unauthenticated`, 500 `internal_error` |
 | `GET` | `/api/settings/privacy` | logged in | `AccountApiController::getPrivacy` | 200, 401 `unauthenticated`, 500 `internal_error` |
 | `POST` | `/api/settings/privacy` | logged in + CSRF | `AccountApiController::savePrivacy` | 200, 400 `invalid_json`, 401 `unauthenticated`, 403 `csrf_failed`, 422 `validation_failed`, 500 `internal_error` |
 | `GET` | `/api/settings/performance` | logged in | `AccountApiController::getPerformance` | 200, 401 `unauthenticated`, 500 `internal_error` |
@@ -480,7 +482,6 @@ no context), together with `total`, `page`, `page_count`, `has_more` and `next_p
 The project is under active development. Known placeholders:
 
 - **Profile form** — the promo code form still renders but has no POST route (`/profile/redeem`). Avatar upload lives in `/settings/account`. Packs are bought and opened on `/packs`.
-- **Role change in admin panel** — the admin panel lists roles (`viewer`, `admin`) but changing a user's role has no POST route yet.
 - **Shared layout** — views are rendered inside `public/views/layout.html.php`, which includes the `header` and `footer` partials. Views do not call them directly.
 - **Numeric route parameters only** (`\d+`).
 - The `src/controllers` directory deviates from PSR-4 (`src/Controller`); it works through a mapping in `composer.json`, and renaming is planned.
@@ -853,22 +854,26 @@ X-CSRF-Token: <token from <meta name="csrf-token">>
 erDiagram
     rarities ||--o{ cards : contains
     users ||--o{ user_cards : owns
+    cards ||--o{ user_cards : collected_as
     users ||--o{ system_logs : generates
     users ||--o{ email_verification_tokens : verifies
     users ||--o{ pack_openings : opens
     users ||--o{ pack_purchases : buys
     users ||--o| user_settings : configures
+    users ||--o{ point_transactions : records
+    users ||--o| kick_accounts : links
+    users |o--o{ bot_processed_events : triggers
+    users |o--o{ bot_command_log : logs
     pack_openings ||--|{ pack_opening_cards : contains
     cards ||--o{ pack_opening_cards : appears_in
-    cards ||--o{ system_logs : referenced_in
-    users ||--|{ kick_accounts : links
+    bot_commands ||--o{ bot_command_aliases : has
 
     rarities {
         smallint id PK
         varchar code UK
         varchar name
         smallint sort_order UK
-        int drop_weight
+        integer drop_weight
     }
     users {
         bigint id PK
@@ -876,8 +881,10 @@ erDiagram
         varchar email UK
         varchar password_hash
         varchar role
-        int points
-        int unopened_packs
+        integer points
+        integer kick_points
+        integer unopened_packs
+        varchar avatar_path
         timestamptz email_verified_at
         timestamptz created_at
     }
@@ -892,16 +899,29 @@ erDiagram
     pack_settings {
         smallint id PK
         smallint cards_per_pack
-        int cost_points
+        integer cost_points
         smallint max_bulk_packs
-        int max_purchase_packs
+        integer max_purchase_packs
+        varchar point_spend_order
     }
     pack_purchases {
         bigint id PK
         bigint user_id FK
-        int quantity
-        int points_spent
+        integer quantity
+        integer points_spent
+        integer kick_points_spent
+        integer site_points_spent
         timestamptz purchased_at
+    }
+    point_transactions {
+        bigint id PK
+        bigint user_id FK
+        varchar pool
+        integer delta
+        integer balance_after
+        varchar source
+        varchar reference_id
+        timestamptz created_at
     }
     user_settings {
         bigint user_id PK,FK
@@ -938,7 +958,7 @@ erDiagram
     user_cards {
         bigint user_id PK,FK
         bigint card_id PK,FK
-        int quantity
+        integer quantity
         timestamptz acquired_at
     }
     system_logs {
@@ -954,6 +974,101 @@ erDiagram
         bigint kick_user_id UK
         varchar kick_username
         timestamptz linked_at
+    }
+    login_attempts {
+        integer id PK
+        text email
+        text ip
+        timestamptz attempted_at
+    }
+    cron_runs {
+        bigint id PK
+        varchar task
+        varchar status
+        timestamptz started_at
+        timestamptz finished_at
+        jsonb details
+        text error
+    }
+    bot_settings {
+        smallint id PK
+        boolean enabled
+        varchar command_prefix
+        varchar language
+        integer points_per_message
+        integer message_cooldown_seconds
+        numeric subscriber_multiplier
+        boolean live_only
+        integer unlinked_notice_cooldown_seconds
+        integer command_cooldown_seconds
+        integer global_command_cooldown_seconds
+        timestamptz muted_until
+        boolean is_live
+        timestamptz live_updated_at
+        timestamptz last_webhook_at
+        bigint broadcaster_user_id
+        varchar broadcaster_slug
+        integer event_retention_days
+        integer log_retention_days
+        text public_key
+        timestamptz public_key_fetched_at
+        text public_url
+        timestamptz created_at
+        timestamptz updated_at
+    }
+    bot_credentials {
+        smallint id PK
+        text access_token
+        text refresh_token
+        timestamptz token_expires_at
+        text scopes
+        bigint bot_user_id
+        varchar bot_username
+        timestamptz connected_at
+        timestamptz last_refresh_at
+        text last_refresh_error
+        timestamptz created_at
+        timestamptz updated_at
+    }
+    bot_commands {
+        bigint id PK
+        varchar command UK
+        boolean is_builtin
+        boolean enabled
+        integer cooldown_seconds
+        text response_template
+        timestamptz created_at
+        timestamptz updated_at
+    }
+    bot_command_aliases {
+        varchar alias PK
+        bigint command_id FK
+    }
+    bot_processed_events {
+        varchar event_id PK
+        varchar event_type
+        varchar result
+        bigint user_id FK
+        jsonb details
+        timestamptz processed_at
+    }
+    bot_command_log {
+        bigint id PK
+        varchar event_id
+        bigint user_id FK
+        varchar username
+        varchar command
+        text arguments
+        text response
+        varchar status
+        varchar reason
+        varchar delivery_type
+        smallint http_status
+        timestamptz created_at
+    }
+    bot_unlinked_notices {
+        bigint kick_user_id PK
+        timestamptz last_notice_at
     }
 ```
 
@@ -972,6 +1087,10 @@ erDiagram
 | `pack_opening_cards.card_id` → `cards.id` | `cards` | `RESTRICT` | A card cannot be removed while an opening record references it. |
 | `kick_accounts.user_id` → `users.id` | `users` | `CASCADE` | Removing a StreamRip user also removes their Kick link. |
 | `email_verification_tokens.user_id` → `users.id` | `users` | `CASCADE` | Verification tokens make no sense without the account they belong to. |
+| `point_transactions.user_id` → `users.id` | `users` | `CASCADE` | The points ledger belongs to the user account. |
+| `bot_processed_events.user_id` → `users.id` | `users` | `SET NULL` | Event idempotency records survive user deletion; the user reference becomes NULL. |
+| `bot_command_log.user_id` → `users.id` | `users` | `SET NULL` | Command history survives user deletion; the user reference becomes NULL. |
+| `bot_command_aliases.command_id` → `bot_commands.id` | `bot_commands` | `CASCADE` | Aliases have no meaning without their command. |
 
 `ON UPDATE` is the default (no action) everywhere because primary keys are `GENERATED ALWAYS AS IDENTITY` and never change.
 
@@ -1098,7 +1217,7 @@ Get-Content database\20-card-image.sql | docker compose exec -T db sh -c 'psql -
 - `curl -I http://localhost:8081/login` returns 301 to `https://localhost:8080/login`; `curl -k -s -o /dev/null -w "%{http_code}" https://localhost:8080/login` returns 200, and `curl -k -I https://localhost:8080/login` shows the HSTS header and a `Secure; HttpOnly; SameSite=Lax` cookie.
 - `curl -s -o /dev/null -w "%{http_code}" https://localhost:8080/login` returns 200; the same address through the ngrok domain also responds (the free plan shows an interstitial).
 - `docker compose exec -T php sh -c 'for f in $(find src bin public/views -name "*.php"); do php -l "$f" >/dev/null || exit 1; done; echo LINT_OK'` ends with `LINT_OK`, and `docker compose exec -T php php bin/check-lang.php` reports `OK`.
-- The `docker/nginx/certs/server.key` key stays outside the repository; only the public `server.crt` and the `generate.sh` script are committed.
+- The generated `docker/nginx/certs/server.crt` and `docker/nginx/certs/server.key` stay outside the repository (both are ignored by git); the repository contains only the `generate.sh` script and `.gitkeep`.
 
 ## Tests
 
@@ -1148,4 +1267,4 @@ There is no configured linter or static analysis. Before committing:
 
 ## Authors
 
-- Gabriela Pater
+- Gabriela Pater — sole author. Scope: backend (PHP router, controllers, repositories, services, models, session and authentication), PostgreSQL schema and migrations, frontend (views, CSS, JavaScript modules), Docker Compose setup, Kick OAuth and bot integration, unit tests, and documentation.

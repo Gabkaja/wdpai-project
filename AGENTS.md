@@ -144,7 +144,7 @@ src/Service/Cron/             # zadania cron (purge, refresh token, subskrypcje)
 bin/cron.php                  # punkt wejścia crona
 bin/simulate-kick-event.php   # lokalna symulacja zdarzeń Kick
 docker/cron/                  # crontab dla usługi cron
-docker/nginx/certs/           # self-signed certyfikat (server.key poza repo)
+docker/nginx/certs/           # skrypt generowania certyfikatu (certyfikat i klucz poza repo)
 docker/ngrok/ngrok.yml        # konfiguracja agenta ngrok
 docker/                       # konfiguracja nginx, php, db
 ```
@@ -209,7 +209,7 @@ Przepływ: **nginx → `public/index.php` → `Routing::dispatch()` → kontrole
 
 ## HTTPS
 
-- Nginx nasłuchuje na 443 z certyfikatem `docker/nginx/certs/server.crt` i kluczem `server.key`; klucz jest ignorowany przez git, commitowane są certyfikat i `generate.sh`.
+- Nginx nasłuchuje na 443 z certyfikatem `docker/nginx/certs/server.crt` i kluczem `server.key`; oba są generowane lokalnie przez `generate.sh` i ignorowane przez git (w repo są tylko `generate.sh` i `.gitkeep`).
 - Port 80 (`APP_HTTP_PORT`) zwraca 301 na `https://$host:APP_PORT` (`HTTPS_PORT` w kontenerze).
 - Nginx ustawia HSTS, `fastcgi_param HTTPS on` i `X-Forwarded-Proto https`; trasy logowania i rejestracji dodatkowo wymuszają HTTPS przez `SecurityController::requireHttps()`.
 - Cookie sesji ma zawsze `Secure`; lokalny self-signed certyfikat wymaga jednorazowej akceptacji w przeglądarce.
