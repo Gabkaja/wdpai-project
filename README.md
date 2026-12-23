@@ -56,6 +56,7 @@ live broadcast, and viewers build their collection and compete on the leaderboar
 - [Tests](#tests)
 - [Verification](#verification)
 - [Development guidelines](#development-guidelines)
+- [WCAG report](#wcag-report)
 - [Authors](#authors)
 
 ## Features
@@ -1265,6 +1266,48 @@ There is no configured linter or static analysis. Before committing:
 - Layout is mobile-first with `rem` breakpoints at `40rem`, `45rem`, `48rem` and `64rem`; pages must not scroll horizontally from `320px`, wide tables scroll inside their wrapper, touch targets are at least `44px`, and edge-sticky elements respect `env(safe-area-inset-*)`.
 - AI agent rules and code conventions: [`AGENTS.md`](AGENTS.md).
 
+## WCAG report
+
+- **Test date:** 2026-12-23, 19:55 (GMT+1)
+- **Tool:** Lighthouse 13.6.0 in Chrome DevTools (Chromium 159.0.0.0), desktop emulation
+- **Page:** https://tidal-vanquish-onboard.ngrok-free.dev/profile
+- **Accessibility score:** 100/100
+
+### Results
+
+| View | Device | Score | Passed audits | Manual checks | Not applicable |
+|---|---|---|---|---|---|
+| `/profile` | Desktop | 100 | 32 | 10/10 | 31 |
+
+Full Lighthouse report: [docs/wcag/tidal-vanquish-onboard.ngrok-free.dev-20261223T195508.html](docs/wcag/tidal-vanquish-onboard.ngrok-free.dev-20261223T195508.html).
+
+Lighthouse lists 10 items that cannot be fully verified automatically. All of them were checked manually and passed:
+
+1. **Focus and navigation order** – keyboard navigation (Tab/Shift+Tab) works in a logical order, focus is visible, and the `skip-link` lets users skip the navigation.
+2. **Images and icons** – card artwork has an `alt` attribute, decorative icons are hidden with `aria-hidden="true"`, and a fallback icon appears when artwork is missing.
+3. **Color contrast** – text and interactive elements meet WCAG AA contrast (minimum 4.5:1) using the tokens in `public/css/style.css`.
+4. **Touch targets** – buttons and controls are at least `44px` high (`--size-control-md`).
+5. **Reduced motion** – `prefers-reduced-motion: reduce` disables animations and transitions, and lite mode further simplifies the interface.
+6. **ARIA live regions** – messages and search results are announced through `role="status"` and `aria-live="polite"`.
+7. **Escape in menus and dialogs** – dropdown menus and the card preview dialog close with the Escape key.
+8. **Document language** – `<html lang>` matches the language from the `lang` cookie, including on `/overlay`.
+9. **No horizontal scrolling from 320px** – wide tables and lists scroll inside their own `overflow-x: auto` containers, and grids use `minmax(0, 1fr)` with `overflow-wrap: anywhere`.
+10. **Forms and error messages** – fields have labels, validation messages are clear in the active language, and they are announced to assistive technologies.
+
+### How to generate a Lighthouse report
+
+- **From DevTools:** click ⋮ (top right of the report) → **Save report…** → choose **HTML** (standalone file) or **JSON**.
+- **From the command line**:
+  ```bash
+  npx lighthouse "https://tidal-vanquish-onboard.ngrok-free.dev/profile" --output=html,json --output-path=docs/wcag/
+  ```
+- **From axe DevTools**: Scan → Export → JSON; **from WAVE**: download report HTML.
+
+### Deployment links
+
+- Tested deployment: https://tidal-vanquish-onboard.ngrok-free.dev/profile
+- Local: https://localhost:8080 (HTTPS, `APP_PORT`); HTTP on http://localhost:8081 returns 301 to HTTPS.
+
 ## Authors
 
-- Gabriela Pater — sole author. Scope: backend (PHP router, controllers, repositories, services, models, session and authentication), PostgreSQL schema and migrations, frontend (views, CSS, JavaScript modules), Docker Compose setup, Kick OAuth and bot integration, unit tests, and documentation.
+- Gabriela Pater — author. Scope: backend (PHP router, controllers, repositories, services, models, session and authentication), PostgreSQL schema and migrations, frontend (views, CSS, JavaScript modules), Docker Compose setup, Kick OAuth and bot integration, unit tests, and documentation.
